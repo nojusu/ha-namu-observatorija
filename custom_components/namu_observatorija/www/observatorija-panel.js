@@ -170,7 +170,7 @@ const TITLES = {
   heating: 'Šiluma, suprantama.', ventilation: 'Oras, kuriuo kvėpuoji.', rooms: 'Kiekvienas kambarys.',
   history: 'Šiek tiek perspektyvos.', settings: 'Padaryk savo.',
 };
-const COLORS = { gold: '#d3b877', orange: '#d79971', sage: '#aebf91', blue: '#8aaeb0', rose: '#c98f9a' };
+const COLORS = { gold: '#f5c56b', orange: '#ffb38a', sage: '#5dd5fb', blue: '#b5c4ff', rose: '#ffb1c8' };
 const WEATHER_LT = {
   'clear-night': 'giedra', cloudy: 'debesuota', exceptional: 'išskirtiniai orai', fog: 'rūkas', hail: 'kruša',
   lightning: 'perkūnija', 'lightning-rainy': 'perkūnija su lietumi', partlycloudy: 'mažai debesuota', pouring: 'liūtis',
@@ -201,50 +201,50 @@ function mergeDefaults(stored) {
 
 /* ------------------------------------------------------------------- CSS */
 const CSS = `
-:host{--bg:#101610;--panel:#192119;--line:#354331;--text:#e5e8d9;--muted:#9fac93;--sage:#aebf91;--orange:#d79971;--gold:#d3b877;--blue:#8aaeb0;--rose:#c98f9a;display:block;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+:host{--bg:var(--md-sys-color-surface,#11131c);--panel:var(--md-sys-color-surface-container,#1d1f29);--line:var(--md-sys-color-outline-variant,#414659);--text:var(--md-sys-color-on-surface,#e1e1ef);--muted:var(--md-sys-color-on-surface-variant,#c1c5dd);--primary:var(--md-sys-color-primary,#5dd5fb);--on-primary:var(--md-sys-color-on-primary,#003543);--sage:var(--md-sys-color-primary,#5dd5fb);--orange:#ffb38a;--gold:#f5c56b;--blue:var(--md-sys-color-tertiary,#b5c4ff);--rose:#ffb1c8;display:block;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
-button,.button,select,input{font:inherit;background:#222e20;color:var(--text);border:1px solid #48563e;border-radius:4px;padding:8px 13px;cursor:pointer;text-decoration:none}
+button,.button,select,input{font:inherit;background:#272a34;color:var(--text);border:1px solid #414659;border-radius:20px;padding:8px 13px;cursor:pointer;text-decoration:none}
 input{cursor:text;width:100%}
-button:hover,.button:hover{background:#30402a;border-color:#8aa271}
+button:hover,.button:hover{background:#32343f;border-color:#8b90a5}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 a{color:var(--sage)}
 .wrap{display:flex;min-height:100vh}
-aside{width:216px;flex:none;border-right:1px solid var(--line);padding:34px 22px;background:#121a12;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+aside{width:216px;flex:none;border-right:1px solid var(--line);padding:34px 22px;background:#191b25;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
 .brand{font-size:17px;font-weight:750;letter-spacing:3px;color:var(--text);line-height:1.2}
 .brand span{display:block;font-size:8px;letter-spacing:2px;font-weight:400;color:var(--muted);margin-top:9px}
-.edition{font:9px ui-monospace,monospace;color:var(--orange);letter-spacing:2px;margin-top:24px}
+.edition{font:9px ui-monospace,monospace;color:var(--primary);letter-spacing:2px;margin-top:24px}
 nav{margin-top:38px;display:grid;gap:8px}
-nav button{border-color:transparent;background:transparent;text-align:left;font-size:13px;padding:11px 10px;color:var(--muted);display:flex;gap:13px;transition:background .25s,color .25s}
-nav button[aria-current=page]{background:#283523;border-color:#4b5e3e;color:#d8e4c7}
+nav button{border-color:transparent;background:transparent;text-align:left;font-size:13px;padding:11px 14px;border-radius:28px;color:var(--muted);display:flex;gap:13px;transition:background .25s,color .25s}
+nav button[aria-current=page]{background:#004e61;border-color:#414659;color:#b7eaff}
 .sidebar-note{margin-top:auto;display:flex;gap:10px;align-items:start;font:10px/1.9 ui-monospace,monospace;color:var(--sage)}
 .sidebar-note small{color:var(--muted);font-size:9px}
-.pulse{width:7px;height:7px;border-radius:50%;background:var(--sage);margin-top:6px;flex:none;box-shadow:0 0 0 0 rgba(174,191,145,.6);animation:pulse 2.4s infinite}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--sage);margin-top:6px;flex:none;box-shadow:0 0 0 0 rgba(93,213,251,.6);animation:pulse 2.4s infinite}
 .pulse.bad{background:var(--orange);animation:none}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(174,191,145,.55)}70%{box-shadow:0 0 0 9px rgba(174,191,145,0)}100%{box-shadow:0 0 0 0 rgba(174,191,145,0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(93,213,251,.55)}70%{box-shadow:0 0 0 9px rgba(93,213,251,0)}100%{box-shadow:0 0 0 0 rgba(93,213,251,0)}}
 main{flex:1;min-width:0;padding:36px 38px 22px;max-width:2200px}
 header{display:flex;justify-content:space-between;align-items:center;gap:25px;margin-bottom:27px}
 .menu{display:none;background:transparent;border:0;font-size:22px;padding:4px 10px 4px 0;color:var(--muted)}
-.eyebrow{font:10px/1.6 ui-monospace,monospace;letter-spacing:2px;color:var(--orange)}
+.eyebrow{font:10px/1.6 ui-monospace,monospace;letter-spacing:2px;color:var(--primary)}
 h1{font-size:38px;letter-spacing:-1px;line-height:1.15;margin:10px 0;font-weight:650}
 h2{font-size:21px;line-height:1.3;font-weight:550;margin:12px 0}
 p{color:var(--muted);margin:10px 0 16px}
 header p{margin:0;font-size:13px}
 .mode{display:flex;flex-direction:column;align-items:end;gap:9px;font:10px/1.5 ui-monospace,monospace;color:var(--muted);text-align:right}
-.badge{background:#26331f;color:#cfe0b4;border:1px solid #4d613f;border-radius:3px;padding:7px 11px;letter-spacing:1px;display:inline-flex;gap:8px;align-items:center}
+.badge{background:#004e61;color:#b7eaff;border:1px solid #004e61;border-radius:3px;padding:7px 11px;letter-spacing:1px;display:inline-flex;gap:8px;align-items:center}
 .badge i{width:6px;height:6px;border-radius:50%;background:var(--sage);animation:blink 2s infinite}
 @keyframes blink{50%{opacity:.25}}
 .toolbar{display:flex;align-items:center;justify-content:space-between;border-block:1px solid var(--line);padding:12px 0;margin-bottom:24px;gap:15px;font-size:12px;color:var(--muted)}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions button{font-size:11px;padding:7px 10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:24px;min-width:0;position:relative;animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;min-width:0;position:relative;animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .d1{animation-delay:.06s}.d2{animation-delay:.12s}.d3{animation-delay:.18s}.d4{animation-delay:.24s}.d5{animation-delay:.3s}.d6{animation-delay:.36s}
-.edit{position:absolute;top:10px;right:10px;font-size:11px;padding:3px 7px;opacity:0;transition:opacity .2s;background:#2a3725}
+.edit{position:absolute;top:10px;right:10px;font-size:11px;padding:3px 7px;opacity:0;transition:opacity .2s;background:#2e3140}
 .editing .edit{opacity:1}
 .overview-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(260px,.85fr);gap:20px}
 .scene{padding:0;display:flex;flex-direction:column;overflow:hidden}
 .scene svg{width:100%;height:360px;display:block;flex:1;min-height:0}
-.scene-caption{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 24px;border-top:1px solid #344530;background:#1a251b}
+.scene-caption{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 24px;border-top:1px solid #414659;background:#272a34}
 .scene-caption span{color:var(--muted);font-size:11px}
 .scene-caption h2{font-size:19px;margin:5px 0}
 .scene-caption button{font-size:11px;white-space:nowrap}
@@ -267,17 +267,17 @@ header p{margin:0;font-size:13px}
 .chart{height:205px;width:100%;position:relative}
 .chart svg{width:100%;height:100%;display:block;overflow:visible}
 .chart.small{height:150px}.chart.tall{height:320px}
-.chart text{fill:#9ead91;font:10px ui-monospace,monospace}
+.chart text{fill:#8b90a5;font:10px ui-monospace,monospace}
 .chart .empty,.empty{display:flex;align-items:center;justify-content:center;height:100%;min-height:80px;border:1px dashed var(--line);color:var(--muted);font-size:12px;border-radius:5px;text-align:center;padding:10px}
 .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.tip{position:absolute;pointer-events:none;background:#121a12ee;border:1px solid #4b5e3e;border-radius:4px;padding:7px 9px;font:10px/1.6 ui-monospace,monospace;color:var(--text);white-space:nowrap;transform:translate(-50%,-105%);opacity:0;transition:opacity .12s}
-.note{font-size:11px;line-height:1.65;margin:15px 0 0;color:#98a88c}
+.tip{position:absolute;pointer-events:none;background:#191b25ee;border:1px solid #414659;border-radius:4px;padding:7px 9px;font:10px/1.6 ui-monospace,monospace;color:var(--text);white-space:nowrap;transform:translate(-50%,-105%);opacity:0;transition:opacity .12s}
+.note{font-size:11px;line-height:1.65;margin:15px 0 0;color:#8b90a5}
 .row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px}
 .row:last-child{border-bottom:0}
 .row b{font-weight:500;color:var(--sage);white-space:nowrap}
 .row small{color:var(--muted)}
-.bar{height:4px;background:#2b3826;border-radius:2px;overflow:hidden;margin-top:7px}
+.bar{height:4px;background:#32343f;border-radius:2px;overflow:hidden;margin-top:7px}
 .bar i{display:block;height:100%;width:0;background:var(--c,var(--gold));transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:20px}
 .tile{padding:16px;cursor:pointer}
@@ -290,7 +290,7 @@ header p{margin:0;font-size:13px}
 .section-intro p{max-width:480px;font-size:13px}
 .chart-card+.chart-card{margin-top:20px}
 .diagram svg{width:100%;height:auto;max-height:340px;display:block;margin:0 auto}
-.diagram text{font:11px ui-monospace,monospace;fill:#b7c6a5;letter-spacing:1px}
+.diagram text{font:11px ui-monospace,monospace;fill:#c1c5dd;letter-spacing:1px}
 .diagram text.big{font-size:17px;fill:var(--text);letter-spacing:0}
 .diagram text.lbl{font-size:9px;fill:var(--muted);letter-spacing:2px}
 .flow{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:3 11;animation:dash var(--dur,1.4s) linear infinite;transition:opacity .8s}
@@ -309,10 +309,10 @@ header p{margin:0;font-size:13px}
 .meta{display:flex;gap:14px;flex-wrap:wrap;font:11px ui-monospace,monospace;color:var(--muted);margin-bottom:14px}
 .meta b{color:var(--text);font-weight:500}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 11px;border-radius:20px;background:#1f2a1d;border-color:#3d4a36;max-width:100%;transition:background .4s,border-color .4s,box-shadow .4s,color .4s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.chip{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 11px;border-radius:20px;background:#272a34;border-color:#414659;max-width:100%;transition:background .4s,border-color .4s,box-shadow .4s,color .4s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip i{width:9px;height:9px;border-radius:50%;background:#4a5843;flex:none;transition:background .4s,box-shadow .4s}
-.chip.on{background:color-mix(in srgb,var(--lc,#e2b877) 16%,#1f2a1d);border-color:color-mix(in srgb,var(--lc,#e2b877) 55%,#3d4a36);color:#f3ecd9}
+.chip i{width:9px;height:9px;border-radius:50%;background:#414659;flex:none;transition:background .4s,box-shadow .4s}
+.chip.on{background:color-mix(in srgb,var(--lc,#e2b877) 16%,#272a34);border-color:color-mix(in srgb,var(--lc,#e2b877) 55%,#414659);color:#f3ecd9}
 .chip.on i{background:var(--lc,#e2b877);box-shadow:0 0 10px 2px var(--lc,#e2b877)}
 .chip.extra{border-style:dashed}
 .chip.na{opacity:.45}
@@ -329,27 +329,27 @@ td,th{padding:9px 8px;border-bottom:1px solid var(--line)}
 .form{display:grid;gap:20px}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px 22px;margin-top:10px}
 .field{display:grid;gap:5px;font-size:12px;color:var(--muted)}
-.field>span em{font-style:normal;color:#768868;font-size:10px;margin-left:6px}
-.field small{font:10px ui-monospace,monospace;color:#7f9272;min-height:14px}
+.field>span em{font-style:normal;color:#8b90a5;font-size:10px;margin-left:6px}
+.field small{font:10px ui-monospace,monospace;color:#8b90a5;min-height:14px}
 .field small.bad{color:var(--orange)}
-.field input{font-size:12px;padding:8px 10px;background:#141c13}
-.field.hl input{border-color:var(--gold);box-shadow:0 0 0 3px #d3b87733}
+.field input{font-size:12px;padding:8px 10px;background:#191b25}
+.field.hl input{border-color:var(--gold);box-shadow:0 0 0 3px #5dd5fb33}
 .elist{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .elist .chip{font-size:11px;padding:4px 6px 4px 10px;cursor:default}
 .elist .chip button{padding:0 6px;font-size:12px;border:0;background:transparent;color:var(--muted)}
 .elist .adder{display:flex;gap:6px;flex:1;min-width:220px}
 .elist .adder button{padding:6px 11px}
-.roomedit{border:1px solid var(--line);border-radius:6px;padding:16px;margin-top:14px;background:#151d14}
+.roomedit{border:1px solid var(--line);border-radius:6px;padding:16px;margin-top:14px;background:#191b25}
 .roomedit .top{display:flex;gap:8px;align-items:center}
 .roomedit .top input{max-width:280px;font-weight:600}
 .roomedit .top button{font-size:11px;padding:6px 9px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 18px;margin-top:12px}
 .tilerow{display:grid;grid-template-columns:1fr 2fr 120px auto;gap:8px;margin-top:8px}
 .tilerow select,.tilerow input{font-size:12px;padding:7px 9px}
-.savebar{position:sticky;bottom:0;margin:20px -38px -22px;padding:14px 38px;background:#121a12f2;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;backdrop-filter:blur(6px);z-index:3}
-.savebar .actions button.primary{background:#4b5e3e;border-color:#8aa271;color:#f0f5e6}
+.savebar{position:sticky;bottom:0;margin:20px -38px -22px;padding:14px 38px;background:#191b25f2;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;backdrop-filter:blur(6px);z-index:3}
+.savebar .actions button.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
 .msg{font:11px ui-monospace,monospace;color:var(--gold)}
-footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color:#839776;font:9px/1.8 ui-monospace,monospace}
+footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color:#8b90a5;font:9px/1.8 ui-monospace,monospace}
 [hidden]{display:none!important}
 @media(min-width:1800px){main{padding:45px 55px}.scene svg{height:440px}.reading{font-size:48px}.chart{height:240px}}
 @media(max-width:1150px){main{padding:25px}.overview-grid{grid-template-columns:1fr}.energy-cards{grid-template-columns:repeat(4,1fr)}.reading{font-size:30px}.lower-grid{grid-template-columns:1fr}.section-intro{display:block}.four{grid-template-columns:repeat(2,1fr)}.savebar{margin:20px -25px -22px;padding:14px 25px}}
@@ -361,33 +361,33 @@ footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color
 const SCENE = `
 <svg viewBox="0 0 1000 560" role="img" aria-label="Namas su saulės elektrine, tinklu ir šilumos siurbliu">
 <defs>
- <linearGradient id="skyDay" x2="0" y2="1"><stop stop-color="#2c4130"/><stop offset="1" stop-color="#111b16"/></linearGradient>
- <linearGradient id="skyNightG" x2="0" y2="1"><stop stop-color="#0f1820"/><stop offset="1" stop-color="#0c120f"/></linearGradient>
- <linearGradient id="wall"><stop stop-color="#596957"/><stop offset="1" stop-color="#3c4d3d"/></linearGradient>
+ <linearGradient id="skyDay" x2="0" y2="1"><stop stop-color="#1f2a44"/><stop offset="1" stop-color="#11131c"/></linearGradient>
+ <linearGradient id="skyNightG" x2="0" y2="1"><stop stop-color="#0d1222"/><stop offset="1" stop-color="#0b0e17"/></linearGradient>
+ <linearGradient id="wall"><stop stop-color="#3a4570"/><stop offset="1" stop-color="#2a3150"/></linearGradient>
  <linearGradient id="pv" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7c983"/><stop offset=".5" stop-color="#f6e2a8"/><stop offset="1" stop-color="#c9a35e"/></linearGradient>
- <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#607653" stroke-opacity=".12"/></pattern>
+ <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#5b6a95" stroke-opacity=".12"/></pattern>
  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
  <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
 </defs>
 <rect width="1000" height="560" fill="url(#skyDay)"/>
 <rect id="skyNight" width="1000" height="560" fill="url(#skyNightG)" opacity="0"/>
 <rect width="1000" height="560" fill="url(#grid)"/>
-<g id="stars" opacity="0" fill="#cfe0c0">
+<g id="stars" opacity="0" fill="#dce1ff">
  <circle cx="120" cy="140" r="1.3" class="twinkle"/><circle cx="260" cy="90" r="1"/><circle cx="340" cy="170" r="1.2" class="twinkle" style="animation-delay:1s"/>
  <circle cx="450" cy="70" r="1"/><circle cx="610" cy="120" r="1.4" class="twinkle" style="animation-delay:2s"/><circle cx="890" cy="160" r="1"/><circle cx="930" cy="60" r="1.2" class="twinkle"/>
 </g>
-<circle id="orbHalo" cx="770" cy="100" r="80" fill="#d3b877" opacity=".06" filter="url(#soft)"/>
-<circle id="orb" cx="770" cy="100" r="44" fill="#d3b877" opacity=".16"/>
-<g id="rays" stroke="#d3b877" stroke-width="2" opacity=".0" style="transition:opacity 1.2s">
+<circle id="orbHalo" cx="770" cy="100" r="80" fill="#f5c56b" opacity=".06" filter="url(#soft)"/>
+<circle id="orb" cx="770" cy="100" r="44" fill="#f5c56b" opacity=".16"/>
+<g id="rays" stroke="#f5c56b" stroke-width="2" opacity=".0" style="transition:opacity 1.2s">
  <path class="flow" d="M735 128 L668 196" style="--dur:2.2s"/><path class="flow" d="M752 142 L712 214" style="--dur:2.6s"/><path class="flow" d="M722 112 L622 190" style="--dur:2.4s"/>
 </g>
-<path d="M55 470 500 270 950 450 490 550Z" fill="#26382b"/>
-<path d="M405 269 688 200 840 284 557 360Z" fill="#18251d" stroke="#76846a"/>
-<path d="M557 360 840 284 840 426 557 508Z" fill="#425541"/>
+<path d="M55 470 500 270 950 450 490 550Z" fill="#1b2030"/>
+<path d="M405 269 688 200 840 284 557 360Z" fill="#151a28" stroke="#5b6480"/>
+<path d="M557 360 840 284 840 426 557 508Z" fill="#2c3450"/>
 <path d="M405 269 557 360 557 508 405 411Z" fill="url(#wall)"/>
-<path d="M405 269 495 169 688 200Z" fill="#2e3e31" stroke="#879579"/>
-<path d="M495 169 643 255 840 284 688 200Z" fill="#1a2921" stroke="#697b5e"/>
-<g fill="#344b46" stroke="#91a897" stroke-width="1.5">
+<path d="M405 269 495 169 688 200Z" fill="#232a40" stroke="#5b6480"/>
+<path d="M495 169 643 255 840 284 688 200Z" fill="#191f30" stroke="#4a5272"/>
+<g fill="#223a4a" stroke="#7fb8d0" stroke-width="1.5">
  <path d="M559 199 600 223 639 229 599 206Z"/><path d="M607 225 648 249 687 255 647 232Z"/><path d="M607 205 648 229 687 235 647 212Z"/><path d="M655 231 696 255 735 261 695 238Z"/>
 </g>
 <g id="pvGlow" fill="url(#pv)" opacity="0" style="transition:opacity 1.5s" filter="url(#glow)">
@@ -398,46 +398,46 @@ const SCENE = `
  <path class="win" data-w="1" d="M688 355 749 338 749 409 688 426Z"/>
  <path class="win" data-w="2" d="M438 325 479 351 479 411 438 384Z"/>
 </g>
-<path d="M773 330 815 319 815 432 773 444Z" fill="#25352a" stroke="#819371"/>
-<path d="M130 351 262 292 373 354 236 421Z" fill="#213228" stroke="#718264"/>
-<path d="M236 421 373 354 373 435 236 501Z" fill="#425541"/>
-<path d="M130 351 236 421 236 501 130 429Z" fill="#354736"/>
-<path d="M251 427 355 377 355 432 251 483Z" fill="#23362b" stroke="#73876a"/>
-<path d="M251 440 355 390M251 453 355 403M251 466 355 416" stroke="#647a59"/>
+<path d="M773 330 815 319 815 432 773 444Z" fill="#1c2236" stroke="#5b6480"/>
+<path d="M130 351 262 292 373 354 236 421Z" fill="#1a2030" stroke="#4a5272"/>
+<path d="M236 421 373 354 373 435 236 501Z" fill="#2c3450"/>
+<path d="M130 351 236 421 236 501 130 429Z" fill="#242b44"/>
+<path d="M251 427 355 377 355 432 251 483Z" fill="#1c2236" stroke="#5b6480"/>
+<path d="M251 440 355 390M251 453 355 403M251 466 355 416" stroke="#3c4562"/>
 <path class="win" data-w="3" d="M160 380 200 404 200 440 160 416Z"/>
-<g fill="#29442e"><path d="M92 335 123 239 151 335Z"/><path d="M865 379 900 262 936 379Z"/></g>
+<g fill="#1f3a4a"><path d="M92 335 123 239 151 335Z"/><path d="M865 379 900 262 936 379Z"/></g>
 <!-- grid pole -->
-<g stroke="#8aa271" stroke-width="3" fill="none" opacity=".85">
+<g stroke="#8b90a5" stroke-width="3" fill="none" opacity=".85">
  <path d="M972 270 V452"/><path d="M952 284 H992"/><path d="M958 296 H986" stroke-width="2"/>
 </g>
-<path d="M958 284 C 925 300 880 300 840 298" stroke="#6c7f5e" stroke-width="1.5" fill="none"/>
-<path id="fGrid" class="flow off" d="M958 284 C 925 300 880 300 840 298" stroke="#aebf91"/>
+<path d="M958 284 C 925 300 880 300 840 298" stroke="#5b6480" stroke-width="1.5" fill="none"/>
+<path id="fGrid" class="flow off" d="M958 284 C 925 300 880 300 840 298" stroke="#5dd5fb"/>
 <!-- solar flow into the house -->
-<circle cx="557" cy="395" r="5" fill="#d3b877" opacity=".75"/>
-<path id="fSolar" class="flow off" d="M645 238 C 615 280 575 330 557 395" stroke="#d3b877"/>
+<circle cx="557" cy="395" r="5" fill="#f5c56b" opacity=".75"/>
+<path id="fSolar" class="flow off" d="M645 238 C 615 280 575 330 557 395" stroke="#f5c56b"/>
 <!-- heat pump -->
 <g id="hp">
- <path d="M844 423 L858 430 L858 464 L844 457Z" fill="#2c3b2d" stroke="#71856a"/>
- <path d="M858 430 L900 418 L886 411 L844 423Z" fill="#4a5c47" stroke="#71856a"/>
- <path d="M858 430 L900 418 L900 452 L858 464Z" fill="#3a4b3a" stroke="#819371"/>
- <circle cx="879" cy="441" r="12" fill="#1c271d" stroke="#819371"/>
+ <path d="M844 423 L858 430 L858 464 L844 457Z" fill="#1c2236" stroke="#5b6480"/>
+ <path d="M858 430 L900 418 L886 411 L844 423Z" fill="#2c3450" stroke="#5b6480"/>
+ <path d="M858 430 L900 418 L900 452 L858 464Z" fill="#232a40" stroke="#5b6480"/>
+ <circle cx="879" cy="441" r="12" fill="#191b25" stroke="#5b6480"/>
  <g id="hpFan" class="spin" style="transform-origin:879px 441px;--dur:.9s">
-  <path d="M879 441 L879 431 M879 441 L888 446 M879 441 L870 446" stroke="#aebf91" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M879 441 L879 431 M879 441 L888 446 M879 441 L870 446" stroke="#5dd5fb" stroke-width="2.5" stroke-linecap="round"/>
  </g>
 </g>
-<path id="fHp" class="flow off" d="M846 440 C 843 434 841 430 840 422" stroke="#d79971"/>
+<path id="fHp" class="flow off" d="M846 440 C 843 434 841 430 840 422" stroke="#ffb38a"/>
 <!-- labels -->
 <g font-family="ui-monospace,monospace" letter-spacing="2">
- <text x="60" y="62" fill="#9cb487" font-size="11" letter-spacing="3">NAMAI / GYVAI</text>
- <text id="tLine" x="60" y="86" fill="#9cb487" font-size="9" opacity=".75">—</text>
- <text x="560" y="152" fill="#9cb487" font-size="9">SAULĖ</text>
+ <text x="60" y="62" fill="#c1c5dd" font-size="11" letter-spacing="3">NAMAI / GYVAI</text>
+ <text id="tLine" x="60" y="86" fill="#c1c5dd" font-size="9" opacity=".75">—</text>
+ <text x="560" y="152" fill="#c1c5dd" font-size="9">SAULĖ</text>
  <text id="tSolar" x="560" y="172" fill="#f0e2bd" font-size="17" letter-spacing="0">—</text>
- <text x="990" y="232" fill="#9cb487" font-size="9" text-anchor="end">TINKLAS</text>
- <text id="tGrid" x="990" y="252" fill="#e5e8d9" font-size="15" letter-spacing="0" text-anchor="end">—</text>
- <text x="990" y="498" fill="#9cb487" font-size="9" text-anchor="end">ŠILUMOS SIURBLYS</text>
- <text id="tHp" x="990" y="516" fill="#e5e8d9" font-size="13" letter-spacing="0" text-anchor="end">—</text>
- <text x="410" y="535" fill="#9cb487" font-size="9">NAMAI</text>
- <text id="tHome" x="470" y="535" fill="#e5e8d9" font-size="13" letter-spacing="0">—</text>
+ <text x="990" y="232" fill="#c1c5dd" font-size="9" text-anchor="end">TINKLAS</text>
+ <text id="tGrid" x="990" y="252" fill="#e1e1ef" font-size="15" letter-spacing="0" text-anchor="end">—</text>
+ <text x="990" y="498" fill="#c1c5dd" font-size="9" text-anchor="end">ŠILUMOS SIURBLYS</text>
+ <text id="tHp" x="990" y="516" fill="#e1e1ef" font-size="13" letter-spacing="0" text-anchor="end">—</text>
+ <text x="410" y="535" fill="#c1c5dd" font-size="9">NAMAI</text>
+ <text id="tHome" x="470" y="535" fill="#e1e1ef" font-size="13" letter-spacing="0">—</text>
 </g>
 </svg>`;
 
@@ -555,7 +555,7 @@ class NamuObservatorijaPanel extends HTMLElement {
    <div class="mode"><span class="badge"><i></i>GYVAI · HOME ASSISTANT</span><span id="clock"></span></div></header>
   <div class="toolbar"><div id="dataset">Šaltinis: Home Assistant · ${Object.keys(this._hass.states).length} entity</div>
    <div class="actions">${admin && v !== 'settings' ? `<button id="editBtn">${this._editing ? 'Baigti redaguoti' : '✎ Redaguoti'}</button>` : ''}</div></div>
-  ${this._loadError ? `<div class="card" style="border-color:#8d6a43;margin-bottom:20px">Nepavyko nuskaityti išsaugotos konfigūracijos (${esc(this._loadError)}). Rodomi numatytieji nustatymai.</div>` : ''}
+  ${this._loadError ? `<div class="card" style="border-color:#ffb38a;margin-bottom:20px">Nepavyko nuskaityti išsaugotos konfigūracijos (${esc(this._loadError)}). Rodomi numatytieji nustatymai.</div>` : ''}
   <section id="view">${this['_v_' + v] ? this['_v_' + v]() : ''}</section>
   <footer><span id="footTime"></span><span>NAMŲ OBSERVATORIJA v${VERSION} · DIZAINAS ĮKVĖPTAS PRMGR OBSERVATORY STARTER (MIT)</span></footer>
  </main>
@@ -633,10 +633,10 @@ class NamuObservatorijaPanel extends HTMLElement {
  <article class="card scene" id="scene">${this._edit('slots.solar_power')}${SCENE}
   <div class="scene-caption"><div><span id="capSmall">Vienas naudingas klausimas.</span><h2 id="capBig">Kas vyksta namuose?</h2></div><button data-go="rooms">Kambariai ↗</button></div></article>
  <div class="energy-cards">
-  <article class="card energy-card c-gold d1" data-more="${esc(s('solar_power'))}">${this._edit('slots.solar_power')}<div class="label">Saulės gamyba</div><div class="reading" data-calc="solar"><b>—</b><small></small></div><p id="solarNote">Tik elektrinės gamyba.</p><div class="spark" data-spark="solar_power" data-color="#d3b877"></div></article>
-  <article class="card energy-card c-orange d2" ${s('home_power') ? `data-more="${esc(s('home_power'))}"` : ''}>${this._edit('slots.home_power')}<div class="label">Namų suvartojimas</div><div class="reading" data-calc="home"><b>—</b><small></small></div><p id="homeNote">${s('home_power') ? 'Viso namo poreikis.' : s('grid_power') ? 'Skaičiuojama: saulė + tinklas.' : 'Pasirink P1 / tinklo sensorių.'}</p><div class="spark" data-spark="home_power" data-color="#d79971"></div></article>
-  <article class="card energy-card c-sage d3" ${s('grid_power') ? `data-more="${esc(s('grid_power'))}"` : ''}>${this._edit('slots.grid_power')}<div class="label" id="gridLabel">Tinklas / importas</div><div class="reading" data-calc="gridAbs"><b>—</b><small></small></div><p>${s('grid_power') ? 'Teigiama – perkama, neigiama – atiduodama.' : 'Sensorius nepasirinktas.'}</p><div class="spark" data-spark="grid_power" data-color="#aebf91"></div></article>
-  <article class="card energy-card c-blue d4" data-more="${esc(s('hp_today'))}">${this._edit('slots.hp_today')}<div class="label">Šilumos siurblys šiandien</div>${this._bind(s('hp_today'))}<p id="hpNote">—</p><div class="spark" data-spark="hp_supply" data-color="#8aaeb0"></div></article>
+  <article class="card energy-card c-gold d1" data-more="${esc(s('solar_power'))}">${this._edit('slots.solar_power')}<div class="label">Saulės gamyba</div><div class="reading" data-calc="solar"><b>—</b><small></small></div><p id="solarNote">Tik elektrinės gamyba.</p><div class="spark" data-spark="solar_power" data-color="#f5c56b"></div></article>
+  <article class="card energy-card c-orange d2" ${s('home_power') ? `data-more="${esc(s('home_power'))}"` : ''}>${this._edit('slots.home_power')}<div class="label">Namų suvartojimas</div><div class="reading" data-calc="home"><b>—</b><small></small></div><p id="homeNote">${s('home_power') ? 'Viso namo poreikis.' : s('grid_power') ? 'Skaičiuojama: saulė + tinklas.' : 'Pasirink P1 / tinklo sensorių.'}</p><div class="spark" data-spark="home_power" data-color="#ffb38a"></div></article>
+  <article class="card energy-card c-sage d3" ${s('grid_power') ? `data-more="${esc(s('grid_power'))}"` : ''}>${this._edit('slots.grid_power')}<div class="label" id="gridLabel">Tinklas / importas</div><div class="reading" data-calc="gridAbs"><b>—</b><small></small></div><p>${s('grid_power') ? 'Teigiama – perkama, neigiama – atiduodama.' : 'Sensorius nepasirinktas.'}</p><div class="spark" data-spark="grid_power" data-color="#5dd5fb"></div></article>
+  <article class="card energy-card c-blue d4" data-more="${esc(s('hp_today'))}">${this._edit('slots.hp_today')}<div class="label">Šilumos siurblys šiandien</div>${this._bind(s('hp_today'))}<p id="hpNote">—</p><div class="spark" data-spark="hp_supply" data-color="#b5c4ff"></div></article>
  </div>
 </div>
 <div class="lower-grid">
@@ -661,7 +661,7 @@ ${tiles ? `<div class="tiles">${tiles}</div>` : ''}`;
     return `
 ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
  <span class="msg" id="planMsg">${dirty ? 'Plane yra neišsaugotų pakeitimų.' : 'Redagavimo režimas: pridėk baldus, šviesas ir sensorius.'}</span>
- <div class="actions">${dirty ? '<button id="planCancel">Atšaukti</button>' : ''}<label class="button" style="font-size:11px;padding:7px 10px">Importuoti planą<input type="file" id="planImport" accept=".json" hidden></label>${has || dirty ? '<button id="planExport">Eksportuoti planą</button>' : ''}<button class="primary" id="planSave" ${dirty ? '' : 'disabled'} style="${dirty ? 'background:#4b5e3e;border-color:#8aa271' : ''}">Išsaugoti planą</button></div></div>` : ''}
+ <div class="actions">${dirty ? '<button id="planCancel">Atšaukti</button>' : ''}<label class="button" style="font-size:11px;padding:7px 10px">Importuoti planą<input type="file" id="planImport" accept=".json" hidden></label>${has || dirty ? '<button id="planExport">Eksportuoti planą</button>' : ''}<button class="primary" id="planSave" ${dirty ? '' : 'disabled'} style="${dirty ? 'background:#414659;border-color:#8b90a5' : ''}">Išsaugoti planą</button></div></div>` : ''}
 <div id="fpHost"></div>
 <p class="note">Šis planas pasiekiamas ir kaip kortelė bet kuriame dashboard'e: <code>type: custom:observatorija-floorplan-card</code></p>`;
   }
@@ -682,7 +682,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
       const m = this.shadowRoot.getElementById('planMsg'), sv = this.shadowRoot.getElementById('planSave');
       if (!m || !sv) { this._render(); return; }
       m.textContent = 'Plane yra neišsaugotų pakeitimų.';
-      sv.disabled = false; sv.style.background = '#4b5e3e'; sv.style.borderColor = '#8aa271';
+      sv.disabled = false; sv.style.background = '#414659'; sv.style.borderColor = '#8b90a5';
     });
     const save = this.shadowRoot.getElementById('planSave');
     if (save) save.onclick = async () => {
@@ -717,23 +717,23 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <p>Karštas vanduo, tiekiama temperatūra ir lauko oras vienoje laiko juostoje. Kompresoriaus darbas rodomas juosta apačioje.</p></div>
 <article class="card diagram" data-more="${esc(s('hp_climate'))}">${this._edit('slots.hp_supply')}
 <svg viewBox="0 0 800 250">
- <rect x="40" y="55" width="160" height="150" rx="8" fill="#1d281c" stroke="#5d7052"/>
- <circle cx="120" cy="130" r="50" fill="#141c13" stroke="#5d7052"/>
- <g id="hFan" class="spin" style="transform-origin:120px 130px;--dur:.8s"><path d="M120 130 L120 88 M120 130 L156 151 M120 130 L84 151" stroke="#aebf91" stroke-width="5" stroke-linecap="round"/></g>
- <circle cx="120" cy="130" r="6" fill="#aebf91"/>
+ <rect x="40" y="55" width="160" height="150" rx="8" fill="#272a34" stroke="#414659"/>
+ <circle cx="120" cy="130" r="50" fill="#191b25" stroke="#414659"/>
+ <g id="hFan" class="spin" style="transform-origin:120px 130px;--dur:.8s"><path d="M120 130 L120 88 M120 130 L156 151 M120 130 L84 151" stroke="#5dd5fb" stroke-width="5" stroke-linecap="round"/></g>
+ <circle cx="120" cy="130" r="6" fill="#5dd5fb"/>
  <text x="40" y="40" class="lbl">LAUKO BLOKAS</text>
  <text x="40" y="232" class="lbl" id="hCompTxt">KOMPRESORIUS —</text>
- <path d="M200 95 H560" stroke="#4a3a2c" stroke-width="10" stroke-linecap="round"/>
- <path d="M560 165 H200" stroke="#2c3e42" stroke-width="10" stroke-linecap="round"/>
- <path id="hSup" class="flow off" d="M200 95 H560" stroke="#d79971" stroke-width="4"/>
- <path id="hRet" class="flow off" d="M560 165 H200" stroke="#8aaeb0" stroke-width="4"/>
+ <path d="M200 95 H560" stroke="#3a2a24" stroke-width="10" stroke-linecap="round"/>
+ <path d="M560 165 H200" stroke="#26304a" stroke-width="10" stroke-linecap="round"/>
+ <path id="hSup" class="flow off" d="M200 95 H560" stroke="#ffb38a" stroke-width="4"/>
+ <path id="hRet" class="flow off" d="M560 165 H200" stroke="#b5c4ff" stroke-width="4"/>
  <text x="250" y="80" class="lbl">TIEKIAMA</text><text x="350" y="80" class="big" data-ent="${esc(s('hp_supply'))}" data-plain="1">—</text>
  <text x="250" y="195" class="lbl">GRĮŽTAMA</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
- <rect x="560" y="55" width="200" height="150" rx="8" fill="#1d281c" stroke="#5d7052"/>
+ <rect x="560" y="55" width="200" height="150" rx="8" fill="#272a34" stroke="#414659"/>
  <text x="580" y="82" class="lbl">NAMAS / ŠILDYMAS</text>
- <path d="M585 110 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#d79971" stroke-width="2" fill="none" opacity=".7"/>
- <rect x="585" y="128" width="40" height="64" rx="5" fill="#141c13" stroke="#5d7052"/>
- <rect id="tankFill" x="587" y="190" width="36" height="0" rx="3" fill="#d79971" opacity=".75" style="transition:all 1.5s"/>
+ <path d="M585 110 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
+ <rect x="585" y="128" width="40" height="64" rx="5" fill="#191b25" stroke="#414659"/>
+ <rect id="tankFill" x="587" y="190" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:all 1.5s"/>
  <text x="640" y="150" class="lbl">KARŠTAS VANDUO</text>
  <text x="640" y="178" class="big" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
  <text x="640" y="196" class="lbl" id="tankMax"></text>
@@ -755,7 +755,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
 </div>
 <article class="card chart-card">${this._edit('slots.hp_hot_water')}<div class="heading"><div><div class="eyebrow">TEMPERATŪROS / LAIKE</div><h2>Karštas vanduo, tiekimas ir lauke.</h2></div>
  <select data-range="heat"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option></select></div>
- <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekiama</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#6f8a5f">Kompresorius veikia</span></div>
+ <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekiama</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
  <div class="chart tall" data-chart="heat"></div><p class="note">Kompresoriaus juosta – kada jis veikė. Elektros galia iš šios juostos neskaičiuojama.</p></article>`;
   }
 
@@ -766,16 +766,16 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <p>Rodyklių greitis atitinka tikrus oro srautus. Ventiliatoriai sukasi pagal savo RPM.</p></div>
 <article class="card diagram">${this._edit('slots.hrv_supply_temp')}
 <svg viewBox="0 0 800 300">
- <path d="M60 60 L400 150 L740 240" stroke="#253328" stroke-width="18" fill="none" stroke-linecap="round"/>
- <path d="M740 60 L400 150 L60 240" stroke="#2b3326" stroke-width="18" fill="none" stroke-linecap="round"/>
- <path id="vIn" class="flow" d="M60 60 L400 150" stroke="#8aaeb0" stroke-width="4"/>
- <path id="vSup" class="flow" d="M400 150 L740 240" stroke="#d3b877" stroke-width="4"/>
- <path id="vExt" class="flow" d="M740 60 L400 150" stroke="#d79971" stroke-width="4"/>
- <path id="vExh" class="flow" d="M400 150 L60 240" stroke="#7f9a8f" stroke-width="4"/>
- <rect x="355" y="105" width="90" height="90" rx="6" transform="rotate(45 400 150)" fill="#1d281c" stroke="#8aa271"/>
- <path d="M372 150 H428 M400 122 V178" stroke="#5d7052"/>
- <g transform="translate(600 203)"><circle r="17" fill="#141c13" stroke="#8aa271"/><g id="fanS" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#d3b877" stroke-width="3" stroke-linecap="round"/></g></g>
- <g transform="translate(200 203)"><circle r="17" fill="#141c13" stroke="#8aa271"/><g id="fanE" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#d79971" stroke-width="3" stroke-linecap="round"/></g></g>
+ <path d="M60 60 L400 150 L740 240" stroke="#232a40" stroke-width="18" fill="none" stroke-linecap="round"/>
+ <path d="M740 60 L400 150 L60 240" stroke="#2a2a3a" stroke-width="18" fill="none" stroke-linecap="round"/>
+ <path id="vIn" class="flow" d="M60 60 L400 150" stroke="#b5c4ff" stroke-width="4"/>
+ <path id="vSup" class="flow" d="M400 150 L740 240" stroke="#f5c56b" stroke-width="4"/>
+ <path id="vExt" class="flow" d="M740 60 L400 150" stroke="#ffb38a" stroke-width="4"/>
+ <path id="vExh" class="flow" d="M400 150 L60 240" stroke="#88d1ec" stroke-width="4"/>
+ <rect x="355" y="105" width="90" height="90" rx="6" transform="rotate(45 400 150)" fill="#272a34" stroke="#8b90a5"/>
+ <path d="M372 150 H428 M400 122 V178" stroke="#414659"/>
+ <g transform="translate(600 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanS" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#f5c56b" stroke-width="3" stroke-linecap="round"/></g></g>
+ <g transform="translate(200 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanE" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#ffb38a" stroke-width="3" stroke-linecap="round"/></g></g>
  <text x="40" y="30" class="lbl">LAUKO ORAS</text><text x="40" y="52" class="big" data-ent="${esc(s('hrv_outdoor'))}" data-plain="1">—</text>
  <text x="760" y="30" class="lbl" text-anchor="end">IŠ NAMŲ</text><text x="760" y="52" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
  <text x="760" y="268" class="lbl" text-anchor="end">Į NAMUS</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
@@ -791,7 +791,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
 <div class="lower-grid">
  <article class="card chart-card">${this._edit('slots.hrv_supply_temp')}<div class="heading"><div><div class="eyebrow">TEMPERATŪROS / LAIKE</div><h2>Kiek šilumos grąžinama.</h2></div>
   <select data-range="vent"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option></select></div>
-  <div class="legend"><span style="--c:var(--gold)">Tiekiamas oras</span><span style="--c:var(--blue)">Lauko oras</span><span style="--c:#7f9a8f">Šalinamas oras</span></div>
+  <div class="legend"><span style="--c:var(--gold)">Tiekiamas oras</span><span style="--c:var(--blue)">Lauko oras</span><span style="--c:#88d1ec">Šalinamas oras</span></div>
   <div class="chart" data-chart="vent"></div></article>
  <article class="card"><div class="eyebrow">VENTILIATORIAI</div><h2>Būsena.</h2>
   <div class="row"><span>Tiekimo ventiliatorius</span><b data-ent="${esc(s('hrv_supply_rpm'))}" class="val"><b>—</b><small></small></b></div>
@@ -1074,7 +1074,7 @@ ${sections}
     root.getElementById('skyNight').setAttribute('opacity', night ? 1 : 0);
     root.getElementById('stars').setAttribute('opacity', night ? 0.9 : 0);
     const orb = root.getElementById('orb');
-    orb.setAttribute('fill', night ? '#cfdcc0' : '#d3b877');
+    orb.setAttribute('fill', night ? '#e1e1ef' : '#f5c56b');
     orb.setAttribute('r', night ? 26 : 44);
     orb.setAttribute('opacity', night ? 0.35 : 0.18);
     const solar = Number.isFinite(c.solar) ? c.solar : 0;
@@ -1216,9 +1216,9 @@ ${sections}
     const jobs = [];
     for (const el of root.querySelectorAll('[data-chart]')) {
       const kind = el.dataset.chart;
-      if (kind === 'energy') jobs.push(this._chart(el, [[s('solar_power'), '#d3b877', 'Saulė'], [s('home_power'), '#d79971', 'Namai'], [s('grid_power'), '#aebf91', 'Tinklas']], this._rangeOf('energy', 24)));
-      if (kind === 'heat') jobs.push(this._chart(el, [[s('hp_hot_water'), '#d79971', 'Karštas vanduo'], [s('hp_supply'), '#d3b877', 'Tiekiama'], [s('hp_outdoor'), '#8aaeb0', 'Lauke']], this._rangeOf('heat', 24), s('hp_compressor')));
-      if (kind === 'vent') jobs.push(this._chart(el, [[s('hrv_supply_temp'), '#d3b877', 'Tiekiamas'], [s('hrv_outdoor'), '#8aaeb0', 'Lauke'], [s('hrv_exhaust_temp'), '#7f9a8f', 'Šalinamas']], this._rangeOf('vent', 24)));
+      if (kind === 'energy') jobs.push(this._chart(el, [[s('solar_power'), '#f5c56b', 'Saulė'], [s('home_power'), '#ffb38a', 'Namai'], [s('grid_power'), '#5dd5fb', 'Tinklas']], this._rangeOf('energy', 24)));
+      if (kind === 'heat') jobs.push(this._chart(el, [[s('hp_hot_water'), '#ffb38a', 'Karštas vanduo'], [s('hp_supply'), '#f5c56b', 'Tiekiama'], [s('hp_outdoor'), '#b5c4ff', 'Lauke']], this._rangeOf('heat', 24), s('hp_compressor')));
+      if (kind === 'vent') jobs.push(this._chart(el, [[s('hrv_supply_temp'), '#f5c56b', 'Tiekiamas'], [s('hrv_outdoor'), '#b5c4ff', 'Lauke'], [s('hrv_exhaust_temp'), '#88d1ec', 'Šalinamas']], this._rangeOf('vent', 24)));
       if (kind === 'hist') jobs.push(this._histView(el));
     }
     const sparks = [...root.querySelectorAll('[data-spark]')];
@@ -1249,7 +1249,7 @@ ${sections}
     if (!id || !this._st(id)) { el.innerHTML = '<div class="empty">Pasirink sensorių.</div>'; return; }
     root.getElementById('histName').textContent = this._name(id) + (this._unit(id) ? ' · ' + this._unit(id) : '');
     const hours = this._rangeOf('hist', 24);
-    const data = await this._chart(el, [[id, '#d3b877', this._name(id)]], hours);
+    const data = await this._chart(el, [[id, '#f5c56b', this._name(id)]], hours);
     const pts = (data?.[id] || []);
     const valid = pts.filter(([, v]) => Number.isFinite(parseFloat(v))).length;
     root.getElementById('coverage').textContent = `${valid} iš ${pts.length} įrašų turi skaitinę reikšmę. Laikas – tavo naršyklės laiko juostoje.`;
@@ -1292,7 +1292,7 @@ ${sections}
     for (let i = 0; i <= 3; i++) {
       const yy = Y0 + i * (Y1 - Y0) / 3;
       const v = (mx - i * (mx - mn) / 3) / div;
-      svg += `<line x1="${X0}" x2="${X1}" y1="${yy}" y2="${yy}" stroke="#35432f"/><text x="1" y="${yy + 4}">${nf(v, Math.abs(mx - mn) / div < 10 ? 1 : 0)}</text>`;
+      svg += `<line x1="${X0}" x2="${X1}" y1="${yy}" y2="${yy}" stroke="#414659"/><text x="1" y="${yy + 4}">${nf(v, Math.abs(mx - mn) / div < 10 ? 1 : 0)}</text>`;
     }
     svg += `<text x="1" y="12" opacity=".7">${esc(axisU)}</text>`;
     if (bandId && hist[bandId]) {
@@ -1300,7 +1300,7 @@ ${sections}
       for (let i = 0; i < b.length; i++) {
         if (b[i][1] !== 'on') continue;
         const a = Math.max(b[i][0], t0), e = i + 1 < b.length ? b[i + 1][0] : t1;
-        svg += `<rect x="${x(a).toFixed(1)}" y="${Y1 + 4}" width="${Math.max(1, x(e) - x(a)).toFixed(1)}" height="8" fill="#6f8a5f" rx="1"/>`;
+        svg += `<rect x="${x(a).toFixed(1)}" y="${Y1 + 4}" width="${Math.max(1, x(e) - x(a)).toFixed(1)}" height="8" fill="#5dd5fb" rx="1"/>`;
       }
     }
     for (const l of lines) {
@@ -1321,7 +1321,7 @@ ${sections}
     }
     const fmtT = (t) => new Date(t).toLocaleString('lt-LT', hours > 48 ? { month: 'short', day: 'numeric' } : { hour: '2-digit', minute: '2-digit' });
     svg += `<text x="${X0}" y="${H - 4}">${fmtT(t0)}</text><text x="${(X0 + X1) / 2}" y="${H - 4}" text-anchor="middle">${fmtT((t0 + t1) / 2)}</text><text x="${X1}" y="${H - 4}" text-anchor="end">${fmtT(t1)}</text>`;
-    svg += `<line id="cross" x1="0" x2="0" y1="${Y0}" y2="${Y1}" stroke="#8aa271" stroke-dasharray="3 3" opacity="0"/><rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
+    svg += `<line id="cross" x1="0" x2="0" y1="${Y0}" y2="${Y1}" stroke="#8b90a5" stroke-dasharray="3 3" opacity="0"/><rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg><div class="tip"></div>`;
     // hover readout
     const sv = el.querySelector('svg'), tip = el.querySelector('.tip'), cross = el.querySelector('#cross');

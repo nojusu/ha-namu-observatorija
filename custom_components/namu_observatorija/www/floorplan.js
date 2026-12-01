@@ -78,87 +78,92 @@ const LIGHTS = {
 
 /* ----------------------------------------------------------------- CSS */
 const FP_CSS = `
-:host{display:block;position:relative;--fp-bg:#141c13;--fp-wall:#c8d3b4;--fp-room:#1b261b;--fp-line:#4b5e3e;--fp-text:#cfdcc0;--fp-muted:#8e9d82;--fp-accent:#d3b877;color:var(--fp-text);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+:host{display:block;position:relative;--fp-bg:var(--md-sys-color-surface-container-lowest,#0b0e17);--fp-wall:var(--md-sys-color-on-surface-variant,#c1c5dd);--fp-room:var(--md-sys-color-surface-container,#1d1f29);--fp-line:var(--md-sys-color-outline-variant,#414659);--fp-text:var(--md-sys-color-on-surface,#e1e1ef);--fp-muted:var(--md-sys-color-on-surface-variant,#c1c5dd);--fp-accent:var(--md-sys-color-primary,#5dd5fb);--fp-on-accent:var(--md-sys-color-on-primary,#003543);--fp-surface:var(--md-sys-color-surface-container-high,#272a34);color:var(--fp-text);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 *{box-sizing:border-box}
-.stage{position:relative;width:100%;height:var(--fp-height,620px);background:var(--fp-bg);border-radius:6px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;height:var(--fp-height,620px);background:var(--fp-bg);border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 svg.plan{width:100%;height:100%;display:block;cursor:grab}
 svg.plan.dragging{cursor:grabbing}
 .room{fill:var(--fp-room);stroke:none;transition:fill 1.2s}
-.room.lit{fill:#2a2a1b}
+.room.lit{fill:#2a2620}
 .room.sel{stroke:var(--fp-accent);stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:6 4}
 .wall{fill:var(--fp-wall);fill-rule:evenodd}
-.win{stroke:#8aaeb0;stroke-width:1.4;vector-effect:non-scaling-stroke}
-.door{fill:none;stroke:#6f8364;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 3}
+.win{stroke:#b5c4ff;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.door{fill:none;stroke:#6b7189;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 3}
 .rname{fill:var(--fp-muted);font:600 24px ui-monospace,monospace;letter-spacing:3px;text-transform:uppercase;pointer-events:none}
 .rval{fill:var(--fp-text);font:30px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;pointer-events:none}
-.item .f{fill:#26331f;stroke:#9fb08c;stroke-width:1.1;vector-effect:non-scaling-stroke}
-.item .l{fill:none;stroke:#7f9472;stroke-width:1;vector-effect:non-scaling-stroke}
-.item .dash{fill:none;stroke:#7f9472;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
-.item .rug{fill:#202a1d;stroke:#56684b;stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
-.item .t{fill:#9fb08c;font:11px ui-monospace,monospace}
+.item .f{fill:#272a34;stroke:#a9aec4;stroke-width:1.1;vector-effect:non-scaling-stroke}
+.item .l{fill:none;stroke:#8b90a5;stroke-width:1;vector-effect:non-scaling-stroke}
+.item .dash{fill:none;stroke:#8b90a5;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.item .rug{fill:#222532;stroke:#414659;stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
+.item .t{fill:#a9aec4;font:11px ui-monospace,monospace}
 .item.sel .f,.item.sel .rug{stroke:var(--fp-accent)}
 .edit .item{cursor:move}
-.light .core{fill:#3b4634;stroke:#8e9d82;stroke-width:1;vector-effect:non-scaling-stroke;transition:fill .6s}
+.view .item.furn{pointer-events:none;opacity:.42}
+.view.nofurn .item.furn{display:none}
+.view .item.furn .f{fill:none}
+.view .rname{opacity:.75}
+.hit{fill:transparent;stroke:none}
+.light .core{fill:#32343f;stroke:#8b90a5;stroke-width:1;vector-effect:non-scaling-stroke;transition:fill .6s}
 .light.on .core{fill:var(--lc,#ffd58a);stroke:#fff3d6}
-.light .core.line{fill:none;stroke:#56664c;stroke-width:var(--sw,8);vector-effect:none}
+.light .core.line{fill:none;stroke:#414659;stroke-width:var(--sw,8);vector-effect:none}
 .light.on .core.line{fill:none;stroke:var(--lc,#ffd58a)}
 .light .glow{opacity:0;transition:opacity .8s;pointer-events:none}
 .light.on .glow{opacity:var(--lo,.85)}
 .light.na .core{stroke-dasharray:2 2;opacity:.5}
 .light.sel .core{stroke:var(--fp-accent);stroke-width:2.5}
 .view .light,.view .sensor{cursor:pointer}
-.sensor rect.pill{fill:#121a12e6;stroke:#4b5e3e;vector-effect:non-scaling-stroke}
+.sensor rect.pill{fill:#191b25e6;stroke:#414659;vector-effect:non-scaling-stroke}
 .sensor text{fill:var(--fp-text);font:20px ui-monospace,monospace}
-.sensor.on rect.pill{stroke:var(--fp-accent);fill:#2b2715}
+.sensor.on rect.pill{stroke:var(--fp-accent);fill:#2b2620}
 .sensor.sel rect.pill,.sensor.sel .card{stroke:var(--fp-accent);stroke-width:2}
-.tcard .card{fill:#101710ee;stroke:#4b5e3e;stroke-width:1;vector-effect:non-scaling-stroke}
-.tcard .bar{fill:var(--tc,#8aaeb0)}
-.tcard .thermo{fill:none;stroke:var(--tc,#8aaeb0);stroke-width:2.5;vector-effect:non-scaling-stroke}
-.tcard .bulb{fill:var(--tc,#8aaeb0)}
-.tcard .big{fill:#eef2e4;font:600 34px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-1px}
+.tcard .card{fill:#191b25ee;stroke:#414659;stroke-width:1;vector-effect:non-scaling-stroke}
+.tcard .bar{fill:var(--tc,#b5c4ff)}
+.tcard .thermo{fill:none;stroke:var(--tc,#b5c4ff);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.tcard .bulb{fill:var(--tc,#b5c4ff)}
+.tcard .big{fill:#e1e1ef;font:600 34px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-1px}
 .tcard .small{fill:var(--fp-muted);font:17px ui-monospace,monospace}
-.motion .ring{fill:#101710ee;stroke:#5d6e51;stroke-width:1;vector-effect:non-scaling-stroke;transition:all .6s}
+.motion .ring{fill:#191b25ee;stroke:#414659;stroke-width:1;vector-effect:non-scaling-stroke;transition:all .6s}
 .motion.on .ring{fill:#2b2410;stroke:#e6c77c;filter:url(#ink)}
-.motion .eye{fill:none;stroke:#8e9d82;stroke-width:2;vector-effect:non-scaling-stroke}
+.motion .eye{fill:none;stroke:#8b90a5;stroke-width:2;vector-effect:non-scaling-stroke}
 .motion.on .eye{stroke:#f3dc9c}
 .motion .mlbl{fill:var(--fp-muted);font:italic 19px Georgia,'Times New Roman',serif}
 .motion.on .mlbl{fill:#f3dc9c}
 .motion .fpr{fill:#c8a865;opacity:.1}
 .motion.on .fpr{animation:mstep 3.6s infinite both;fill:#f0d28a;filter:url(#ink)}
 @keyframes mstep{0%{opacity:0}8%{opacity:.95}45%{opacity:.75}75%{opacity:0}100%{opacity:0}}
-.device .dbox{fill:#141c13;stroke:#6f8364;stroke-width:1.2;vector-effect:non-scaling-stroke}
-.device .dl{fill:none;stroke:#9fb08c;stroke-width:1.6;vector-effect:non-scaling-stroke}
-.device .df{fill:#9fb08c}
-.device .led{fill:#4a5843}
+.device .dbox{fill:#191b25;stroke:#6b7189;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.device .dl{fill:none;stroke:#a9aec4;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.device .df{fill:#a9aec4}
+.device .led{fill:#414659}
 .device.on .led{fill:#9fd27a;filter:url(#ink)}
-.device.na .led{fill:#d79971}
+.device.na .led{fill:#ffb38a}
 .device .dlbl{fill:var(--fp-muted);font:16px ui-monospace,monospace}
 .device.sel .dbox{stroke:var(--fp-accent);stroke-width:2}
 .view .device{cursor:pointer}
-.handle{fill:var(--fp-accent);stroke:#121a12;stroke-width:1;vector-effect:non-scaling-stroke;cursor:grab}
-.rot{fill:#121a12;stroke:var(--fp-accent);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
+.handle{fill:var(--fp-accent);stroke:#191b25;stroke-width:1;vector-effect:non-scaling-stroke;cursor:grab}
+.rot{fill:#191b25;stroke:var(--fp-accent);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
-.zoom button,.tb button,.tb select,.props button,.props input,.props select{font:inherit;font-size:12px;background:#222e20;color:var(--fp-text);border:1px solid #48563e;border-radius:4px;padding:6px 9px;cursor:pointer}
+.zoom button,.tb button,.tb select,.props button,.props input,.props select{font:inherit;font-size:12px;background:#272a34;color:var(--fp-text);border:1px solid #414659;border-radius:20px;padding:6px 12px;cursor:pointer}
 .zoom button{width:34px;height:34px;padding:0;font-size:16px}
-button:hover{border-color:#8aa271}
+button:hover{border-color:#8b90a5}
 .tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .tb .sp{flex:1}
-.tb .primary{background:#4b5e3e;border-color:#8aa271}
+.tb .primary{background:var(--fp-accent);border-color:var(--fp-accent);color:var(--fp-on-accent)}
 .palette{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;max-height:118px;overflow:auto;padding:2px}
-.palette button{font-size:11px;padding:5px 8px;background:#1d271b;color:var(--fp-text);border:1px solid #3d4a36;border-radius:14px;cursor:pointer}
+.palette button{font-size:11px;padding:5px 8px;background:#272a34;color:var(--fp-text);border:1px solid #414659;border-radius:14px;cursor:pointer}
 .palette button.cat{background:transparent;border:0;color:var(--fp-accent);font:10px ui-monospace,monospace;letter-spacing:1.5px;cursor:default;padding:5px 2px 5px 8px}
-.props{position:absolute;top:10px;left:10px;width:260px;max-width:calc(100% - 20px);background:#121a12f2;border:1px solid #4b5e3e;border-radius:6px;padding:12px;display:grid;gap:8px;backdrop-filter:blur(6px);z-index:2}
+.props{position:absolute;top:10px;left:10px;width:260px;max-width:calc(100% - 20px);background:#191b25f2;border:1px solid #414659;border-radius:16px;padding:12px;display:grid;gap:8px;backdrop-filter:blur(6px);z-index:2}
 .props h3{margin:0;font:600 13px -apple-system,sans-serif}
 .props label{display:grid;gap:3px;font-size:11px;color:var(--fp-muted)}
 .props .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .props input,.props select{width:100%;cursor:text;padding:5px 7px}
 .props .btns{display:flex;gap:6px;flex-wrap:wrap}
-.tray{position:absolute;top:10px;right:10px;width:230px;max-height:calc(100% - 20px);overflow:auto;background:#121a12f2;border:1px solid #4b5e3e;border-radius:6px;padding:10px;z-index:1;font-size:12px}
+.tray{position:absolute;top:10px;right:10px;width:230px;max-height:calc(100% - 20px);overflow:auto;background:#191b25f2;border:1px solid #414659;border-radius:16px;padding:10px;z-index:1;font-size:12px}
 .tray h4{margin:4px 0 6px;font:10px ui-monospace,monospace;letter-spacing:1.5px;color:var(--fp-accent)}
-.tray button{display:block;width:100%;text-align:left;margin-bottom:4px;font-size:11px;padding:5px 7px;background:#1d271b;color:var(--fp-text);border:1px solid #3d4a36;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tray button{display:block;width:100%;text-align:left;margin-bottom:4px;font-size:11px;padding:5px 7px;background:#272a34;color:var(--fp-text);border:1px solid #414659;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hint{position:absolute;left:10px;bottom:10px;font:10px ui-monospace,monospace;color:var(--fp-muted);pointer-events:none}
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;color:var(--fp-muted);text-align:center;padding:20px}
-.empty label{background:#4b5e3e;border:1px solid #8aa271;color:#f0f5e6;padding:8px 14px;border-radius:4px;cursor:pointer}
+.empty label{background:var(--fp-accent);border:1px solid var(--fp-accent);color:var(--fp-on-accent);padding:8px 14px;border-radius:4px;cursor:pointer}
 @media(max-width:700px){.props{top:auto;bottom:54px;left:6px;right:6px;width:auto}.tray{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
@@ -203,6 +208,7 @@ class ObservatorijaFloorplan extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this._vb = null; this._sel = null; this._undo = []; this._pointers = new Map();
+    try { this._noFurn = localStorage.getItem('observatorija-nofurn') === '1'; } catch (e) { this._noFurn = false; }
   }
   set hass(h) { const first = !this._hass; this._hass = h; if (first) this._render(); else this._update(); }
   set plan(p) { this._plan = p ? fpClone(p) : null; if (this._plan) { this._plan.items ||= []; if (this._rooms) autoLink(this._plan, this._rooms); } this._vb = null; if (this._hass) this._render(); }
@@ -257,8 +263,8 @@ class ObservatorijaFloorplan extends HTMLElement {
 ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas</button><button data-add-light="strip">▬ LED juosta</button><button data-add-sensor>◉ Sensorius</button><button data-add-device>🔌 Įrenginys</button><span class="sp"></span><button id="undo" title="Ctrl+Z">↶ Atšaukti</button><button id="fit">⤢ Visas planas</button></div>
 <div class="palette">${Object.entries(cats).map(([c, list]) => `<button class="cat" disabled>${c.toUpperCase()}</button>${list.map(([k, v]) => `<button data-prefab="${k}">${fpEsc(v.label)}</button>`).join('')}`).join('')}</div>` : ''}
 <div class="stage">
- <svg class="plan ${this._edit ? 'edit' : 'view'}" id="svg" preserveAspectRatio="xMidYMid meet"><defs id="defs"></defs><g id="world"></g></svg>
- <div class="zoom"><button id="zin" aria-label="Priartinti">+</button><button id="zout" aria-label="Nutolinti">−</button><button id="zfit" aria-label="Visas planas">⤢</button></div>
+ <svg class="plan ${this._edit ? 'edit' : 'view'} ${!this._edit && this._noFurn ? 'nofurn' : ''}" id="svg" preserveAspectRatio="xMidYMid meet"><defs id="defs"></defs><g id="world"></g></svg>
+ <div class="zoom">${this._edit ? '' : `<button id="zfurn" title="Rodyti / slėpti baldus" aria-label="Baldai">${this._noFurn ? '▢' : '▣'}</button>`}<button id="zin" aria-label="Priartinti">+</button><button id="zout" aria-label="Nutolinti">−</button><button id="zfit" aria-label="Visas planas">⤢</button></div>
  ${this._edit ? '<div class="hint">Tempk – perkelti · ⟳ – sukti · R – 90° · Del – ištrinti · ratukas – mastelis</div>' : ''}
  <div id="props"></div><div id="tray"></div>
 </div>`;
@@ -302,7 +308,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     if (it.kind === 'furniture') {
       const pf = PREFABS[it.type] || PREFABS.box;
       body = pf.draw(it.w, it.d);
-      return `<g class="item ${sel ? 'sel' : ''}" data-item="${it.id}" transform="${tr}">${body}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
+      return `<g class="item furn ${sel ? 'sel' : ''}" data-item="${it.id}" transform="${tr}">${body}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
     }
     if (it.kind === 'light') {
       const pl = (it.pts || []).map((q) => q.join(',')).join(' ');
@@ -312,10 +318,10 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
         ? `<rect class="glow" x="${-it.w / 2}" y="-14" width="${it.w}" height="28" rx="14" fill="#ffd58a" filter="url(#blur)"/>`
         : `<circle class="glow" r="${it.glow || 160}" fill="url(#g-${it.id})"/>`;
       const core = it.type === 'path'
-        ? `<polyline class="core line" points="${pl}" fill="none" stroke-width="${it.d || 8}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pl}" fill="none" stroke="transparent" stroke-width="40"/>`
+        ? `<polyline class="core line" points="${pl}" fill="none" stroke-width="${it.d || 8}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pl}" fill="none" stroke="transparent" stroke-width="56"/>`
         : it.type === 'strip'
-        ? `<rect class="core" x="${-it.w / 2}" y="${-it.d / 2}" width="${it.w}" height="${it.d}" rx="${it.d / 2}"/>`
-        : `<circle class="core" r="${it.w / 2}"/>`;
+        ? `<rect class="hit" x="${-it.w / 2 - 10}" y="-24" width="${it.w + 20}" height="48"/><rect class="core" x="${-it.w / 2}" y="${-it.d / 2}" width="${it.w}" height="${it.d}" rx="${it.d / 2}"/>`
+        : `<circle class="hit" r="38"/><circle class="core" r="${it.w / 2}"/>`;
       const nm = ents(it.entity).map((e) => this._st(e)?.attributes?.friendly_name || e).join(' + ') || 'Nepriskirta';
       return `<g class="item light ${sel ? 'sel' : ''}" data-item="${it.id}" data-light="${fpEsc(ents(it.entity).join(','))}" ${it.readonly ? 'data-readonly="1"' : ''} transform="${tr}"><title>${fpEsc(nm)}</title>${glow}${core}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
     }
@@ -397,10 +403,10 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
         const hid = g.dataset.sensor.replace(/_temperature$/, '_humidity');
         const hv = hid !== g.dataset.sensor ? parseFloat(this._st(hid)?.state) : NaN;
         small.textContent = Number.isFinite(hv) ? `drėgmė ${fpNf(hv, 0)} %` : '';
-        g.style.setProperty('--tc', v < 18 ? '#8aaeb0' : v < 21 ? '#aebf91' : v < 24 ? '#d3b877' : '#d79971');
+        g.style.setProperty('--tc', v < 18 ? '#b5c4ff' : v < 21 ? '#5dd5fb' : v < 24 ? '#f5c56b' : '#ffb38a');
         const bar = g.querySelector('.bar'); const h = Math.max(2, Math.min(22, ((v - 10) / 20) * 22));
         bar.setAttribute('y', 10 - h); bar.setAttribute('height', h);
-      } else { big.textContent = fpNf(v, 0) + ' %'; small.textContent = 'drėgmė'; g.style.setProperty('--tc', '#8aaeb0'); }
+      } else { big.textContent = fpNf(v, 0) + ' %'; small.textContent = 'drėgmė'; g.style.setProperty('--tc', '#b5c4ff'); }
     });
     root.querySelectorAll('[data-skind="other"]').forEach((g) => {
       const s = this._st(g.dataset.sensor);
@@ -453,6 +459,12 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     root.getElementById('zin').onclick = () => zoom(0.75);
     root.getElementById('zout').onclick = () => zoom(1.33);
     root.getElementById('zfit').onclick = fit;
+    const zf = root.getElementById('zfurn');
+    if (zf) zf.onclick = () => {
+      this._noFurn = !this._noFurn;
+      try { localStorage.setItem('observatorija-nofurn', this._noFurn ? '1' : ''); } catch (e) { /* storage unavailable */ }
+      svg.classList.toggle('nofurn', this._noFurn); zf.textContent = this._noFurn ? '▢' : '▣';
+    };
     svg.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = this._toWorld(e); zoom(e.deltaY > 0 ? 1.12 : 0.89, x, y); }, { passive: false });
 
     let drag = null;   // {mode:'pan'|'move'|'rot'|'vtx', ...}
@@ -618,7 +630,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     const ids = ents(it.entity);
     const st = ids.length ? this._st(ids[0]) : null;
     box.innerHTML = `<div class="props"><h3>${fpEsc(title)}</h3>
- ${ent ? `<label>Entity${this._datalist('dl-p', ent)}<input data-ip="entity" list="dl-p" value="${fpEsc(ids.join(', '))}" placeholder="${ent[0]}.…"></label><div style="font-size:11px;color:${ids.length && !st ? '#d79971' : 'var(--fp-muted)'}">${ids.length ? (st ? ids.map((e) => fpEsc(this._st(e)?.attributes.friendly_name || e)).join(' + ') + ' · ' + fpEsc(st.state) : 'nerastas') : 'Pasirink, ką valdo / rodo. Kelios išvestys – per kablelį.'}</div>` : ''}
+ ${ent ? `<label>Entity${this._datalist('dl-p', ent)}<input data-ip="entity" list="dl-p" value="${fpEsc(ids.join(', '))}" placeholder="${ent[0]}.…"></label><div style="font-size:11px;color:${ids.length && !st ? '#ffb38a' : 'var(--fp-muted)'}">${ids.length ? (st ? ids.map((e) => fpEsc(this._st(e)?.attributes.friendly_name || e)).join(' + ') + ' · ' + fpEsc(st.state) : 'nerastas') : 'Pasirink, ką valdo / rodo. Kelios išvestys – per kablelį.'}</div>` : ''}
  ${it.kind === 'sensor' || it.kind === 'device' ? `<label>Prierašas<input data-ip="label" value="${fpEsc(it.label || '')}" placeholder="${it.kind === 'device' ? 'pvz. Terasos kameros' : 'pvz. Vonia'}"></label>` : ''}
  ${it.kind === 'device' ? `<label>Ženkliukas<select data-ip="icon">${[['socket', 'Rozetė'], ['camera', 'Kamera'], ['router', 'Tinklo įrenginys']].map(([k, l]) => `<option value="${k}" ${it.icon === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label style="display:flex;gap:6px;align-items:center;color:var(--fp-text)"><input type="checkbox" data-ip="camera" style="width:auto" ${it.camera ? 'checked' : ''}> Prijungta kamera</label><div style="font-size:11px;color:var(--fp-muted)">Bakstelėjus atidaroma informacija – maitinimas netyčia neišjungiamas.</div>` : ''}
  ${it.kind === 'sensor' && this._sensorKind(it.entity) === 'motion' ? `<label>Pėdsakų kryptis°<input type="number" data-ip="rot" value="${it.rot || 0}" step="15"></label>` : ''}
@@ -684,7 +696,7 @@ class ObservatorijaFloorplanCard extends HTMLElement {
   }
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
-    this.shadowRoot.innerHTML = `<style>ha-card{overflow:hidden;background:#141c13}.hd{padding:12px 16px 0;font:10px ui-monospace,monospace;letter-spacing:2px;color:#d79971}.msg{padding:24px;color:#8e9d82;font-size:13px}</style>
+    this.shadowRoot.innerHTML = `<style>ha-card{overflow:hidden;background:#191b25}.hd{padding:12px 16px 0;font:10px ui-monospace,monospace;letter-spacing:2px;color:#ffb38a}.msg{padding:24px;color:#8b90a5;font-size:13px}</style>
 <ha-card>${this._config.title ? `<div class="hd">${fpEsc(this._config.title).toUpperCase()}</div>` : ''}<div id="body"><div class="msg">Kraunamas planas…</div></div></ha-card>`;
     if (this._hass) this._load();
   }
