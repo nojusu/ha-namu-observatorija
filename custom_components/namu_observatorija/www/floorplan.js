@@ -67,11 +67,13 @@ export const PREFABS = {
   car: { label: 'Automobilis', cat: 'Kita', w: 185, d: 470, draw: (w, d) => R(-w / 2, -d / 2, w, d, 40) + R(-w / 2 + 15, -d / 2 + 110, w - 30, 70, 14, 'l') + R(-w / 2 + 18, d / 2 - 150, w - 36, 50, 12, 'l') },
   tank: { label: 'Karšto vandens talpa', cat: 'Kita', w: 60, d: 60, draw: (w) => C(0, 0, w / 2, 'f') + C(0, 0, w / 2 - 8) },
   hrv: { label: 'Rekuperatorius', cat: 'Kita', w: 80, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 3) + L(-w / 2, -d / 2, w / 2, d / 2) + L(w / 2, -d / 2, -w / 2, d / 2) },
+  ap: { label: 'WiFi AP', cat: 'Kita', w: 24, d: 24, draw: (w) => C(0, 0, w / 2, 'f') + `<path class="l" d="M${-w * 0.9} ${-w * 0.35} A ${w} ${w} 0 0 1 ${w * 0.9} ${-w * 0.35} M${-w * 1.25} ${-w * 0.7} A ${w * 1.45} ${w * 1.45} 0 0 1 ${w * 1.25} ${-w * 0.7}"/>` + C(0, 0, 3) },
   box: { label: 'Stačiakampis', cat: 'Kita', w: 100, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) },
 };
 const LIGHTS = {
   point: { label: 'Šviestuvas', w: 30, d: 30 },
   strip: { label: 'LED juosta', w: 200, d: 8 },
+  path: { label: 'LED kontūras', w: 200, d: 8 },
 };
 
 /* ----------------------------------------------------------------- CSS */
@@ -98,6 +100,8 @@ svg.plan.dragging{cursor:grabbing}
 .edit .item{cursor:move}
 .light .core{fill:#3b4634;stroke:#8e9d82;stroke-width:1;vector-effect:non-scaling-stroke;transition:fill .6s}
 .light.on .core{fill:var(--lc,#ffd58a);stroke:#fff3d6}
+.light .core.line{fill:none;stroke:#56664c;stroke-width:var(--sw,8);vector-effect:none}
+.light.on .core.line{fill:none;stroke:var(--lc,#ffd58a)}
 .light .glow{opacity:0;transition:opacity .8s;pointer-events:none}
 .light.on .glow{opacity:var(--lo,.85)}
 .light.na .core{stroke-dasharray:2 2;opacity:.5}
@@ -259,14 +263,19 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       return `<g class="item ${sel ? 'sel' : ''}" data-item="${it.id}" transform="${tr}">${body}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
     }
     if (it.kind === 'light') {
-      const glow = it.type === 'strip'
+      const pl = (it.pts || []).map((q) => q.join(',')).join(' ');
+      const glow = it.type === 'path'
+        ? `<polyline class="glow" points="${pl}" fill="none" stroke="#ffd58a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" filter="url(#blur)"/>`
+        : it.type === 'strip'
         ? `<rect class="glow" x="${-it.w / 2}" y="-14" width="${it.w}" height="28" rx="14" fill="#ffd58a" filter="url(#blur)"/>`
         : `<circle class="glow" r="${it.glow || 160}" fill="url(#g-${it.id})"/>`;
-      const core = it.type === 'strip'
+      const core = it.type === 'path'
+        ? `<polyline class="core line" points="${pl}" fill="none" stroke-width="${it.d || 8}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pl}" fill="none" stroke="transparent" stroke-width="40"/>`
+        : it.type === 'strip'
         ? `<rect class="core" x="${-it.w / 2}" y="${-it.d / 2}" width="${it.w}" height="${it.d}" rx="${it.d / 2}"/>`
         : `<circle class="core" r="${it.w / 2}"/>`;
       const nm = ents(it.entity).map((e) => this._st(e)?.attributes?.friendly_name || e).join(' + ') || 'Nepriskirta';
-      return `<g class="item light ${sel ? 'sel' : ''}" data-item="${it.id}" data-light="${fpEsc(ents(it.entity).join(','))}" transform="${tr}"><title>${fpEsc(nm)}</title>${glow}${core}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
+      return `<g class="item light ${sel ? 'sel' : ''}" data-item="${it.id}" data-light="${fpEsc(ents(it.entity).join(','))}" ${it.readonly ? 'data-readonly="1"' : ''} transform="${tr}"><title>${fpEsc(nm)}</title>${glow}${core}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
     }
     if (it.kind === 'sensor') {
       return `<g class="item sensor ${sel ? 'sel' : ''}" data-item="${it.id}" data-sensor="${fpEsc(it.entity || '')}" transform="translate(${it.x} ${it.y})"><rect x="-55" y="-17" width="110" height="34" rx="17"/><text x="0" y="5" text-anchor="middle">—</text></g>`;
@@ -298,6 +307,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       g.style.setProperty('--lo', on ? (0.35 + 0.65 * ((s.attributes.brightness ?? 255) / 255)).toFixed(2) : 0);
       const glow = g.querySelector('.glow');
       if (glow?.tagName === 'rect') glow.setAttribute('fill', col);
+      if (glow?.tagName === 'polyline') glow.setAttribute('stroke', col);
       const grad = root.getElementById('g-' + it?.id);
       if (grad) grad.querySelectorAll('stop').forEach((st) => st.setAttribute('stop-color', col));
       if (on && it) this._plan.rooms.forEach((r, i) => { if (pip([it.x, it.y], r.poly)) litRooms.add(i); });
@@ -312,6 +322,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       const it = this._plan.items.find((x) => x.id === g.dataset.item);
       const lbl = it?.label ? it.label + ' ' : '';
       if (Number.isFinite(n)) t.textContent = lbl + fpNf(n, Number.isInteger(n) || u === '%' ? 0 : 1) + (u ? ' ' + u : '');
+      else if (['motion', 'occupancy', 'presence'].includes(s.attributes.device_class)) t.textContent = (lbl || '🚶 ') + (s.state === 'on' ? 'judesys' : 'ramu');
       else t.textContent = lbl + ({ on: 'įjungta', off: 'išjungta', unavailable: 'n/d' }[s.state] ?? s.state);
       g.classList.toggle('on', s.state === 'on');
     });
@@ -427,7 +438,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       if (!drag) return;
       const d = drag; drag = null;
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-      if (d.mode === 'tap' && !moved) { const g = d.g; if (g.dataset.light) this._toggle(g.dataset.light); else this._more(g.dataset.sensor); }
+      if (d.mode === 'tap' && !moved) { const g = d.g; if (g.dataset.light) { if (!g.dataset.readonly) this._toggle(g.dataset.light); } else this._more(g.dataset.sensor); }
       if (d.mode === 'move' || d.mode === 'rot' || d.mode === 'vtx') { if (moved || d.mode !== 'move') { this._changed(); this._renderProps(); } else this._undo.pop(); }
       if (d.mode === 'pan' && !moved && this._edit) {
         // click on empty space: select room or clear selection
@@ -510,20 +521,22 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     }
     const it = this._plan.items.find((x) => x.id === this._sel.id);
     if (!it) { box.innerHTML = ''; return; }
-    const title = it.kind === 'furniture' ? (PREFABS[it.type]?.label || 'Baldas') : it.kind === 'light' ? LIGHTS[it.type].label : 'Sensorius';
+    const title = it.kind === 'furniture' ? (PREFABS[it.type]?.label || 'Baldas') : it.kind === 'light' ? (LIGHTS[it.type] || LIGHTS.strip).label : 'Sensorius';
     const ent = it.kind === 'light' ? ['light', 'switch'] : it.kind === 'sensor' ? ['sensor', 'binary_sensor', 'climate'] : null;
     const ids = ents(it.entity);
     const st = ids.length ? this._st(ids[0]) : null;
     box.innerHTML = `<div class="props"><h3>${fpEsc(title)}</h3>
  ${ent ? `<label>Entity${this._datalist('dl-p', ent)}<input data-ip="entity" list="dl-p" value="${fpEsc(ids.join(', '))}" placeholder="${ent[0]}.…"></label><div style="font-size:11px;color:${ids.length && !st ? '#d79971' : 'var(--fp-muted)'}">${ids.length ? (st ? ids.map((e) => fpEsc(this._st(e)?.attributes.friendly_name || e)).join(' + ') + ' · ' + fpEsc(st.state) : 'nerastas') : 'Pasirink, ką valdo / rodo. Kelios išvestys – per kablelį.'}</div>` : ''}
  ${it.kind === 'sensor' ? `<label>Prierašas<input data-ip="label" value="${fpEsc(it.label || '')}" placeholder="pvz. 🌡"></label>` : ''}
- ${it.kind !== 'sensor' ? `<div class="row"><label>Plotis, cm<input type="number" data-ip="w" value="${it.w}"></label><label>Gylis, cm<input type="number" data-ip="d" value="${it.d}"></label><label>Kampas°<input type="number" data-ip="rot" value="${it.rot || 0}" step="15"></label></div>` : ''}
+ ${it.kind === 'light' ? `<label style="display:flex;gap:6px;align-items:center;color:var(--fp-text)"><input type="checkbox" data-ip="readonly" style="width:auto" ${it.readonly ? 'checked' : ''}> Tik rodyti (nevaldyti paspaudus)</label>` : ''}
+ ${it.kind !== 'sensor' && it.type !== 'path' ? `<div class="row"><label>Plotis, cm<input type="number" data-ip="w" value="${it.w}"></label><label>Gylis, cm<input type="number" data-ip="d" value="${it.d}"></label><label>Kampas°<input type="number" data-ip="rot" value="${it.rot || 0}" step="15"></label></div>` : ''}
  ${it.kind === 'light' && it.type === 'point' ? `<label>Švytėjimo spindulys, cm<input type="number" data-ip="glow" value="${it.glow || 160}" step="10"></label>` : ''}
  <div class="btns"><button data-act="rot">⟳ 90°</button><button data-act="dup">⧉ Kopija</button><button data-act="del">✕ Ištrinti</button></div></div>`;
     box.querySelectorAll('[data-ip]').forEach((inp) => inp.addEventListener('change', () => {
       this._snapshot();
       const k = inp.dataset.ip;
-      if (k === 'entity') { const parts = inp.value.split(',').map((x) => x.trim()).filter(Boolean); it.entity = parts.length > 1 ? parts : (parts[0] || ''); }
+      if (k === 'readonly') it.readonly = inp.checked;
+      else if (k === 'entity') { const parts = inp.value.split(',').map((x) => x.trim()).filter(Boolean); it.entity = parts.length > 1 ? parts : (parts[0] || ''); }
       else it[k] = ['w', 'd', 'rot', 'glow'].includes(k) ? Math.max(k === 'rot' ? -360 : 1, parseFloat(inp.value) || 0) : inp.value.trim();
       this._redraw();
     }));

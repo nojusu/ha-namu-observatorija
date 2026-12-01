@@ -119,7 +119,7 @@ const DEFAULTS = {
   ],
   rooms: [
     // A light may be one entity or a group ['a', 'b'] = several outputs of one fixture, switched together.
-    { name: 'Svetainė', lights: [['light.didelis_kvadratas_1', 'light.didelis_kvadratas_2'], ['light.mazas_kvadratas_1', 'light.mazas_kvadratas_2'], 'light.iejimo_apsvietimas', 'light.svetaines_nisa_1_rgbw_light_0', 'light.svetaines_didzioji_nisa_rgbw_light_0', 'light.indauja'],
+    { name: 'Svetainė', lights: [['light.didelis_kvadratas_1', 'light.didelis_kvadratas_2'], ['light.mazas_kvadratas_1', 'light.mazas_kvadratas_2'], 'light.iejimo_apsvietimas', ['light.svetaines_nisa_1_rgbw_light_0', 'light.svetaines_didzioji_nisa_rgbw_light_0'], 'light.indauja'],
       power: ['sensor.mazas_kvadratas_1_power', 'sensor.mazas_kvadratas_2_power', 'sensor.didelis_kvadratas_1_power', 'sensor.didelis_kvadratas_2_power', 'sensor.virtuves_sviesos_light_2_power', 'sensor.svetaines_nisa_1_rgbw_light_0_power', 'sensor.svetaines_didzioji_nisa_rgbw_light_0_power'],
       temperature: '', humidity: '', motion: '', extras: ['media_player.xiaomi_tv_box_adb', 'vacuum.robotukas'] },
     { name: 'Virtuvė', lights: ['light.rgbw_miegamasis_light_0', 'light.rgbw_miegamasis_light_1', 'light.virtuves_nisa', ['light.virtuves_stalvirsis_light_0', 'light.virtuves_stalvirsis_light_1']],
@@ -134,10 +134,10 @@ const DEFAULTS = {
     { name: 'Darbo kambarys', lights: ['light.darbo_kambario_nisa', ['light.darbo_kambario_sviesos_light_0', 'light.darbo_kambario_sviesos_light_1']],
       power: ['sensor.darbo_kambario_nisa_power', 'sensor.darbo_kambario_sviesos_light_0_power', 'sensor.darbo_kambario_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: '', extras: [] },
-    { name: 'Vonia', lights: ['light.vonios_sviesos_light_0', 'light.vonios_sviesos_light_1', 'light.vonios_nisa', 'light.vonios_veidrodis'],
+    { name: 'Vonia', lights: [['light.vonios_sviesos_light_0', 'light.vonios_sviesos_light_1'], 'light.vonios_nisa', 'light.vonios_veidrodis'],
       power: ['sensor.vonios_sviesos_light_0_power', 'sensor.vonios_sviesos_light_1_power', 'sensor.vonios_nisa_power', 'sensor.vonios_grindinis_sildymas_power'],
       temperature: 'sensor.vonios_temperatura_ir_dregme_temperature', humidity: 'sensor.vonios_temperatura_ir_dregme_humidity', motion: '', extras: ['switch.vonios_grindinis_sildymas'] },
-    { name: 'Koridorius', lights: ['light.koridoriaus_sviesos_light_0', 'light.koridoriaus_sviesos_light_1'],
+    { name: 'Koridorius', lights: [['light.koridoriaus_sviesos_light_0', 'light.koridoriaus_sviesos_light_1']],
       power: ['sensor.koridoriaus_sviesos_light_0_power', 'sensor.koridoriaus_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: 'binary_sensor.koridoriaus_sviesos_judesys', extras: [] },
     { name: 'Tambūras / Katilinė', lights: ['light.tamburo_sviesa', 'light.rgbw_miegamasis_light_3'],
@@ -660,7 +660,7 @@ ${tiles ? `<div class="tiles">${tiles}</div>` : ''}`;
     return `
 ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
  <span class="msg" id="planMsg">${dirty ? 'Plane yra neišsaugotų pakeitimų.' : 'Redagavimo režimas: pridėk baldus, šviesas ir sensorius.'}</span>
- <div class="actions">${dirty ? '<button id="planCancel">Atšaukti</button>' : ''}${has || dirty ? '<button id="planExport">Eksportuoti planą</button>' : ''}<button class="primary" id="planSave" ${dirty ? '' : 'disabled'} style="${dirty ? 'background:#4b5e3e;border-color:#8aa271' : ''}">Išsaugoti planą</button></div></div>` : ''}
+ <div class="actions">${dirty ? '<button id="planCancel">Atšaukti</button>' : ''}<label class="button" style="font-size:11px;padding:7px 10px">Importuoti planą<input type="file" id="planImport" accept=".json" hidden></label>${has || dirty ? '<button id="planExport">Eksportuoti planą</button>' : ''}<button class="primary" id="planSave" ${dirty ? '' : 'disabled'} style="${dirty ? 'background:#4b5e3e;border-color:#8aa271' : ''}">Išsaugoti planą</button></div></div>` : ''}
 <div id="fpHost"></div>
 <p class="note">Šis planas pasiekiamas ir kaip kortelė bet kuriame dashboard'e: <code>type: custom:observatorija-floorplan-card</code></p>`;
   }
@@ -693,6 +693,14 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     };
     const cancel = this.shadowRoot.getElementById('planCancel');
     if (cancel) cancel.onclick = () => { this._planDraft = null; this._render(); };
+    const imp = this.shadowRoot.getElementById('planImport');
+    if (imp) imp.onchange = async (e) => {
+      try {
+        const j = JSON.parse(await e.target.files[0].text());
+        if (!j.walls || !j.rooms) throw new Error('trūksta walls/rooms');
+        j.items ||= []; this._planDraft = j; this._render();
+      } catch (err) { const m = this.shadowRoot.getElementById('planMsg'); if (m) m.textContent = 'Netinkamas failas: ' + err.message; }
+    };
     const exp = this.shadowRoot.getElementById('planExport');
     if (exp) exp.onclick = () => {
       const a = document.createElement('a');
