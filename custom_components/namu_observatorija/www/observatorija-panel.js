@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink } from './floorplan.js?v=0.3.0';
-const VERSION = '0.3.0';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.3.1';
+const VERSION = '0.3.1';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -408,6 +408,9 @@ select,input{border-radius:12px}
 .bar i{border-radius:3px}
 @media(max-width:870px){aside{padding:12px}.brand{font-size:16px}nav{margin-top:10px}nav button{display:flex;flex-direction:column;gap:2px;padding:8px 2px;font-size:10px;border-radius:16px}nav button span{font-size:10px}h1{font-size:24px}main{padding:16px 14px}}
 @media(prefers-reduced-motion:reduce){#view,.card{animation:none!important}.card:hover{transform:none}}
+.isoscene svg{height:430px}
+@media(max-width:870px){.isoscene svg{height:280px}}
+${ISO_CSS}
 `;
 
 /* ------------------------------------------------------------ the scene */
@@ -679,7 +682,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     const tiles = (this.config.tiles || []).map((t, i) => `<article class="card tile c-${esc(t.color || 'sage')} d${(i % 6) + 1}" data-more="${esc(t.entity)}">${this._edit('tiles')}<div class="label">${esc(t.label || this._name(t.entity))}</div>${this._bind(t.entity)}</article>`).join('');
     return `
 <div class="overview-grid">
- <article class="card scene" id="scene">${this._edit('slots.solar_power')}${SCENE}
+ <article class="card scene ${this.config.floorplan ? 'isoscene' : ''}" id="scene">${this._edit('slots.solar_power')}${this.config.floorplan ? isoScene(this.config.floorplan, this.config.iso || {}) : SCENE}
   <div class="scene-caption"><span id="capSmall"></span><h2 id="capBig">Kas vyksta namuose?</h2></div></article>
  <div class="energy-cards">
   <article class="card energy-card c-gold d1" data-more="${esc(s('solar_power'))}">${this._edit('slots.solar_power')}<div class="label">Saulės gamyba</div><div class="reading" data-calc="solar"><b>—</b><small></small></div><p id="solarNote">Tik elektrinės gamyba.</p><div class="spark" data-spark="solar_power" data-color="#f5c56b"></div></article>
@@ -1119,8 +1122,10 @@ ${sections}
     root.getElementById('skyNight').setAttribute('opacity', night ? 1 : 0);
     root.getElementById('stars').setAttribute('opacity', night ? 0.9 : 0);
     const orb = root.getElementById('orb');
+    const iso = !!root.querySelector('svg.iso');
+    if (iso) isoUpdate(root, this.config.floorplan, this._hass);
     orb.setAttribute('fill', night ? '#e1e1ef' : '#f5c56b');
-    orb.setAttribute('r', night ? 26 : 44);
+    orb.setAttribute('r', (iso ? 2.2 : 1) * (night ? 26 : 44));
     orb.setAttribute('opacity', night ? 0.35 : 0.18);
     const solar = Number.isFinite(c.solar) ? c.solar : 0;
     const ratio = Math.max(0, Math.min(1, solar / 5000));

@@ -724,3 +724,152 @@ if (!customElements.get('observatorija-floorplan-card')) {
   window.customCards = window.customCards || [];
   window.customCards.push({ type: 'observatorija-floorplan-card', name: 'Observatorija – namo planas', description: 'Namo planas su gyvomis šviesomis ir sensoriais (iš Namų observatorijos).', preview: false });
 }
+
+/* --------------------------------------------- isometric house (overview) */
+// Cut-away isometric drawing of the plan: floors and lights flat on the ground plane,
+// walls extruded to `H` cm. Keeps the element ids the overview animates (fSolar, fGrid, fHp, hpFan, tSolar, …).
+const ISO = { c: 0.866, s: 0.5 };
+const isoP = (x, y, z = 0) => [(x - y) * ISO.c, (x + y) * ISO.s - z];
+const isoMatrix = `matrix(${ISO.c} ${ISO.s} ${-ISO.c} ${ISO.s} 0 0)`;
+export function isoScene(plan, opts = {}) {
+  const H = opts.wallHeight || 110;
+  const [W, D] = plan.size;
+  // anchors outside the walls: grid pole, heat-pump unit, PV arrays (plan cm)
+  const A = { pole: [-220, 520], hp: [440, 930], pv: plan.pv || [[1020, 960, 420, 230], [600, 1180, 300, 300]], ...(opts.anchors || {}) };
+  const corners = [[0, 0], [W, 0], [W, D], [0, D], A.pole, A.hp].map(([x, y]) => isoP(x, y));
+  const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+  const pad = 140;
+  const vb = [Math.min(...xs) - pad, Math.min(...ys) - H - 420, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + H + 420 + pad];
+  // wall side faces (only those facing the viewer), painter-sorted
+  const faces = [];
+  for (const w of plan.walls) {
+    for (const ring of [w.outer, ...(w.holes || [])]) {
+      let area = 0;
+      for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; }
+      const sgn = area > 0 ? 1 : -1;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        const nx = (b[1] - a[1]) * sgn, ny = -(b[0] - a[0]) * sgn;   // outward normal (y down)
+        if (nx + ny <= 0.01) continue;                                // faces away from viewer
+        const shade = nx > ny ? 'r' : 'l';
+        const pts = [isoP(a[0], a[1]), isoP(b[0], b[1]), isoP(b[0], b[1], H), isoP(a[0], a[1], H)];
+        faces.push({ d: a[0] + a[1] + b[0] + b[1], shade, pts });
+      }
+    }
+  }
+  faces.sort((p, q) => p.d - q.d);
+  const facesSvg = faces.map((f) => `<polygon class="iw ${f.shade}" points="${f.pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>`).join('');
+  const tops = plan.walls.map((w) => `<path class="it" d="${[w.outer, ...(w.holes || [])].map((r) => 'M' + r.map((q) => q.join(' ')).join('L') + 'Z').join('')}"/>`).join('');
+  const rooms = plan.rooms.map((r, i) => `<polygon class="ir" data-iroom="${i}" points="${r.poly.map((q) => q.join(',')).join(' ')}"/>`).join('');
+  const lights = (plan.items || []).filter((it) => it.kind === 'light').map((it) => {
+    const ent = (Array.isArray(it.entity) ? it.entity : [it.entity]).filter(Boolean).join(',');
+    const tr = `translate(${it.x} ${it.y}) rotate(${it.rot || 0})`;
+    let g;
+    if (it.type === 'path') { const pl = (it.pts || []).map((q) => q.join(',')).join(' '); g = `<polyline class="ig" points="${pl}" fill="none" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><polyline class="il" points="${pl}" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`; }
+    else if (it.type === 'strip') g = `<rect class="igf" x="${-it.w / 2}" y="-22" width="${it.w}" height="44" rx="22"/><rect class="ilf" x="${-it.w / 2}" y="-4.5" width="${it.w}" height="9" rx="4.5"/>`;
+    else g = `<circle class="igf" r="${(it.glow || 160) * 0.7}"/><circle class="ilf" r="14"/>`;
+    return `<g class="ilight" data-isolight="${ent}" transform="${tr}">${g}</g>`;
+  }).join('');
+  const cars = (plan.items || []).filter((it) => it.kind === 'furniture' && it.type === 'car').map((it) => `<g transform="translate(${it.x} ${it.y}) rotate(${it.rot || 0})">${PREFABS.car.draw(it.w, it.d)}</g>`).join('');
+  // PV arrays lifted above the roofline
+  const pvSvg = A.pv.map(([x, y, w, d], i) => {
+    const z = H + 150;
+    const q = [isoP(x, y, z), isoP(x + w, y, z), isoP(x + w, y + d, z + 40), isoP(x, y + d, z + 40)];
+    const cells = [];
+    for (let k = 1; k < 4; k++) { const t = k / 4; const p1 = isoP(x + w * t, y, z), p2 = isoP(x + w * t, y + d, z + 40); cells.push(`<line class="pvl" x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}"/>`); }
+    return `<g class="pv"><polygon class="pvp" points="${q.map((p) => p.join(',')).join(' ')}"/>${cells.join('')}</g>`;
+  }).join('');
+  const pvC = isoP(A.pv[0][0] + A.pv[0][2] / 2, A.pv[0][1] + A.pv[0][3] / 2, H + 170);
+  const home = isoP(W * 0.55, D * 0.55, 0);
+  const bl = isoP(W + 220, D * 0.42);
+  const pole = isoP(...A.pole), hp = isoP(...A.hp);
+  const entry = isoP(520, 620, 40);
+  const katil = isoP(532, 900, 40);
+  const rcx = vb[0] + vb[2] - 260, rcy = vb[1] + 210;
+  return `<svg viewBox="${vb.map((v) => v.toFixed(0)).join(' ')}" class="iso" role="img" aria-label="Namas">
+<defs>
+ <radialGradient id="isoGlow"><stop offset="0" stop-color="#ffd58a" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd58a" stop-opacity=".3"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
+ <filter id="isoBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="isoDots" width="120" height="120" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="2" fill="#8b90a5" opacity=".18"/></pattern>
+</defs>
+<rect id="skyNight" x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#0b0e17" opacity="0"/>
+<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="url(#isoDots)"/>
+<g id="stars" opacity="0" fill="#dce1ff">${[...Array(14)].map((_, i) => `<circle class="${i % 3 ? '' : 'twinkle'}" cx="${(vb[0] + ((i * 977) % vb[2])).toFixed(0)}" cy="${(vb[1] + ((i * 613) % (vb[3] * 0.35))).toFixed(0)}" r="${3 + (i % 3)}" style="animation-delay:${i % 3}s"/>`).join('')}</g>
+<circle id="orbHalo" cx="${rcx}" cy="${rcy}" r="170" fill="#f5c56b" opacity=".07" filter="url(#isoBlur)"/>
+<circle id="orb" cx="${rcx}" cy="${rcy}" r="95" fill="#f5c56b" opacity=".18"/>
+<g id="rays" stroke="#f5c56b" stroke-width="6" opacity="0" style="transition:opacity 1.2s"><path class="flow" d="M${rcx - 80} ${rcy + 60} L${pvC[0] + 60} ${pvC[1] - 30}" style="--dur:2.4s"/><path class="flow" d="M${rcx - 40} ${rcy + 95} L${pvC[0] + 140} ${pvC[1] - 10}" style="--dur:2.8s"/></g>
+<g transform="${isoMatrix}">
+ <polygon class="ground" points="${[[-260, -160], [W + 200, -160], [W + 200, D + 200], [-260, D + 200]].map((q) => q.join(',')).join(' ')}"/>
+ <g class="cars">${cars}</g>
+ ${rooms}
+ <g class="ilights">${lights}</g>
+</g>
+${facesSvg}
+<g transform="translate(0 ${-H}) ${isoMatrix}">${tops}</g>
+<!-- heat pump outdoor unit -->
+<g transform="translate(${hp[0]} ${hp[1]}) scale(1.4)">
+ <polygon class="hpb r" points="0,0 ${70 * ISO.c},${70 * ISO.s} ${70 * ISO.c},${70 * ISO.s - 90} 0,-90"/>
+ <polygon class="hpb l" points="0,0 ${-90 * ISO.c},${90 * ISO.s} ${-90 * ISO.c},${90 * ISO.s - 90} 0,-90"/>
+ <polygon class="hpt" points="0,-90 ${70 * ISO.c},${70 * ISO.s - 90} ${(70 - 90) * ISO.c},${(70 + 90) * ISO.s - 90} ${-90 * ISO.c},${90 * ISO.s - 90}"/>
+ <g transform="translate(${-45 * ISO.c} ${45 * ISO.s - 45}) scale(1 .62) skewY(-30)"><circle r="30" class="hpc"/><g id="hpFan" class="spin" style="transform-origin:0 0;--dur:.9s"><path d="M0 0 L0 -24 M0 0 L21 12 M0 0 L-21 12" stroke="#88d1ec" stroke-width="7" stroke-linecap="round"/></g></g>
+</g>
+<!-- grid pole -->
+<g stroke="#8b90a5" stroke-width="7" fill="none" opacity=".9"><path d="M${pole[0]} ${pole[1]} V${pole[1] - 380}"/><path d="M${pole[0] - 60} ${pole[1] - 350} H${pole[0] + 60}"/><path d="M${pole[0] - 40} ${pole[1] - 310} H${pole[0] + 40}" stroke-width="5"/></g>
+<path d="M${pole[0] - 50} ${pole[1] - 350} Q ${(pole[0] + entry[0]) / 2} ${pole[1] - 200} ${entry[0]} ${entry[1] - H}" stroke="#5b6480" stroke-width="3" fill="none"/>
+<path id="fGrid" class="flow off" d="M${pole[0] - 50} ${pole[1] - 350} Q ${(pole[0] + entry[0]) / 2} ${pole[1] - 200} ${entry[0]} ${entry[1] - H}" stroke="#5dd5fb" stroke-width="8"/>
+<path id="fHp" class="flow off" d="M${hp[0]} ${hp[1] - 50} Q ${(hp[0] + katil[0]) / 2} ${hp[1] - 90} ${katil[0]} ${katil[1] - 30}" stroke="#ffb38a" stroke-width="8"/>
+${pvSvg}
+<g id="pvGlow" opacity="0" style="transition:opacity 1.5s" filter="url(#glow)">${A.pv.map(([x, y, w, d]) => { const z = H + 150; return `<polygon fill="#f5c56b" opacity=".55" points="${[isoP(x, y, z), isoP(x + w, y, z), isoP(x + w, y + d, z + 40), isoP(x, y + d, z + 40)].map((p) => p.join(',')).join(' ')}"/>`; }).join('')}</g>
+<path id="fSolar" class="flow off" d="M${pvC[0]} ${pvC[1]} Q ${(pvC[0] + home[0]) / 2 + 80} ${(pvC[1] + home[1]) / 2 - 120} ${home[0]} ${home[1] - H}" stroke="#f5c56b" stroke-width="8"/>
+<g class="isolbl">
+ <text x="${vb[0] + 70}" y="${vb[1] + 110}" class="tl1">Namai</text><text id="tLine" x="${vb[0] + 90}" y="${vb[1] + 140}" class="tl2">—</text>
+ <text x="${pvC[0] + 230}" y="${pvC[1] - 150}" class="tk">Saulė</text><text id="tSolar" x="${pvC[0] + 230}" y="${pvC[1] - 50}" class="tv">—</text>
+ <text x="${pole[0] - 90}" y="${pole[1] - 540}" class="tk">Tinklas</text><text id="tGrid" x="${pole[0] - 90}" y="${pole[1] - 420}" class="tv">—</text>
+ <text x="${hp[0] - 40}" y="${hp[1] - 330}" class="tk" text-anchor="end">Šilumos siurblys</text><text id="tHp" x="${hp[0] - 40}" y="${hp[1] - 240}" class="tv sm" text-anchor="end">—</text>
+ <path d="M${hp[0] - 30} ${hp[1] - 225} L${hp[0]} ${hp[1] - 110}" stroke="#5b6480" stroke-width="3"/>
+ <text x="${bl[0] + 40}" y="${bl[1] - 60}" class="tk">Suvartojimas</text><text id="tHome" x="${bl[0] + 40}" y="${bl[1] + 50}" class="tv">—</text>
+</g>
+</svg>`;
+}
+export const ISO_CSS = `
+svg.iso{width:100%;height:100%;display:block}
+.iso .ground{fill:#141722}
+.iso .ir{fill:#1d2030;transition:fill 1.2s}
+.iso .ir.lit{fill:#2b2722}
+.iso .iw.r{fill:#3a4570}.iso .iw.l{fill:#2a3150}
+.iso .it{fill:#c1c5dd}
+.iso .ilight .igf,.iso .ilight .ig{opacity:0;transition:opacity .9s}
+.iso .ilight .igf{fill:var(--lc,#ffd58a);filter:url(#isoBlur)}
+.iso .ilight .ig{stroke:var(--lc,#ffd58a);filter:url(#isoBlur)}
+.iso .ilight .ilf{fill:#32343f;transition:fill .6s}.iso .ilight .il{stroke:#32343f;transition:stroke .6s}
+.iso .ilight.on .igf,.iso .ilight.on .ig{opacity:var(--lo,.8)}
+.iso .ilight.on .ilf{fill:var(--lc,#ffd58a)}.iso .ilight.on .il{stroke:var(--lc,#ffd58a)}
+.iso .cars .f{fill:#1d2030;stroke:#5b6480;stroke-width:2}.iso .cars .l{fill:none;stroke:#414659;stroke-width:2}
+.iso .pvp{fill:#1f3a4a;stroke:#7fb8d0;stroke-width:3}.iso .pvl{stroke:#7fb8d0;stroke-width:2;opacity:.6}
+.iso .hpb.r{fill:#3a4570}.iso .hpb.l{fill:#2a3150}.iso .hpt{fill:#4a5272}.iso .hpc{fill:#141722;stroke:#5b6480;stroke-width:3}
+.iso .isolbl text{font-family:'Google Sans',Roboto,sans-serif}
+.iso .tk{fill:#8b90a5;font-size:66px}
+.iso .tv{fill:#e1e1ef;font-size:100px;font-weight:500}
+.iso .tv.sm{font-size:72px}
+.iso .tl1{display:none}
+.iso .tl2{fill:#8b90a5;font-size:64px}
+`;
+export function isoUpdate(root, plan, hass) {
+  if (!root || !plan || !hass) return;
+  const lit = new Set();
+  root.querySelectorAll('[data-isolight]').forEach((g) => {
+    const sts = g.dataset.isolight.split(',').map((e) => hass.states[e]).filter(Boolean);
+    const s = sts.find((x) => x.state === 'on') || sts[0];
+    const on = s?.state === 'on';
+    g.classList.toggle('on', on);
+    const rgb = s?.attributes?.rgb_color;
+    g.style.setProperty('--lc', rgb ? `rgb(${rgb.join(',')})` : '#ffd58a');
+    g.style.setProperty('--lo', on ? (0.35 + 0.6 * ((s.attributes.brightness ?? 255) / 255)).toFixed(2) : 0);
+    if (on) {
+      const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute('transform'));
+      if (m) plan.rooms.forEach((r, i) => { if (pip([+m[1], +m[2]], r.poly)) lit.add(i); });
+    }
+  });
+  root.querySelectorAll('[data-iroom]').forEach((p) => p.classList.toggle('lit', lit.has(+p.dataset.iroom)));
+}
