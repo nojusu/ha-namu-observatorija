@@ -118,19 +118,20 @@ const DEFAULTS = {
     { label: 'Pietūs', entity: 'sensor.inverteris_dc_power_pv2' },
   ],
   rooms: [
-    { name: 'Svetainė', lights: ['light.mazas_kvadratas_1', 'light.mazas_kvadratas_2', 'light.didelis_kvadratas_1', 'light.didelis_kvadratas_2', 'light.iejimo_apsvietimas', 'light.svetaines_nisa_1_rgbw_light_0', 'light.svetaines_didzioji_nisa_rgbw_light_0', 'light.indauja'],
+    // A light may be one entity or a group ['a', 'b'] = several outputs of one fixture, switched together.
+    { name: 'Svetainė', lights: [['light.didelis_kvadratas_1', 'light.didelis_kvadratas_2'], ['light.mazas_kvadratas_1', 'light.mazas_kvadratas_2'], 'light.iejimo_apsvietimas', 'light.svetaines_nisa_1_rgbw_light_0', 'light.svetaines_didzioji_nisa_rgbw_light_0', 'light.indauja'],
       power: ['sensor.mazas_kvadratas_1_power', 'sensor.mazas_kvadratas_2_power', 'sensor.didelis_kvadratas_1_power', 'sensor.didelis_kvadratas_2_power', 'sensor.virtuves_sviesos_light_2_power', 'sensor.svetaines_nisa_1_rgbw_light_0_power', 'sensor.svetaines_didzioji_nisa_rgbw_light_0_power'],
       temperature: '', humidity: '', motion: '', extras: ['media_player.xiaomi_tv_box_adb', 'vacuum.robotukas'] },
-    { name: 'Virtuvė', lights: ['light.rgbw_miegamasis_light_0', 'light.rgbw_miegamasis_light_1', 'light.virtuves_nisa', 'light.virtuves_stalvirsis_light_0', 'light.virtuves_stalvirsis_light_1'],
+    { name: 'Virtuvė', lights: ['light.rgbw_miegamasis_light_0', 'light.rgbw_miegamasis_light_1', 'light.virtuves_nisa', ['light.virtuves_stalvirsis_light_0', 'light.virtuves_stalvirsis_light_1']],
       power: ['sensor.virtuves_sviesos_light_0_power', 'sensor.virtuves_sviesos_light_1_power', 'sensor.virtuves_nisa_power'],
       temperature: '', humidity: '', motion: '', extras: ['sensor.dukofki_operation_state', 'sensor.indaplove_operation_state'] },
-    { name: '1 miegamasis', lights: ['light.1_miegamojo_nisa', 'light.1_miegamojo_sviesos_light_0', 'light.1_miegamojo_sviesos_light_1'],
+    { name: 'Vaiko kambarys', lights: ['light.1_miegamojo_nisa', ['light.1_miegamojo_sviesos_light_0', 'light.1_miegamojo_sviesos_light_1']],
       power: ['sensor.1_miegamojo_nisa_power', 'sensor.1_miegamojo_sviesos_light_0_power', 'sensor.1_miegamojo_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: '', extras: [] },
-    { name: '2 miegamasis', lights: ['light.2_miegamojo_nisa', 'light.2_miegamojo_sviesos_light_0', 'light.2_miegamojo_sviesos_light_1', 'light.2_miegamojo_bra_kaire', 'light.2_miegamojo_bra_desine'],
+    { name: 'Tėvų miegamasis', lights: ['light.2_miegamojo_nisa', 'light.2_miegamojo_sviesos_light_0', 'light.2_miegamojo_sviesos_light_1', 'light.2_miegamojo_bra_kaire', 'light.2_miegamojo_bra_desine'],
       power: ['sensor.2_miegamojo_nisa_power', 'sensor.2_miegamojo_sviesos_light_0_power', 'sensor.2_miegamojo_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: '', extras: ['media_player.miegamojo_tv'] },
-    { name: 'Darbo kambarys', lights: ['light.darbo_kambario_nisa', 'light.darbo_kambario_sviesos_light_0', 'light.darbo_kambario_sviesos_light_1'],
+    { name: 'Darbo kambarys', lights: ['light.darbo_kambario_nisa', ['light.darbo_kambario_sviesos_light_0', 'light.darbo_kambario_sviesos_light_1']],
       power: ['sensor.darbo_kambario_nisa_power', 'sensor.darbo_kambario_sviesos_light_0_power', 'sensor.darbo_kambario_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: '', extras: [] },
     { name: 'Vonia', lights: ['light.vonios_sviesos_light_0', 'light.vonios_sviesos_light_1', 'light.vonios_nisa', 'light.vonios_veidrodis'],
@@ -176,6 +177,7 @@ const WEATHER_LT = {
 };
 
 /* ---------------------------------------------------------------- helpers */
+const ents = (x) => (Array.isArray(x) ? x : x ? [x] : []);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const nf = (n, d) => (Math.abs(n) < 0.5 * Math.pow(10, -d) ? 0 : n).toLocaleString('lt-LT', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -520,7 +522,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     let lightsOn = 0, lightsTotal = 0, lightW = 0;
     c.roomOn = this.config.rooms.map((r) => {
       let on = 0;
-      for (const l of r.lights || []) { if (this._st(l)) { lightsTotal++; if (this._on(l)) { on++; lightsOn++; } } }
+      for (const l of r.lights || []) { const ids = ents(l).filter((e) => this._st(e)); if (ids.length) { lightsTotal++; if (ids.some((e) => this._on(e))) { on++; lightsOn++; } } }
       for (const p of r.power || []) { const w = this._watts(p); if (Number.isFinite(w)) lightW += w; }
       return on;
     });
@@ -573,10 +575,10 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (eb) eb.onclick = () => { this._editing = !this._editing; this._render(); };
     root.querySelectorAll('[data-edit]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); this._focusField = b.dataset.edit; this._go('settings'); });
     root.querySelectorAll('[data-more]').forEach((el) => el.addEventListener('click', () => this._more(el.dataset.more)));
-    root.querySelectorAll('[data-toggle]').forEach((el) => this._press(el, () => this._toggle(el.dataset.toggle), () => this._more(el.dataset.toggle)));
+    root.querySelectorAll('[data-toggle]').forEach((el) => this._press(el, () => this._toggle(el.dataset.toggle), () => this._more(el.dataset.toggle.split(',')[0])));
     root.querySelectorAll('[data-roomoff]').forEach((b) => b.onclick = () => {
       const r = this.config.rooms[+b.dataset.roomoff];
-      const ids = (r.lights || []).filter((l) => this._on(l));
+      const ids = (r.lights || []).flatMap(ents).filter((l) => this._on(l));
       if (ids.length) this._hass.callService('light', 'turn_off', { entity_id: ids });
     });
     root.querySelectorAll('select[data-range]').forEach((s) => s.onchange = () => this._drawCharts(false));
@@ -587,10 +589,14 @@ class NamuObservatorijaPanel extends HTMLElement {
 
   _go(v) { if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); this._view = v; this._render(); this.shadowRoot.querySelector('main')?.scrollIntoView?.({ block: 'start' }); }
   _more(id) { if (!id) return; this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
-  _toggle(id) {
-    if (!this._st(id)) return;
-    const dom = id.split('.')[0];
-    this._hass.callService(dom === 'light' ? 'light' : 'homeassistant', 'toggle', { entity_id: id });
+  _toggle(idList) {
+    const ids = String(idList).split(',').filter((e) => this._st(e));
+    if (!ids.length) return;
+    // a group goes to one state: any on → all off, otherwise all on
+    const anyOn = ids.some((e) => this._on(e));
+    const lights = ids.filter((e) => e.startsWith('light.')), other = ids.filter((e) => !e.startsWith('light.'));
+    if (lights.length) this._hass.callService('light', anyOn ? 'turn_off' : 'turn_on', { entity_id: lights });
+    if (other.length) this._hass.callService('homeassistant', anyOn ? 'turn_off' : 'turn_on', { entity_id: other });
   }
   /** Tap = action, long press (500 ms) = more-info. */
   _press(el, tap, hold) {
@@ -789,7 +795,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
 
   _v_rooms() {
     const rooms = this.config.rooms.map((r, i) => {
-      const chips = (r.lights || []).map((l) => `<button class="chip" data-toggle="${esc(l)}" data-light="${esc(l)}"><i></i><span>${esc(this._short(l, r.name))}</span></button>`).join('');
+      const chips = (r.lights || []).map((l) => `<button class="chip" data-toggle="${esc(ents(l).join(','))}" data-light="${esc(ents(l).join(','))}"><i></i><span>${esc(this._lightName(l, r.name))}</span>${ents(l).length > 1 ? `<small style="color:var(--muted)">×${ents(l).length}</small>` : ''}</button>`).join('');
       const extras = (r.extras || []).map((x) => `<button class="chip extra" data-more="${esc(x)}" data-extra="${esc(x)}"><span>${esc(this._short(x, r.name))}</span><small style="color:var(--muted)" data-xs="${esc(x)}"></small></button>`).join('');
       return `<article class="card room d${(i % 6) + 1}">${this._edit('rooms')}<div class="eyebrow">KAMBARYS / ${String(i + 1).padStart(2, '0')}</div><h2>${esc(r.name)}</h2>
  <div class="meta"><span>Šviesos <b data-roomcount="${i}">—</b></span><span>Galia <b data-roompower="${i}">—</b></span>${r.temperature ? `<span>Temp. <b data-ent="${esc(r.temperature)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.humidity ? `<span>Drėgmė <b data-ent="${esc(r.humidity)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.motion ? `<span data-motion="${esc(r.motion)}">Judesys <b>—</b></span>` : ''}</div>
@@ -797,6 +803,17 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <div class="room-foot"><span class="note" style="margin:0">Palaikyk – spalva ir ryškumas</span>${(r.lights || []).length ? `<button data-roomoff="${i}">Išjungti viską</button>` : ''}</div></article>`;
     }).join('');
     return `<div class="rooms">${rooms}</div><p class="note">Netrukus čia atsiras ir aukšto planas – kambariai, sienos ir baldai iš projekto.</p>`;
+  }
+
+  /** Display name for a light or a light group (common prefix: "Didelis kvadratas 1/2" → "Didelis kvadratas"). */
+  _lightName(l, roomName) {
+    const ids = ents(l);
+    if (ids.length < 2) return this._short(ids[0], roomName);
+    const names = ids.map((e) => this._short(e, roomName));
+    let pre = names[0];
+    for (const n of names) while (pre && !n.startsWith(pre)) pre = pre.slice(0, -1);
+    pre = pre.replace(/[\s·\-]+(Light)?\s*\d*$/i, '').trim();
+    return pre.length >= 3 ? pre : names.join(' + ');
   }
 
   _short(id, roomName) {
@@ -848,8 +865,8 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     };
     const list = (path, doms) => {
       const arr = getPath(d, path) || [];
-      return `<div class="elist" data-list="${esc(path)}">${arr.map((e, i) => `<span class="chip ${this._st(e) ? '' : 'na'}" title="${esc(e)}"><span>${esc(this._name(e))}</span><button data-rm="${esc(path)}" data-i="${i}" aria-label="Pašalinti">×</button></span>`).join('')}
-        <span class="adder"><input list="dl-${doms.join('-')}" placeholder="+ pridėti…" data-addinput="${esc(path)}"><button data-add="${esc(path)}">+</button></span></div>`;
+      return `<div class="elist" data-list="${esc(path)}">${arr.map((e, i) => `<span class="chip ${ents(e).every((x) => this._st(x)) ? '' : 'na'}" title="${esc(ents(e).join(' + '))}"><span>${esc(ents(e).map((x) => this._name(x)).join(' + '))}</span>${ents(e).length > 1 ? '<small style="color:var(--gold)">grupė</small>' : ''}<button data-rm="${esc(path)}" data-i="${i}" aria-label="Pašalinti">×</button></span>`).join('')}
+        <span class="adder"><input list="dl-${doms.join('-')}" placeholder="+ pridėti… (kelis per kablelį = viena grupė)" data-addinput="${esc(path)}"><button data-add="${esc(path)}">+</button></span></div>`;
     };
     const sections = Object.entries(SLOTS).map(([k, sec]) => `
 <article class="card"><div class="eyebrow">${sec.eyebrow}</div><h2>${sec.title}</h2>
@@ -859,7 +876,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     const rooms = d.rooms.map((r, i) => `
 <div class="roomedit" data-field="rooms.${i}">
  <div class="top"><input data-path="rooms.${i}.name" value="${esc(r.name)}"><button data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button data-down="${i}" ${i === d.rooms.length - 1 ? 'disabled' : ''}>↓</button><span style="flex:1"></span><button data-del="rooms" data-i="${i}">Šalinti kambarį</button></div>
- <div class="field" style="margin-top:12px"><span>Šviesos (bakstelėjus įjungia/išjungia)</span>${list(`rooms.${i}.lights`, ['light', 'switch'])}</div>
+ <div class="field" style="margin-top:12px"><span>Šviesos (bakstelėjus įjungia/išjungia). Kelios vieno šviestuvo išvestys – įvesk per kablelį, jos bus valdomos kartu.</span>${list(`rooms.${i}.lights`, ['light', 'switch'])}</div>
  <div class="field" style="margin-top:12px"><span>Galios sensoriai (sumuojami, W)</span>${list(`rooms.${i}.power`, ['sensor'])}</div>
  <div class="grid2">${field(`rooms.${i}.temperature`, 'Temperatūra', ['sensor'])}${field(`rooms.${i}.humidity`, 'Drėgmė', ['sensor'])}${field(`rooms.${i}.motion`, 'Judesio daviklis', ['binary_sensor'])}</div>
  <div class="field" style="margin-top:12px"><span>Kiti įrenginiai (bakstelėjus atsidaro informacija)</span>${list(`rooms.${i}.extras`, ['any'])}</div>
@@ -921,10 +938,17 @@ ${sections}
       preview(p);
       inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', () => { setPath(d, p, inp.value.trim()); preview(p); msg('Yra neišsaugotų pakeitimų.'); });
     });
-    const add = (path, value) => { if (!value) return; const arr = getPath(d, path); if (!arr.includes(value)) arr.push(value); rerender(); };
+    const add = (path, value) => {
+      if (!value) return;
+      const parts = value.split(',').map((x) => x.trim()).filter(Boolean);
+      const v = parts.length > 1 ? parts : parts[0];
+      const arr = getPath(d, path);
+      if (!arr.some((x) => ents(x).join(',') === ents(v).join(','))) arr.push(v);
+      rerender();
+    };
     root.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => { const inp = root.querySelector(`[data-addinput="${b.dataset.add}"]`); add(b.dataset.add, inp.value.trim()); });
     root.querySelectorAll('[data-addinput]').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(inp.dataset.addinput, inp.value.trim()); }));
-    root.querySelectorAll('[data-addinput]').forEach((inp) => inp.addEventListener('change', () => { if (this._st(inp.value.trim())) add(inp.dataset.addinput, inp.value.trim()); }));
+    root.querySelectorAll('[data-addinput]').forEach((inp) => inp.addEventListener('change', () => { const v = inp.value.trim(); if (!v.includes(',') && this._st(v)) add(inp.dataset.addinput, v); }));
     root.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { getPath(d, b.dataset.rm).splice(+b.dataset.i, 1); rerender(); });
     root.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { d[b.dataset.del].splice(+b.dataset.i, 1); rerender(); });
     root.querySelectorAll('[data-new]').forEach((b) => b.onclick = () => {
@@ -1010,10 +1034,11 @@ ${sections}
     if (this._view === 'ventilation') this._refreshVent(set);
     // rooms + chips (any view that has them)
     root.querySelectorAll('[data-light]').forEach((el) => {
-      const s = this._st(el.dataset.light);
+      const sts = el.dataset.light.split(',').map((e) => this._st(e)).filter(Boolean);
+      const s = sts.find((x) => x.state === 'on') || sts[0];
       const on = s?.state === 'on';
       el.classList.toggle('on', on);
-      el.classList.toggle('na', !s || s.state === 'unavailable');
+      el.classList.toggle('na', !s || sts.every((x) => x.state === 'unavailable'));
       const rgb = s?.attributes?.rgb_color;
       el.style.setProperty('--lc', rgb ? `rgb(${rgb.join(',')})` : '#e2b877');
       el.querySelector('i').style.opacity = on ? 0.45 + 0.55 * ((s.attributes.brightness ?? 255) / 255) : 1;

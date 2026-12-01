@@ -10,6 +10,7 @@ const fpEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 const fpClone = (o) => JSON.parse(JSON.stringify(o));
 const fpNf = (n, d) => (Math.abs(n) < 0.5 * Math.pow(10, -d) ? 0 : n).toLocaleString('lt-LT', { minimumFractionDigits: d, maximumFractionDigits: d });
 const uid = () => Math.random().toString(36).slice(2, 9);
+const ents = (x) => (Array.isArray(x) ? x : x ? [x] : []);
 
 /* ------------------------------------------------------------- prefabs */
 // Each draw(w, d) returns SVG markup centred at 0,0 (cm). Classes: f = furniture body, l = detail line.
@@ -264,8 +265,8 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       const core = it.type === 'strip'
         ? `<rect class="core" x="${-it.w / 2}" y="${-it.d / 2}" width="${it.w}" height="${it.d}" rx="${it.d / 2}"/>`
         : `<circle class="core" r="${it.w / 2}"/>`;
-      const nm = this._st(it.entity)?.attributes?.friendly_name || it.entity || 'Nepriskirta';
-      return `<g class="item light ${sel ? 'sel' : ''}" data-item="${it.id}" data-light="${fpEsc(it.entity || '')}" transform="${tr}"><title>${fpEsc(nm)}</title>${glow}${core}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
+      const nm = ents(it.entity).map((e) => this._st(e)?.attributes?.friendly_name || e).join(' + ') || 'Nepriskirta';
+      return `<g class="item light ${sel ? 'sel' : ''}" data-item="${it.id}" data-light="${fpEsc(ents(it.entity).join(','))}" transform="${tr}"><title>${fpEsc(nm)}</title>${glow}${core}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
     }
     if (it.kind === 'sensor') {
       return `<g class="item sensor ${sel ? 'sel' : ''}" data-item="${it.id}" data-sensor="${fpEsc(it.entity || '')}" transform="translate(${it.x} ${it.y})"><rect x="-55" y="-17" width="110" height="34" rx="17"/><text x="0" y="5" text-anchor="middle">—</text></g>`;
@@ -286,10 +287,11 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     const litRooms = new Set();
     root.querySelectorAll('[data-light]').forEach((g) => {
       const it = this._plan.items.find((x) => x.id === g.dataset.item);
-      const s = this._st(g.dataset.light);
+      const sts = g.dataset.light.split(',').map((e) => this._st(e)).filter(Boolean);
+      const s = sts.find((x) => x.state === 'on') || sts[0];
       const on = s?.state === 'on';
       g.classList.toggle('on', on);
-      g.classList.toggle('na', !s || s.state === 'unavailable');
+      g.classList.toggle('na', !s || sts.every((x) => x.state === 'unavailable'));
       const rgb = s?.attributes?.rgb_color;
       const col = rgb ? `rgb(${rgb.join(',')})` : (s?.attributes?.color_temp_kelvin && s.attributes.color_temp_kelvin > 4500 ? '#e8f0ff' : '#ffd58a');
       g.style.setProperty('--lc', col);
@@ -373,7 +375,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       }
       if (!this._edit && itemEl) {
         const g = itemEl;
-        holdTimer = setTimeout(() => { holdTimer = null; this._more(g.dataset.light || g.dataset.sensor); drag = { mode: 'none' }; }, 500);
+        holdTimer = setTimeout(() => { holdTimer = null; this._more((g.dataset.light || '').split(',')[0] || g.dataset.sensor); drag = { mode: 'none' }; }, 500);
         drag = { mode: 'tap', g };
         return;
       }
@@ -478,7 +480,14 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
   }
   _undoOnce() { const s = this._undo.pop(); if (!s) return; this._plan = JSON.parse(s); this._sel = null; this._redraw(); }
   _redraw() { this._drawWorld(); this._update(); this._renderProps(); this._renderTray(); this._changed(); }
-  _toggle(id) { const s = this._st(id); if (!s) return; const dom = id.split('.')[0]; this._hass.callService(dom === 'light' ? 'light' : 'homeassistant', 'toggle', { entity_id: id }); }
+  _toggle(idList) {
+    const ids = String(idList).split(',').filter((e) => this._st(e));
+    if (!ids.length) return;
+    const anyOn = ids.some((e) => this._st(e).state === 'on');
+    const lights = ids.filter((e) => e.startsWith('light.')), other = ids.filter((e) => !e.startsWith('light.'));
+    if (lights.length) this._hass.callService('light', anyOn ? 'turn_off' : 'turn_on', { entity_id: lights });
+    if (other.length) this._hass.callService('homeassistant', anyOn ? 'turn_off' : 'turn_on', { entity_id: other });
+  }
   _more(id) { if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
 
   /* ------------------------------------------------- properties panel */
@@ -503,9 +512,10 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     if (!it) { box.innerHTML = ''; return; }
     const title = it.kind === 'furniture' ? (PREFABS[it.type]?.label || 'Baldas') : it.kind === 'light' ? LIGHTS[it.type].label : 'Sensorius';
     const ent = it.kind === 'light' ? ['light', 'switch'] : it.kind === 'sensor' ? ['sensor', 'binary_sensor', 'climate'] : null;
-    const st = it.entity ? this._st(it.entity) : null;
+    const ids = ents(it.entity);
+    const st = ids.length ? this._st(ids[0]) : null;
     box.innerHTML = `<div class="props"><h3>${fpEsc(title)}</h3>
- ${ent ? `<label>Entity${this._datalist('dl-p', ent)}<input data-ip="entity" list="dl-p" value="${fpEsc(it.entity || '')}" placeholder="${ent[0]}.…"></label><div style="font-size:11px;color:${it.entity && !st ? '#d79971' : 'var(--fp-muted)'}">${it.entity ? (st ? fpEsc(st.attributes.friendly_name || '') + ' · ' + fpEsc(st.state) : 'nerastas') : 'Pasirink, ką valdo / rodo'}</div>` : ''}
+ ${ent ? `<label>Entity${this._datalist('dl-p', ent)}<input data-ip="entity" list="dl-p" value="${fpEsc(ids.join(', '))}" placeholder="${ent[0]}.…"></label><div style="font-size:11px;color:${ids.length && !st ? '#d79971' : 'var(--fp-muted)'}">${ids.length ? (st ? ids.map((e) => fpEsc(this._st(e)?.attributes.friendly_name || e)).join(' + ') + ' · ' + fpEsc(st.state) : 'nerastas') : 'Pasirink, ką valdo / rodo. Kelios išvestys – per kablelį.'}</div>` : ''}
  ${it.kind === 'sensor' ? `<label>Prierašas<input data-ip="label" value="${fpEsc(it.label || '')}" placeholder="pvz. 🌡"></label>` : ''}
  ${it.kind !== 'sensor' ? `<div class="row"><label>Plotis, cm<input type="number" data-ip="w" value="${it.w}"></label><label>Gylis, cm<input type="number" data-ip="d" value="${it.d}"></label><label>Kampas°<input type="number" data-ip="rot" value="${it.rot || 0}" step="15"></label></div>` : ''}
  ${it.kind === 'light' && it.type === 'point' ? `<label>Švytėjimo spindulys, cm<input type="number" data-ip="glow" value="${it.glow || 160}" step="10"></label>` : ''}
@@ -513,7 +523,8 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     box.querySelectorAll('[data-ip]').forEach((inp) => inp.addEventListener('change', () => {
       this._snapshot();
       const k = inp.dataset.ip;
-      it[k] = ['w', 'd', 'rot', 'glow'].includes(k) ? Math.max(k === 'rot' ? -360 : 1, parseFloat(inp.value) || 0) : inp.value.trim();
+      if (k === 'entity') { const parts = inp.value.split(',').map((x) => x.trim()).filter(Boolean); it.entity = parts.length > 1 ? parts : (parts[0] || ''); }
+      else it[k] = ['w', 'd', 'rot', 'glow'].includes(k) ? Math.max(k === 'rot' ? -360 : 1, parseFloat(inp.value) || 0) : inp.value.trim();
       this._redraw();
     }));
     box.querySelector('[data-act="rot"]').onclick = () => { this._snapshot(); it.rot = ((it.rot || 0) + 90) % 360; this._redraw(); };
@@ -526,14 +537,14 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     const box = this.shadowRoot.getElementById('tray');
     if (!box) return;
     if (!this._edit) { box.innerHTML = ''; return; }
-    const placed = new Set(this._plan.items.map((x) => x.entity).filter(Boolean));
+    const placed = new Set(this._plan.items.flatMap((x) => ents(x.entity)));
     const groups = this._plan.rooms.map((pr, i) => {
       const dr = (this._rooms || []).find((r) => r.name === pr.link);
       if (!dr) return '';
-      const lights = (dr.lights || []).filter((l) => !placed.has(l));
+      const lights = (dr.lights || []).filter((l) => !ents(l).every((e) => placed.has(e)));
       const sensors = [dr.temperature, dr.humidity, dr.motion].filter((s) => s && !placed.has(s));
       if (!lights.length && !sensors.length) return '';
-      return `<h4>${fpEsc(pr.name.toUpperCase())}</h4>` + lights.map((l) => `<button data-place="${fpEsc(l)}" data-kind="light" data-room="${i}">💡 ${fpEsc(this._st(l)?.attributes.friendly_name || l)}</button>`).join('') +
+      return `<h4>${fpEsc(pr.name.toUpperCase())}</h4>` + lights.map((l) => `<button data-place="${fpEsc(ents(l).join(','))}" data-kind="light" data-room="${i}" title="${fpEsc(ents(l).join(' + '))}">💡 ${fpEsc(ents(l).map((e) => this._st(e)?.attributes.friendly_name || e).join(' + '))}</button>`).join('') +
         sensors.map((s) => `<button data-place="${fpEsc(s)}" data-kind="sensor" data-room="${i}">◉ ${fpEsc(this._st(s)?.attributes.friendly_name || s)}</button>`).join('');
     }).join('');
     const unlinked = this._plan.rooms.filter((r) => !r.link).length;
@@ -543,8 +554,9 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       const [cx, cy] = centroid(pr.poly);
       const n = this._plan.items.filter((x) => pip([x.x, x.y], pr.poly)).length;
       const at = [this._snap(cx + ((n % 4) - 1.5) * 45, 5), this._snap(cy + (Math.floor(n / 4) - 0.5) * 45, 5)];
-      const isStrip = /nis|niš|juost|strip|led/i.test(b.dataset.place + ' ' + (this._st(b.dataset.place)?.attributes.friendly_name || ''));
-      if (b.dataset.kind === 'light') this._add({ kind: 'light', type: isStrip ? 'strip' : 'point', entity: b.dataset.place, ...this._dims(LIGHTS[isStrip ? 'strip' : 'point']) }, at);
+      const ids = b.dataset.place.split(',');
+      const isStrip = /nis|niš|juost|strip|led/i.test(ids[0] + ' ' + (this._st(ids[0])?.attributes.friendly_name || ''));
+      if (b.dataset.kind === 'light') this._add({ kind: 'light', type: isStrip ? 'strip' : 'point', entity: ids.length > 1 ? ids : ids[0], ...this._dims(LIGHTS[isStrip ? 'strip' : 'point']) }, at);
       else this._add({ kind: 'sensor', type: 'value', entity: b.dataset.place, w: 110, d: 34, label: '' }, at);
     });
   }
