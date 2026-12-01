@@ -80,7 +80,7 @@ const LIGHTS = {
 const FP_CSS = `
 :host{display:block;position:relative;--fp-bg:var(--md-sys-color-surface-container-lowest,#0b0e17);--fp-wall:var(--md-sys-color-on-surface-variant,#c1c5dd);--fp-room:var(--md-sys-color-surface-container,#1d1f29);--fp-line:var(--md-sys-color-outline-variant,#414659);--fp-text:var(--md-sys-color-on-surface,#e1e1ef);--fp-muted:var(--md-sys-color-on-surface-variant,#c1c5dd);--fp-accent:var(--md-sys-color-primary,#5dd5fb);--fp-on-accent:var(--md-sys-color-on-primary,#003543);--fp-surface:var(--md-sys-color-surface-container-high,#272a34);color:var(--fp-text);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 *{box-sizing:border-box}
-.stage{position:relative;width:100%;height:var(--fp-height,620px);background:var(--fp-bg);border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;height:var(--fp-height,620px);background:var(--fp-bg);border-radius:24px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 svg.plan{width:100%;height:100%;display:block;cursor:grab}
 svg.plan.dragging{cursor:grabbing}
 .room{fill:var(--fp-room);stroke:none;transition:fill 1.2s}
@@ -89,8 +89,8 @@ svg.plan.dragging{cursor:grabbing}
 .wall{fill:var(--fp-wall);fill-rule:evenodd}
 .win{stroke:#b5c4ff;stroke-width:1.4;vector-effect:non-scaling-stroke}
 .door{fill:none;stroke:#6b7189;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 3}
-.rname{fill:var(--fp-muted);font:600 24px ui-monospace,monospace;letter-spacing:3px;text-transform:uppercase;pointer-events:none}
-.rval{fill:var(--fp-text);font:30px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;pointer-events:none}
+.rname{fill:var(--fp-muted);font:500 26px 'Google Sans',Roboto,sans-serif;letter-spacing:.3px;pointer-events:none;opacity:.7}
+.rval{fill:var(--fp-text);font:30px 'Google Sans',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;pointer-events:none}
 .item .f{fill:#272a34;stroke:#a9aec4;stroke-width:1.1;vector-effect:non-scaling-stroke}
 .item .l{fill:none;stroke:#8b90a5;stroke-width:1;vector-effect:non-scaling-stroke}
 .item .dash{fill:none;stroke:#8b90a5;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
@@ -101,7 +101,7 @@ svg.plan.dragging{cursor:grabbing}
 .view .item.furn{pointer-events:none;opacity:.42}
 .view.nofurn .item.furn{display:none}
 .view .item.furn .f{fill:none}
-.view .rname{opacity:.75}
+.view .rname{opacity:.55}
 .hit{fill:transparent;stroke:none}
 .light .core{fill:#32343f;stroke:#8b90a5;stroke-width:1;vector-effect:non-scaling-stroke;transition:fill .6s}
 .light.on .core{fill:var(--lc,#ffd58a);stroke:#fff3d6}
@@ -144,7 +144,7 @@ svg.plan.dragging{cursor:grabbing}
 .rot{fill:#191b25;stroke:var(--fp-accent);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
 .zoom button,.tb button,.tb select,.props button,.props input,.props select{font:inherit;font-size:12px;background:#272a34;color:var(--fp-text);border:1px solid #414659;border-radius:20px;padding:6px 12px;cursor:pointer}
-.zoom button{width:34px;height:34px;padding:0;font-size:16px}
+.zoom button{width:40px;height:40px;padding:0;font-size:16px;border-radius:50%;border:0;background:var(--fp-surface)}
 button:hover{border-color:#8b90a5}
 .tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .tb .sp{flex:1}
@@ -265,7 +265,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
 <div class="stage">
  <svg class="plan ${this._edit ? 'edit' : 'view'} ${!this._edit && this._noFurn ? 'nofurn' : ''}" id="svg" preserveAspectRatio="xMidYMid meet"><defs id="defs"></defs><g id="world"></g></svg>
  <div class="zoom">${this._edit ? '' : `<button id="zfurn" title="Rodyti / slėpti baldus" aria-label="Baldai">${this._noFurn ? '▢' : '▣'}</button>`}<button id="zin" aria-label="Priartinti">+</button><button id="zout" aria-label="Nutolinti">−</button><button id="zfit" aria-label="Visas planas">⤢</button></div>
- ${this._edit ? '<div class="hint">Tempk – perkelti · ⟳ – sukti · R – 90° · Del – ištrinti · ratukas – mastelis</div>' : ''}
+ ${this._edit ? '<div class="hint">R – pasukti · Del – ištrinti · Shift – be tinklelio</div>' : ''}
  <div id="props"></div><div id="tray"></div>
 </div>`;
     this._drawWorld();

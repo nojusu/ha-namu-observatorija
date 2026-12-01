@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink } from './floorplan.js';
-const VERSION = '0.2.0';
+import { autoLink } from './floorplan.js?v=0.3.0';
+const VERSION = '0.3.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -69,7 +69,7 @@ const SLOTS = {
 
 /* --------------------------------------------- defaults for Nojus' house */
 const DEFAULTS = {
-  title: 'Namai, vienu žvilgsniu.',
+  title: 'Namai',
   subtitle: 'Viena vieta suprasti savo namus.',
   slots: {
     solar_power: 'sensor.inverteris_ac_output_total_power',
@@ -165,10 +165,11 @@ const VIEWS = [
   ['history', '↗', 'Istorija'],
   ['settings', '＋', 'Pritaikyk'],
 ];
+const MDI = { overview: 'mdi:home-outline', plan: 'mdi:floor-plan', heating: 'mdi:heat-pump-outline', ventilation: 'mdi:fan', rooms: 'mdi:sofa-outline', history: 'mdi:chart-timeline-variant', settings: 'mdi:tune-variant' };
 const TITLES = {
-  plan: 'Namai iš viršaus.',
-  heating: 'Šiluma, suprantama.', ventilation: 'Oras, kuriuo kvėpuoji.', rooms: 'Kiekvienas kambarys.',
-  history: 'Šiek tiek perspektyvos.', settings: 'Padaryk savo.',
+  plan: 'Planas',
+  heating: 'Šildymas', ventilation: 'Vėdinimas', rooms: 'Kambariai',
+  history: 'Istorija', settings: 'Nustatymai',
 };
 const COLORS = { gold: '#f5c56b', orange: '#ffb38a', sage: '#5dd5fb', blue: '#b5c4ff', rose: '#ffb1c8' };
 const WEATHER_LT = {
@@ -355,6 +356,58 @@ footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color
 @media(max-width:1150px){main{padding:25px}.overview-grid{grid-template-columns:1fr}.energy-cards{grid-template-columns:repeat(4,1fr)}.reading{font-size:30px}.lower-grid{grid-template-columns:1fr}.section-intro{display:block}.four{grid-template-columns:repeat(2,1fr)}.savebar{margin:20px -25px -22px;padding:14px 25px}}
 @media(max-width:870px){.wrap{display:block}aside{width:auto;height:auto;position:static;padding:16px 15px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:17px}.brand span,.edition,.sidebar-note{display:none}nav{margin-top:12px;grid-template-columns:repeat(7,1fr);gap:4px}nav button{padding:8px 2px;font-size:10px;display:block;text-align:center}nav button span{display:block;font-size:9px}main{padding:20px 15px}.menu{display:inline-block}header{align-items:start}h1{font-size:28px}.energy-cards{grid-template-columns:1fr 1fr}.scene svg{height:230px}.three{grid-template-columns:1fr}.scene-caption{padding:14px 16px}.scene-caption h2{font-size:16px}.card{padding:18px}.scene{padding:0}footer{display:block}footer span{display:block}.mode #clock{display:none}.mode .badge{font-size:8px}header>div:first-child{min-width:0}.tilerow{grid-template-columns:1fr 1fr}.savebar{margin:20px -15px -22px;padding:12px 15px}.mode .badge{padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){*,.flow,.spin{animation:none!important;transition:none!important}}
+
+/* ---- minimal Material skin ---- */
+:host{font-family:'Google Sans','Google Sans Text',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--panel-hi:var(--md-sys-color-surface-container-high,#272a34);--outline:var(--md-sys-color-outline,#8b90a5);--primary-c:var(--md-sys-color-primary-container,#004e61);--on-primary-c:var(--md-sys-color-on-primary-container,#b7eaff)}
+aside{width:232px;padding:28px 16px;background:var(--bg);border-right:0}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:0;padding:0 12px}
+.brand .pulse{margin:0}
+nav{margin-top:28px;gap:4px}
+nav button{display:flex;align-items:center;gap:14px;padding:12px 16px;border:0;border-radius:28px;font-size:14px;color:var(--muted);transition:background .3s,color .3s}
+nav button:hover{background:var(--panel-hi)}
+nav button[aria-current=page]{background:var(--primary-c);color:var(--on-primary-c);border:0}
+nav ha-icon{--mdc-icon-size:22px}
+nav .ic{font-weight:400;width:22px;text-align:center}
+main{padding:28px 32px 18px}
+header{margin-bottom:22px;align-items:center}
+.ht{display:flex;align-items:center;gap:10px}
+h1{font-size:30px;font-weight:500;letter-spacing:-.5px;margin:0}
+h2{font-size:16px;font-weight:500;margin:0 0 6px}
+.mode{flex-direction:row;align-items:center;gap:14px;font:13px 'Google Sans',Roboto,sans-serif;color:var(--muted)}
+.icon-btn{width:40px;height:40px;border-radius:50%;padding:0;display:inline-grid;place-items:center;font-size:16px;background:var(--panel-hi);border:0;color:var(--text);transition:background .25s,transform .25s}
+.icon-btn:hover{transform:scale(1.06)}
+.icon-btn.on{background:var(--primary);color:var(--on-primary)}
+.eyebrow,.edition,.sidebar-note,.section-intro,.note,footer span:last-child{display:none!important}
+footer{margin-top:18px;font:11px 'Google Sans',Roboto,sans-serif;color:var(--outline)}
+.card{border:0;border-radius:24px;background:var(--panel);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,background .35s}
+.card[data-more]:hover,.tile:hover,.room:hover{transform:translateY(-3px);box-shadow:0 12px 32px -12px #000a;background:var(--panel-hi)}
+.label{font:500 12px 'Google Sans',Roboto,sans-serif;letter-spacing:.2px;text-transform:none;color:var(--muted);display:flex;align-items:center;gap:8px}
+.c-gold,.c-orange,.c-sage,.c-blue,.c-rose{border-top:0}
+.c-gold .label:before,.c-orange .label:before,.c-sage .label:before,.c-blue .label:before,.c-rose .label:before{content:'';width:8px;height:8px;border-radius:50%;flex:none}
+.c-gold .label:before{background:var(--gold);box-shadow:0 0 10px var(--gold)}.c-orange .label:before{background:var(--orange);box-shadow:0 0 10px var(--orange)}.c-sage .label:before{background:var(--primary);box-shadow:0 0 10px var(--primary)}.c-blue .label:before{background:var(--blue);box-shadow:0 0 10px var(--blue)}.c-rose .label:before{background:var(--rose);box-shadow:0 0 10px var(--rose)}
+.energy-card p:not(#hpNote){display:none}
+.energy-card #hpNote{display:block;font-size:12px;color:var(--muted)}
+.reading{font-weight:400;letter-spacing:-1px}
+.scene-caption{background:transparent;border-top:0;padding:4px 24px 20px;display:block}
+.scene-caption h2{font-size:18px;font-weight:400;color:var(--muted)}
+.scene{background:var(--panel)}
+.row{border-bottom-color:color-mix(in srgb,var(--line) 60%,transparent)}
+.heading{margin-bottom:4px}
+.legend{margin:8px 0 4px}
+.chip{border:0;background:var(--panel-hi);border-radius:12px;padding:8px 12px}
+.chip.on{background:color-mix(in srgb,var(--lc,#ffd58a) 22%,var(--panel-hi));box-shadow:0 0 22px -6px var(--lc,#ffd58a)}
+.room h2{font-size:18px;margin-bottom:8px}
+.meta{font:12px 'Google Sans',Roboto,sans-serif}
+.room-foot{margin-top:12px}
+select,input{border-radius:12px}
+#view{animation:viewIn .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+.card{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.bar{background:var(--panel-hi);height:6px;border-radius:3px}
+.bar i{border-radius:3px}
+@media(max-width:870px){aside{padding:12px}.brand{font-size:16px}nav{margin-top:10px}nav button{display:flex;flex-direction:column;gap:2px;padding:8px 2px;font-size:10px;border-radius:16px}nav button span{font-size:10px}h1{font-size:24px}main{padding:16px 14px}}
+@media(prefers-reduced-motion:reduce){#view,.card{animation:none!important}.card:hover{transform:none}}
 `;
 
 /* ------------------------------------------------------------ the scene */
@@ -545,19 +598,15 @@ class NamuObservatorijaPanel extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
 <div class="wrap ${this._editing ? 'editing' : ''}">
  <aside>
-  <div class="brand">NAMŲ<br>OBSERVATORIJA<span>HOME ASSISTANT · GYVAI</span></div>
-  <div class="edition">LEIDIMAS / ${VERSION}</div>
-  <nav aria-label="Skydelis">${VIEWS.map(([k, ic, l]) => (k === 'settings' && !admin) ? '' : `<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}>${ic} <span>${l}</span></button>`).join('')}</nav>
-  <div class="sidebar-note"><i class="pulse" id="conn"></i><span>LOKALIAI<br><small>Duomenys lieka namuose.</small></span></div>
+  <div class="brand"><i class="pulse" id="conn"></i>Observatorija</div>
+  <nav aria-label="Skydelis">${VIEWS.map(([k, ic, l]) => (k === 'settings' && !admin) ? '' : `<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}>${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${ic}</b>`}<span>${l}</span></button>`).join('')}</nav>
  </aside>
  <main>
-  <header><div><button class="menu" id="menu" aria-label="Meniu">☰</button><div class="eyebrow">NAMŲ OBSERVATORIJA / ${esc((VIEWS.find(([k]) => k === v) || [])[2] || '').toUpperCase()}</div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>
-   <div class="mode"><span class="badge"><i></i>GYVAI · HOME ASSISTANT</span><span id="clock"></span></div></header>
-  <div class="toolbar"><div id="dataset">Šaltinis: Home Assistant · ${Object.keys(this._hass.states).length} entity</div>
-   <div class="actions">${admin && v !== 'settings' ? `<button id="editBtn">${this._editing ? 'Baigti redaguoti' : '✎ Redaguoti'}</button>` : ''}</div></div>
+  <header><div class="ht"><button class="menu" id="menu" aria-label="Meniu">☰</button><h1>${esc(title)}</h1></div>
+   <div class="mode"><span id="clock"></span>${admin && v !== 'settings' ? `<button id="editBtn" class="icon-btn ${this._editing ? 'on' : ''}" title="${this._editing ? 'Baigti redaguoti' : 'Redaguoti'}">${this._editing ? '✓' : '✎'}</button>` : ''}</div></header>
   ${this._loadError ? `<div class="card" style="border-color:#ffb38a;margin-bottom:20px">Nepavyko nuskaityti išsaugotos konfigūracijos (${esc(this._loadError)}). Rodomi numatytieji nustatymai.</div>` : ''}
   <section id="view">${this['_v_' + v] ? this['_v_' + v]() : ''}</section>
-  <footer><span id="footTime"></span><span>NAMŲ OBSERVATORIJA v${VERSION} · DIZAINAS ĮKVĖPTAS PRMGR OBSERVATORY STARTER (MIT)</span></footer>
+  <footer><span id="footTime"></span><span>v${VERSION}</span></footer>
  </main>
 </div>`;
     this._wire();
@@ -631,7 +680,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     return `
 <div class="overview-grid">
  <article class="card scene" id="scene">${this._edit('slots.solar_power')}${SCENE}
-  <div class="scene-caption"><div><span id="capSmall">Vienas naudingas klausimas.</span><h2 id="capBig">Kas vyksta namuose?</h2></div><button data-go="rooms">Kambariai ↗</button></div></article>
+  <div class="scene-caption"><span id="capSmall"></span><h2 id="capBig">Kas vyksta namuose?</h2></div></article>
  <div class="energy-cards">
   <article class="card energy-card c-gold d1" data-more="${esc(s('solar_power'))}">${this._edit('slots.solar_power')}<div class="label">Saulės gamyba</div><div class="reading" data-calc="solar"><b>—</b><small></small></div><p id="solarNote">Tik elektrinės gamyba.</p><div class="spark" data-spark="solar_power" data-color="#f5c56b"></div></article>
   <article class="card energy-card c-orange d2" ${s('home_power') ? `data-more="${esc(s('home_power'))}"` : ''}>${this._edit('slots.home_power')}<div class="label">Namų suvartojimas</div><div class="reading" data-calc="home"><b>—</b><small></small></div><p id="homeNote">${s('home_power') ? 'Viso namo poreikis.' : s('grid_power') ? 'Skaičiuojama: saulė + tinklas.' : 'Pasirink P1 / tinklo sensorių.'}</p><div class="spark" data-spark="home_power" data-color="#ffb38a"></div></article>
@@ -640,17 +689,17 @@ class NamuObservatorijaPanel extends HTMLElement {
  </div>
 </div>
 <div class="lower-grid">
- <article class="card chart-card d2">${this._edit('slots.solar_power')}<div class="heading"><div><div class="eyebrow">ENERGIJA / LAIKE</div><h2>Kur keliauja energija.</h2></div>
+ <article class="card chart-card d2">${this._edit('slots.solar_power')}<div class="heading"><h2>Energija</h2>
   <select data-range="energy" aria-label="Laikotarpis"><option value="24">Paskutinės 24 val.</option><option value="6">Paskutinės 6 val.</option><option value="1">Paskutinė valanda</option><option value="168">7 dienos</option></select></div>
   <div class="legend"><span style="--c:var(--gold)">Saulės gamyba</span>${s('home_power') ? '<span style="--c:var(--orange)">Namų suvartojimas</span>' : ''}${s('grid_power') ? '<span style="--c:var(--sage)">Tinklas</span>' : ''}</div>
-  <div class="chart" data-chart="energy"></div><p class="note">Trūkstami duomenys lieka tarpais – niekas neinterpoliuojama.</p></article>
- <article class="card d3"><div class="eyebrow">ŠIANDIEN / SANTRAUKA</div><h2>Šiek tiek daugiau konteksto.</h2>
+  <div class="chart" data-chart="energy"></div></article>
+ <article class="card d3"><h2>Šiandien</h2>
   <div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>Pagaminta / prognozė</span><b id="todayVsFc">—</b></div><div class="bar"><i id="fcBar"></i></div></div>
   ${pvRows}
   <div class="row"><span>Šviesos įjungtos</span><b id="lightsOn">—</b></div>
   <div class="row"><span>Apšvietimo galia</span><b data-calc="lightW" class="val"><b>—</b><small></small></b></div>
   ${s('battery') ? `<div class="row" data-more="${esc(s('battery'))}" style="cursor:pointer"><span>${esc(this._name(s('battery')))}</span><b data-ent="${esc(s('battery'))}" class="val"><b>—</b><small></small></b></div>` : ''}
-  <p class="note">Bakstelėk bet kurią kortelę – atsidarys Home Assistant informacija.</p></article>
+</article>
 </div>
 ${tiles ? `<div class="tiles">${tiles}</div>` : ''}`;
   }
@@ -663,7 +712,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <span class="msg" id="planMsg">${dirty ? 'Plane yra neišsaugotų pakeitimų.' : 'Redagavimo režimas: pridėk baldus, šviesas ir sensorius.'}</span>
  <div class="actions">${dirty ? '<button id="planCancel">Atšaukti</button>' : ''}<label class="button" style="font-size:11px;padding:7px 10px">Importuoti planą<input type="file" id="planImport" accept=".json" hidden></label>${has || dirty ? '<button id="planExport">Eksportuoti planą</button>' : ''}<button class="primary" id="planSave" ${dirty ? '' : 'disabled'} style="${dirty ? 'background:#414659;border-color:#8b90a5' : ''}">Išsaugoti planą</button></div></div>` : ''}
 <div id="fpHost"></div>
-<p class="note">Šis planas pasiekiamas ir kaip kortelė bet kuriame dashboard'e: <code>type: custom:observatorija-floorplan-card</code></p>`;
+`;
   }
 
   _mountPlan() {
@@ -713,8 +762,6 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
   _v_heating() {
     const s = (k) => this._slot(k);
     return `
-<div class="section-intro"><div><div class="eyebrow">ŠILUMOS SIURBLYS / PIRMA STEBĖK</div><h2>Diena pasako daugiau nei vienas skaičius.</h2></div>
- <p>Karštas vanduo, tiekiama temperatūra ir lauko oras vienoje laiko juostoje. Kompresoriaus darbas rodomas juosta apačioje.</p></div>
 <article class="card diagram" data-more="${esc(s('hp_climate'))}">${this._edit('slots.hp_supply')}
 <svg viewBox="0 0 800 250">
  <rect x="40" y="55" width="160" height="150" rx="8" fill="#272a34" stroke="#414659"/>
@@ -753,17 +800,15 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  ${this._stat('Kompresoriaus valandos', 'hp_compressor_hours', 'gold', '', 'd3')}
  ${this._stat('Šildymo strypo valandos', 'hp_rod_hours', 'rose', '', 'd4')}
 </div>
-<article class="card chart-card">${this._edit('slots.hp_hot_water')}<div class="heading"><div><div class="eyebrow">TEMPERATŪROS / LAIKE</div><h2>Karštas vanduo, tiekimas ir lauke.</h2></div>
+<article class="card chart-card">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2>
  <select data-range="heat"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option></select></div>
  <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekiama</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
- <div class="chart tall" data-chart="heat"></div><p class="note">Kompresoriaus juosta – kada jis veikė. Elektros galia iš šios juostos neskaičiuojama.</p></article>`;
+ <div class="chart tall" data-chart="heat"></div></article>`;
   }
 
   _v_ventilation() {
     const s = (k) => this._slot(k);
     return `
-<div class="section-intro"><div><div class="eyebrow">VĖDINIMAS / REKUPERACIJA</div><h2>Šviežias oras, šiluma lieka viduje.</h2></div>
- <p>Rodyklių greitis atitinka tikrus oro srautus. Ventiliatoriai sukasi pagal savo RPM.</p></div>
 <article class="card diagram">${this._edit('slots.hrv_supply_temp')}
 <svg viewBox="0 0 800 300">
  <path d="M60 60 L400 150 L740 240" stroke="#232a40" stroke-width="18" fill="none" stroke-linecap="round"/>
@@ -789,11 +834,11 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  ${this._stat('Filtras', 'hrv_filter_days', 'rose', '<span id="filterTxt"></span>', 'd4')}
 </div>
 <div class="lower-grid">
- <article class="card chart-card">${this._edit('slots.hrv_supply_temp')}<div class="heading"><div><div class="eyebrow">TEMPERATŪROS / LAIKE</div><h2>Kiek šilumos grąžinama.</h2></div>
+ <article class="card chart-card">${this._edit('slots.hrv_supply_temp')}<div class="heading"><h2>Temperatūros</h2>
   <select data-range="vent"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option></select></div>
   <div class="legend"><span style="--c:var(--gold)">Tiekiamas oras</span><span style="--c:var(--blue)">Lauko oras</span><span style="--c:#88d1ec">Šalinamas oras</span></div>
   <div class="chart" data-chart="vent"></div></article>
- <article class="card"><div class="eyebrow">VENTILIATORIAI</div><h2>Būsena.</h2>
+ <article class="card"><h2>Ventiliatoriai</h2>
   <div class="row"><span>Tiekimo ventiliatorius</span><b data-ent="${esc(s('hrv_supply_rpm'))}" class="val"><b>—</b><small></small></b></div>
   <div class="row"><span>Ištraukimo ventiliatorius</span><b data-ent="${esc(s('hrv_exhaust_rpm'))}" class="val"><b>—</b><small></small></b></div>
   <div class="row"><span>Šalinamo oro drėgmė</span><b data-ent="${esc(s('hrv_exhaust_hum'))}" class="val"><b>—</b><small></small></b></div>
@@ -806,12 +851,12 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     const rooms = this.config.rooms.map((r, i) => {
       const chips = (r.lights || []).map((l) => `<button class="chip" data-toggle="${esc(ents(l).join(','))}" data-light="${esc(ents(l).join(','))}"><i></i><span>${esc(this._lightName(l, r.name))}</span>${ents(l).length > 1 ? `<small style="color:var(--muted)">×${ents(l).length}</small>` : ''}</button>`).join('');
       const extras = (r.extras || []).map((x) => `<button class="chip extra" data-more="${esc(x)}" data-extra="${esc(x)}"><span>${esc(this._short(x, r.name))}</span><small style="color:var(--muted)" data-xs="${esc(x)}"></small></button>`).join('');
-      return `<article class="card room d${(i % 6) + 1}">${this._edit('rooms')}<div class="eyebrow">KAMBARYS / ${String(i + 1).padStart(2, '0')}</div><h2>${esc(r.name)}</h2>
+      return `<article class="card room d${(i % 6) + 1}">${this._edit('rooms')}<h2>${esc(r.name)}</h2>
  <div class="meta"><span>Šviesos <b data-roomcount="${i}">—</b></span><span>Galia <b data-roompower="${i}">—</b></span>${r.temperature ? `<span>Temp. <b data-ent="${esc(r.temperature)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.humidity ? `<span>Drėgmė <b data-ent="${esc(r.humidity)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.motion ? `<span data-motion="${esc(r.motion)}">Judesys <b>—</b></span>` : ''}</div>
  <div class="chips">${chips || '<span class="note" style="margin:0">Šviesų nepriskirta.</span>'}${extras}</div>
- <div class="room-foot"><span class="note" style="margin:0">Palaikyk – spalva ir ryškumas</span>${(r.lights || []).length ? `<button data-roomoff="${i}">Išjungti viską</button>` : ''}</div></article>`;
+ <div class="room-foot"><span></span>${(r.lights || []).length ? `<button class="icon-btn" data-roomoff="${i}" title="Išjungti visas šviesas">⏻</button>` : ''}</div></article>`;
     }).join('');
-    return `<div class="rooms">${rooms}</div><p class="note">Netrukus čia atsiras ir aukšto planas – kambariai, sienos ir baldai iš projekto.</p>`;
+    return `<div class="rooms">${rooms}</div>`;
   }
 
   /** Display name for a light or a light group (common prefix: "Didelis kvadratas 1/2" → "Didelis kvadratas"). */
@@ -842,7 +887,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     const opts = this._historyCandidates().map((id) => `<option value="${esc(id)}">${esc(this._name(id))}</option>`).join('');
     const cur = this._histEntity || this._slot('solar_power');
     return `
-<article class="card chart-card"><div class="heading"><div><div class="eyebrow">ISTORIJA / TYRINĖK</div><h2>Sek vieną rodmenį.</h2></div>
+<article class="card chart-card"><div class="heading"><h2>Rodmuo</h2>
  <select data-range="hist"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option><option value="720">30 dienų</option></select></div>
  <div class="pick"><input id="histPick" list="dl-hist" value="${esc(cur)}" placeholder="sensor.…"><datalist id="dl-hist">${opts}${Object.keys(this._hass.states).filter((e) => e.startsWith('sensor.') && Number.isFinite(parseFloat(this._hass.states[e].state))).map((e) => `<option value="${esc(e)}">${esc(this._name(e))}</option>`).join('')}</datalist><span class="note" id="histName" style="margin:0"></span></div>
  <div class="chart tall" data-chart="hist" style="margin-top:18px"></div><p class="note" id="coverage"></p></article>
@@ -1110,7 +1155,7 @@ ${sections}
     if (Number.isFinite(c.home) && c.home > 0 && solar > 20) { const pct = Math.min(100, Math.round(solar / c.home * 100)); small = 'Saulė dabar'; big = pct >= 100 ? 'Namai veikia saulės energija.' : `Saulė padengia ${pct} % namų poreikio.`; }
     else if (solar > 20) { small = 'Saulė dabar'; big = `Elektrinė gamina ${fv(solar, 'W')}.`; }
     else if (night) { small = 'Naktis'; big = c.lightsOn ? `Dega ${c.lightsOn} ${c.lightsOn === 1 ? 'šviesa' : 'šviesos'}, ${fv(c.lightW, 'W')}.` : 'Namuose ramu. Visos šviesos išjungtos.'; }
-    set('capSmall', small); set('capBig', big);
+    set('capBig', big);
     // notes
     set('hpNote', `Kompresorius ${comp ? 'veikia ●' : 'stovi ○'}`);
     const gl = root.getElementById('gridLabel');
