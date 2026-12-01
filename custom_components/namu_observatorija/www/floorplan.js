@@ -277,7 +277,9 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
     const walls = p.walls.map((w) => `<path class="wall" d="${[w.outer, ...(w.holes || [])].map((ring) => 'M' + ring.map((q) => q.join(' ')).join('L') + 'Z').join('')}"/>`).join('');
     const wins = (p.windows || []).map(([a, b]) => `<line class="win" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`).join('');
     const doors = (p.doors || []).map((c) => `<path class="door" d="M${c[0].join(' ')} C${c[1].join(' ')} ${c[2].join(' ')} ${c[3].join(' ')}"/>`).join('');
-    const items = p.items.map((it) => this._itemSvg(it)).join('');
+    // draw order: furniture under lights, sensors and devices on top
+    const rank = { furniture: 0, light: 1, device: 2, sensor: 3 };
+    const items = [...p.items].sort((a, b) => (rank[a.kind] ?? 1) - (rank[b.kind] ?? 1)).map((it) => this._itemSvg(it)).join('');
     const labels = p.rooms.map((r, i) => {
       const [cx, cy] = r.label || centroid(r.poly);
       return `<g data-rlabel="${i}"><text class="rname" x="${cx}" y="${cy - 10}" text-anchor="middle">${fpEsc(r.name)}</text><text class="rval" x="${cx}" y="${cy + 30}" text-anchor="middle" data-rval="${i}"></text></g>`;
