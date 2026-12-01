@@ -3,7 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-const VERSION = '0.1.0';
+import { autoLink } from './floorplan.js';
+const VERSION = '0.2.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -155,6 +156,7 @@ const DEFAULTS = {
 
 const VIEWS = [
   ['overview', '⌂', 'Apžvalga'],
+  ['plan', '◫', 'Planas'],
   ['heating', '◷', 'Šildymas'],
   ['ventilation', '≋', 'Vėdinimas'],
   ['rooms', '▦', 'Kambariai'],
@@ -162,6 +164,7 @@ const VIEWS = [
   ['settings', '＋', 'Pritaikyk'],
 ];
 const TITLES = {
+  plan: 'Namai iš viršaus.',
   heating: 'Šiluma, suprantama.', ventilation: 'Oras, kuriuo kvėpuoji.', rooms: 'Kiekvienas kambarys.',
   history: 'Šiek tiek perspektyvos.', settings: 'Padaryk savo.',
 };
@@ -347,7 +350,7 @@ footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color
 [hidden]{display:none!important}
 @media(min-width:1800px){main{padding:45px 55px}.scene svg{height:440px}.reading{font-size:48px}.chart{height:240px}}
 @media(max-width:1150px){main{padding:25px}.overview-grid{grid-template-columns:1fr}.energy-cards{grid-template-columns:repeat(4,1fr)}.reading{font-size:30px}.lower-grid{grid-template-columns:1fr}.section-intro{display:block}.four{grid-template-columns:repeat(2,1fr)}.savebar{margin:20px -25px -22px;padding:14px 25px}}
-@media(max-width:870px){.wrap{display:block}aside{width:auto;height:auto;position:static;padding:16px 15px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:17px}.brand span,.edition,.sidebar-note{display:none}nav{margin-top:12px;grid-template-columns:repeat(6,1fr);gap:4px}nav button{padding:8px 2px;font-size:10px;display:block;text-align:center}nav button span{display:block;font-size:9px}main{padding:20px 15px}.menu{display:inline-block}header{align-items:start}h1{font-size:28px}.energy-cards{grid-template-columns:1fr 1fr}.scene svg{height:230px}.three{grid-template-columns:1fr}.scene-caption{padding:14px 16px}.scene-caption h2{font-size:16px}.card{padding:18px}.scene{padding:0}footer{display:block}footer span{display:block}.mode #clock{display:none}.mode .badge{font-size:8px}header>div:first-child{min-width:0}.tilerow{grid-template-columns:1fr 1fr}.savebar{margin:20px -15px -22px;padding:12px 15px}.mode .badge{padding:5px 8px}}
+@media(max-width:870px){.wrap{display:block}aside{width:auto;height:auto;position:static;padding:16px 15px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:17px}.brand span,.edition,.sidebar-note{display:none}nav{margin-top:12px;grid-template-columns:repeat(7,1fr);gap:4px}nav button{padding:8px 2px;font-size:10px;display:block;text-align:center}nav button span{display:block;font-size:9px}main{padding:20px 15px}.menu{display:inline-block}header{align-items:start}h1{font-size:28px}.energy-cards{grid-template-columns:1fr 1fr}.scene svg{height:230px}.three{grid-template-columns:1fr}.scene-caption{padding:14px 16px}.scene-caption h2{font-size:16px}.card{padding:18px}.scene{padding:0}footer{display:block}footer span{display:block}.mode #clock{display:none}.mode .badge{font-size:8px}header>div:first-child{min-width:0}.tilerow{grid-template-columns:1fr 1fr}.savebar{margin:20px -15px -22px;padding:12px 15px}.mode .badge{padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){*,.flow,.spin{animation:none!important;transition:none!important}}
 `;
 
@@ -535,7 +538,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     const v = this._view;
     const admin = this._hass.user?.is_admin;
     const title = v === 'overview' ? this.config.title : TITLES[v];
-    const sub = v === 'overview' ? this.config.subtitle : { heating: 'Temperatūros, kompresorius ir efektyvumas vienoje laiko juostoje.', ventilation: 'Rekuperatorius: kiek oro įeina, kiek išeina ir kokios temperatūros.', rooms: 'Šviesos, galia ir klimatas pagal kambarį. Bakstelėk – įjungsi, palaikyk – daugiau.', history: 'Bet kurio sensoriaus istorija.', settings: 'Pasirink, kurie sensoriai kur rodomi. Pakeitimai saugomi Home Assistant.' }[v];
+    const sub = v === 'overview' ? this.config.subtitle : { heating: 'Temperatūros, kompresorius ir efektyvumas vienoje laiko juostoje.', ventilation: 'Rekuperatorius: kiek oro įeina, kiek išeina ir kokios temperatūros.', rooms: 'Šviesos, galia ir klimatas pagal kambarį. Bakstelėk – įjungsi, palaikyk – daugiau.', plan: 'Bakstelėk šviestuvą – įjungsi, palaikyk – spalva ir ryškumas. Redaguoti – baldai, šviesos, sensoriai.', history: 'Bet kurio sensoriaus istorija.', settings: 'Pasirink, kurie sensoriai kur rodomi. Pakeitimai saugomi Home Assistant.' }[v];
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
 <div class="wrap ${this._editing ? 'editing' : ''}">
  <aside>
@@ -578,6 +581,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     });
     root.querySelectorAll('select[data-range]').forEach((s) => s.onchange = () => this._drawCharts(false));
     if (this._view === 'settings') this._wireSettings();
+    if (this._view === 'plan') this._mountPlan();
     if (this._view === 'history') this._wireHistory();
   }
 
@@ -642,6 +646,53 @@ class NamuObservatorijaPanel extends HTMLElement {
   <p class="note">Bakstelėk bet kurią kortelę – atsidarys Home Assistant informacija.</p></article>
 </div>
 ${tiles ? `<div class="tiles">${tiles}</div>` : ''}`;
+  }
+
+  _v_plan() {
+    const has = !!this.config.floorplan;
+    const dirty = !!this._planDraft;
+    return `
+${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+ <span class="msg" id="planMsg">${dirty ? 'Plane yra neišsaugotų pakeitimų.' : 'Redagavimo režimas: pridėk baldus, šviesas ir sensorius.'}</span>
+ <div class="actions">${dirty ? '<button id="planCancel">Atšaukti</button>' : ''}${has || dirty ? '<button id="planExport">Eksportuoti planą</button>' : ''}<button class="primary" id="planSave" ${dirty ? '' : 'disabled'} style="${dirty ? 'background:#4b5e3e;border-color:#8aa271' : ''}">Išsaugoti planą</button></div></div>` : ''}
+<div id="fpHost"></div>
+<p class="note">Šis planas pasiekiamas ir kaip kortelė bet kuriame dashboard'e: <code>type: custom:observatorija-floorplan-card</code></p>`;
+  }
+
+  _mountPlan() {
+    const host = this.shadowRoot.getElementById('fpHost');
+    if (!host) return;
+    const fp = document.createElement('observatorija-floorplan');
+    const admin = this._hass.user?.is_admin;
+    fp.height = this._narrow || innerWidth < 870 ? '70vh' : 'calc(100vh - 330px)';
+    fp.rooms = this.config.rooms;
+    fp.editable = !!admin && (this._editing || !this.config.floorplan);
+    fp.plan = this._planDraft || this.config.floorplan || null;
+    host.append(fp);
+    fp.hass = this._hass;
+    fp.addEventListener('plan-changed', (e) => {
+      this._planDraft = e.detail.plan;
+      const m = this.shadowRoot.getElementById('planMsg'), sv = this.shadowRoot.getElementById('planSave');
+      if (!m || !sv) { this._render(); return; }
+      m.textContent = 'Plane yra neišsaugotų pakeitimų.';
+      sv.disabled = false; sv.style.background = '#4b5e3e'; sv.style.borderColor = '#8aa271';
+    });
+    const save = this.shadowRoot.getElementById('planSave');
+    if (save) save.onclick = async () => {
+      try {
+        const cfg = { ...this.config, floorplan: this._planDraft };
+        await this._hass.callWS({ type: `${WS}/config/save`, config: cfg });
+        this.config = cfg; this._planDraft = null; this._render();
+      } catch (err) { const m = this.shadowRoot.getElementById('planMsg'); if (m) m.textContent = 'Nepavyko išsaugoti: ' + (err.message || err.code || err); }
+    };
+    const cancel = this.shadowRoot.getElementById('planCancel');
+    if (cancel) cancel.onclick = () => { this._planDraft = null; this._render(); };
+    const exp = this.shadowRoot.getElementById('planExport');
+    if (exp) exp.onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(this._planDraft || this.config.floorplan, null, 1)], { type: 'application/json' }));
+      a.download = 'observatorija-planas.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
   }
 
   _v_heating() {
@@ -940,6 +991,8 @@ ${sections}
     const root = this.shadowRoot;
     if (!root || !this.config) return;
     const c = this._calc();
+    const fpEl = root.querySelector('observatorija-floorplan');
+    if (fpEl && !initial) fpEl.hass = this._hass;
     // entity-bound values
     root.querySelectorAll('[data-ent]').forEach((el) => {
       const id = el.dataset.ent;

@@ -1,0 +1,594 @@
+/*
+ * Namų observatorija – floorplan element + Lovelace card.
+ * <observatorija-floorplan>: renders walls/rooms/doors/windows from an extracted plan,
+ * live lights & sensors, and (when editable) lets you place prefabs, lights and sensors.
+ * <observatorija-floorplan-card>: read-only card for any dashboard (loads plan from the integration).
+ * All plan coordinates are centimetres, y pointing down.
+ */
+const FP_WS = 'namu_observatorija';
+const fpEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fpClone = (o) => JSON.parse(JSON.stringify(o));
+const fpNf = (n, d) => (Math.abs(n) < 0.5 * Math.pow(10, -d) ? 0 : n).toLocaleString('lt-LT', { minimumFractionDigits: d, maximumFractionDigits: d });
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+/* ------------------------------------------------------------- prefabs */
+// Each draw(w, d) returns SVG markup centred at 0,0 (cm). Classes: f = furniture body, l = detail line.
+const R = (x, y, w, h, r = 0, cls = 'f') => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+const L = (x1, y1, x2, y2, cls = 'l') => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const C = (cx, cy, r, cls = 'l') => `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}"/>`;
+const E = (cx, cy, rx, ry, cls = 'l') => `<ellipse class="${cls}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+function bed(w, d) {
+  const x = -w / 2, y = -d / 2, pw = w > 120 ? (w - 30) / 2 : w - 20;
+  let s = R(x, y, w, d, 4) + R(x, y, w, 8, 2, 'l');
+  if (w > 120) s += R(x + 10, y + 14, pw, 30, 8, 'l') + R(x + 20 + pw, y + 14, pw, 30, 8, 'l');
+  else s += R(x + 10, y + 14, pw, 30, 8, 'l');
+  s += `<path class="l" d="M${x} ${y + 60} L${-x} ${y + 60} M${x} ${y + 60} L${x + 30} ${y + 85} L${-x} ${y + 85}"/>`;
+  return s;
+}
+function chairsAround(w, d) {
+  let s = ''; const n = Math.max(1, Math.round(w / 60));
+  for (let i = 0; i < n; i++) { const cx = -w / 2 + (w / n) * (i + 0.5); s += R(cx - 20, -d / 2 - 32, 40, 38, 6, 'f') + R(cx - 20, d / 2 - 6, 40, 38, 6, 'f'); }
+  return s;
+}
+export const PREFABS = {
+  bed_90: { label: 'Lova 90', cat: 'Miegamasis', w: 90, d: 200, draw: bed },
+  bed_140: { label: 'Lova 140', cat: 'Miegamasis', w: 140, d: 200, draw: bed },
+  bed_160: { label: 'Lova 160', cat: 'Miegamasis', w: 160, d: 200, draw: bed },
+  bed_180: { label: 'Lova 180', cat: 'Miegamasis', w: 180, d: 200, draw: bed },
+  nightstand: { label: 'Naktinė spintelė', cat: 'Miegamasis', w: 45, d: 40, draw: (w, d) => R(-w / 2, -d / 2, w, d, 3) + L(-w / 2 + 5, 0, w / 2 - 5, 0) + C(0, -d / 4 + 2, 3) },
+  wardrobe: { label: 'Spinta', cat: 'Miegamasis', w: 200, d: 60, draw: (w, d) => { let s = R(-w / 2, -d / 2, w, d, 2) + L(-w / 2 + 6, 0, w / 2 - 6, 0); const n = Math.max(1, Math.round(w / 50)); for (let i = 1; i < n; i++) s += L(-w / 2 + (w / n) * i, d / 2 - 4, -w / 2 + (w / n) * i, d / 2); return s; } },
+  dresser: { label: 'Komoda', cat: 'Miegamasis', w: 120, d: 45, draw: (w, d) => { let s = R(-w / 2, -d / 2, w, d, 2); for (let i = 1; i < 3; i++) s += L(-w / 2 + (w / 3) * i, -d / 2, -w / 2 + (w / 3) * i, d / 2); return s; } },
+  sofa: { label: 'Sofa', cat: 'Svetainė', w: 220, d: 95, draw: (w, d) => R(-w / 2, -d / 2, w, d, 10) + R(-w / 2 + 4, -d / 2 + 4, w - 8, 22, 8, 'l') + R(-w / 2 + 4, -d / 2 + 26, 20, d - 30, 6, 'l') + R(w / 2 - 24, -d / 2 + 26, 20, d - 30, 6, 'l') + L(0, -d / 2 + 26, 0, d / 2 - 4) },
+  sofa_corner: { label: 'Kampinė sofa', cat: 'Svetainė', w: 260, d: 180, draw: (w, d) => `<path class="f" d="M${-w / 2} ${-d / 2} H${w / 2} V${-d / 2 + 95} H${-w / 2 + 95} V${d / 2} H${-w / 2}Z"/>` + `<path class="l" d="M${-w / 2 + 25} ${d / 2} V${-d / 2 + 25} H${w / 2}"/>` },
+  armchair: { label: 'Fotelis', cat: 'Svetainė', w: 85, d: 85, draw: (w, d) => R(-w / 2, -d / 2, w, d, 12) + R(-w / 2 + 4, -d / 2 + 4, w - 8, 20, 8, 'l') },
+  coffee_table: { label: 'Kavos staliukas', cat: 'Svetainė', w: 110, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 8) },
+  tv: { label: 'Televizorius', cat: 'Svetainė', w: 145, d: 40, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) + R(-w / 2 + 5, -d / 2 + 4, w - 10, 6, 1, 'l') },
+  rug: { label: 'Kilimas', cat: 'Svetainė', w: 200, d: 140, draw: (w, d) => `<rect class="rug" x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" rx="4"/>` },
+  shelf: { label: 'Lentyna', cat: 'Svetainė', w: 100, d: 35, draw: (w, d) => { let s = R(-w / 2, -d / 2, w, d, 1); for (let x = -w / 2 + 25; x < w / 2; x += 25) s += L(x, -d / 2, x, d / 2); return s; } },
+  plant: { label: 'Augalas', cat: 'Svetainė', w: 50, d: 50, draw: (w) => C(0, 0, w / 2, 'f') + C(-w / 6, -w / 8, w / 5) + C(w / 6, w / 10, w / 5) + C(0, 0, w / 10) },
+  dining: { label: 'Valgomojo stalas', cat: 'Virtuvė', w: 180, d: 90, draw: (w, d) => chairsAround(w, d) + R(-w / 2, -d / 2, w, d, 4) },
+  table_round: { label: 'Apvalus stalas', cat: 'Virtuvė', w: 110, d: 110, draw: (w) => C(0, 0, w / 2, 'f') },
+  kitchen_base: { label: 'Apatinės spintelės', cat: 'Virtuvė', w: 240, d: 60, draw: (w, d) => { let s = R(-w / 2, -d / 2, w, d, 1) + L(-w / 2, d / 2 - 4, w / 2, d / 2 - 4); for (let x = -w / 2 + 60; x < w / 2 - 1; x += 60) s += L(x, -d / 2, x, d / 2); return s; } },
+  kitchen_upper: { label: 'Viršutinės spintelės', cat: 'Virtuvė', w: 240, d: 35, draw: (w, d) => `<rect class="dash" x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}"/>` + `<path class="dash" d="M${-w / 2} ${-d / 2} L${w / 2} ${d / 2} M${w / 2} ${-d / 2} L${-w / 2} ${d / 2}"/>` },
+  fridge: { label: 'Šaldytuvas', cat: 'Virtuvė', w: 60, d: 65, draw: (w, d) => R(-w / 2, -d / 2, w, d, 3) + L(-w / 2, d / 2 - 6, w / 2, d / 2 - 6) + `<text class="t" x="0" y="4" text-anchor="middle">Š</text>` },
+  stove: { label: 'Kaitlentė', cat: 'Virtuvė', w: 60, d: 52, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) + C(-w / 4, -d / 4, 9) + C(w / 4, -d / 4, 7) + C(-w / 4, d / 4, 7) + C(w / 4, d / 4, 9) },
+  sink: { label: 'Plautuvė', cat: 'Virtuvė', w: 80, d: 50, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) + R(-w / 2 + 8, -d / 2 + 10, w - 16, d - 16, 8, 'l') + C(0, -d / 2 + 5, 2.5) },
+  dishwasher: { label: 'Indaplovė', cat: 'Virtuvė', w: 60, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) + L(-w / 2 + 6, d / 2 - 8, w / 2 - 6, d / 2 - 8) + `<text class="t" x="0" y="4" text-anchor="middle">IP</text>` },
+  oven: { label: 'Orkaitė', cat: 'Virtuvė', w: 60, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) + R(-w / 2 + 8, -d / 2 + 14, w - 16, d - 22, 3, 'l') },
+  bathtub: { label: 'Vonia', cat: 'Vonia', w: 170, d: 75, draw: (w, d) => R(-w / 2, -d / 2, w, d, 6) + R(-w / 2 + 8, -d / 2 + 8, w - 16, d - 16, 28, 'l') + C(w / 2 - 22, 0, 3) },
+  shower: { label: 'Dušas', cat: 'Vonia', w: 90, d: 90, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) + L(-w / 2, -d / 2, w / 2, d / 2) + L(w / 2, -d / 2, -w / 2, d / 2) + C(0, 0, 4) },
+  wc: { label: 'Unitazas', cat: 'Vonia', w: 40, d: 65, draw: (w, d) => R(-w / 2, -d / 2, w, 16, 3) + E(0, 8, w / 2 - 2, d / 2 - 12, 'f') + E(0, 10, w / 2 - 9, d / 2 - 20) },
+  washbasin: { label: 'Praustuvas', cat: 'Vonia', w: 60, d: 45, draw: (w, d) => R(-w / 2, -d / 2, w, d, 4) + E(0, 2, w / 2 - 9, d / 2 - 9) + C(0, -d / 2 + 6, 2.5) },
+  washer: { label: 'Skalbimo mašina', cat: 'Vonia', w: 60, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 3) + C(0, 3, w / 2 - 12) + L(-w / 2, -d / 2 + 10, w / 2, -d / 2 + 10) },
+  dryer: { label: 'Džiovyklė', cat: 'Vonia', w: 60, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 3) + C(0, 3, w / 2 - 12) + C(0, 3, w / 2 - 20) },
+  desk: { label: 'Rašomasis stalas', cat: 'Darbo', w: 140, d: 70, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) + R(-w / 4, -d / 2 + 6, w / 2, 4, 1, 'l') },
+  office_chair: { label: 'Biuro kėdė', cat: 'Darbo', w: 55, d: 55, draw: (w) => C(0, 4, w / 2 - 4, 'f') + R(-w / 2 + 6, -w / 2, w - 12, 10, 4, 'f') },
+  car: { label: 'Automobilis', cat: 'Kita', w: 185, d: 470, draw: (w, d) => R(-w / 2, -d / 2, w, d, 40) + R(-w / 2 + 15, -d / 2 + 110, w - 30, 70, 14, 'l') + R(-w / 2 + 18, d / 2 - 150, w - 36, 50, 12, 'l') },
+  tank: { label: 'Karšto vandens talpa', cat: 'Kita', w: 60, d: 60, draw: (w) => C(0, 0, w / 2, 'f') + C(0, 0, w / 2 - 8) },
+  hrv: { label: 'Rekuperatorius', cat: 'Kita', w: 80, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 3) + L(-w / 2, -d / 2, w / 2, d / 2) + L(w / 2, -d / 2, -w / 2, d / 2) },
+  box: { label: 'Stačiakampis', cat: 'Kita', w: 100, d: 60, draw: (w, d) => R(-w / 2, -d / 2, w, d, 2) },
+};
+const LIGHTS = {
+  point: { label: 'Šviestuvas', w: 30, d: 30 },
+  strip: { label: 'LED juosta', w: 200, d: 8 },
+};
+
+/* ----------------------------------------------------------------- CSS */
+const FP_CSS = `
+:host{display:block;position:relative;--fp-bg:#141c13;--fp-wall:#c8d3b4;--fp-room:#1b261b;--fp-line:#4b5e3e;--fp-text:#cfdcc0;--fp-muted:#8e9d82;--fp-accent:#d3b877;color:var(--fp-text);font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}
+.stage{position:relative;width:100%;height:var(--fp-height,620px);background:var(--fp-bg);border-radius:6px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+svg.plan{width:100%;height:100%;display:block;cursor:grab}
+svg.plan.dragging{cursor:grabbing}
+.room{fill:var(--fp-room);stroke:none;transition:fill 1.2s}
+.room.lit{fill:#2a2a1b}
+.room.sel{stroke:var(--fp-accent);stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:6 4}
+.wall{fill:var(--fp-wall);fill-rule:evenodd}
+.win{stroke:#8aaeb0;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.door{fill:none;stroke:#6f8364;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 3}
+.rname{fill:var(--fp-muted);font:600 24px ui-monospace,monospace;letter-spacing:3px;text-transform:uppercase;pointer-events:none}
+.rval{fill:var(--fp-text);font:30px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;pointer-events:none}
+.item .f{fill:#26331f;stroke:#9fb08c;stroke-width:1.1;vector-effect:non-scaling-stroke}
+.item .l{fill:none;stroke:#7f9472;stroke-width:1;vector-effect:non-scaling-stroke}
+.item .dash{fill:none;stroke:#7f9472;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.item .rug{fill:#202a1d;stroke:#56684b;stroke-width:1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
+.item .t{fill:#9fb08c;font:11px ui-monospace,monospace}
+.item.sel .f,.item.sel .rug{stroke:var(--fp-accent)}
+.edit .item{cursor:move}
+.light .core{fill:#3b4634;stroke:#8e9d82;stroke-width:1;vector-effect:non-scaling-stroke;transition:fill .6s}
+.light.on .core{fill:var(--lc,#ffd58a);stroke:#fff3d6}
+.light .glow{opacity:0;transition:opacity .8s;pointer-events:none}
+.light.on .glow{opacity:var(--lo,.85)}
+.light.na .core{stroke-dasharray:2 2;opacity:.5}
+.light.sel .core{stroke:var(--fp-accent);stroke-width:2.5}
+.view .light,.view .sensor{cursor:pointer}
+.sensor rect{fill:#121a12e6;stroke:#4b5e3e;vector-effect:non-scaling-stroke}
+.sensor text{fill:var(--fp-text);font:20px ui-monospace,monospace}
+.sensor.on rect{stroke:var(--fp-accent);fill:#2b2715}
+.sensor.sel rect{stroke:var(--fp-accent);stroke-width:2}
+.handle{fill:var(--fp-accent);stroke:#121a12;stroke-width:1;vector-effect:non-scaling-stroke;cursor:grab}
+.rot{fill:#121a12;stroke:var(--fp-accent);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button,.tb button,.tb select,.props button,.props input,.props select{font:inherit;font-size:12px;background:#222e20;color:var(--fp-text);border:1px solid #48563e;border-radius:4px;padding:6px 9px;cursor:pointer}
+.zoom button{width:34px;height:34px;padding:0;font-size:16px}
+button:hover{border-color:#8aa271}
+.tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tb .sp{flex:1}
+.tb .primary{background:#4b5e3e;border-color:#8aa271}
+.palette{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;max-height:118px;overflow:auto;padding:2px}
+.palette button{font-size:11px;padding:5px 8px;background:#1d271b;color:var(--fp-text);border:1px solid #3d4a36;border-radius:14px;cursor:pointer}
+.palette button.cat{background:transparent;border:0;color:var(--fp-accent);font:10px ui-monospace,monospace;letter-spacing:1.5px;cursor:default;padding:5px 2px 5px 8px}
+.props{position:absolute;top:10px;left:10px;width:260px;max-width:calc(100% - 20px);background:#121a12f2;border:1px solid #4b5e3e;border-radius:6px;padding:12px;display:grid;gap:8px;backdrop-filter:blur(6px);z-index:2}
+.props h3{margin:0;font:600 13px -apple-system,sans-serif}
+.props label{display:grid;gap:3px;font-size:11px;color:var(--fp-muted)}
+.props .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.props input,.props select{width:100%;cursor:text;padding:5px 7px}
+.props .btns{display:flex;gap:6px;flex-wrap:wrap}
+.tray{position:absolute;top:10px;right:10px;width:230px;max-height:calc(100% - 20px);overflow:auto;background:#121a12f2;border:1px solid #4b5e3e;border-radius:6px;padding:10px;z-index:1;font-size:12px}
+.tray h4{margin:4px 0 6px;font:10px ui-monospace,monospace;letter-spacing:1.5px;color:var(--fp-accent)}
+.tray button{display:block;width:100%;text-align:left;margin-bottom:4px;font-size:11px;padding:5px 7px;background:#1d271b;color:var(--fp-text);border:1px solid #3d4a36;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{position:absolute;left:10px;bottom:10px;font:10px ui-monospace,monospace;color:var(--fp-muted);pointer-events:none}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;color:var(--fp-muted);text-align:center;padding:20px}
+.empty label{background:#4b5e3e;border:1px solid #8aa271;color:#f0f5e6;padding:8px 14px;border-radius:4px;cursor:pointer}
+@media(max-width:700px){.props{top:auto;bottom:54px;left:6px;right:6px;width:auto}.tray{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+`;
+
+/* ------------------------------------------------------------ geometry */
+function pip(pt, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function centroid(poly) {
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const f = poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
+    a += f; cx += (poly[j][0] + poly[i][0]) * f; cy += (poly[j][1] + poly[i][1]) * f;
+  }
+  a *= 0.5;
+  return a ? [cx / (6 * a), cy / (6 * a)] : poly[0];
+}
+const ptsAttr = (p) => p.map((q) => q.join(',')).join(' ');
+const words = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+const SYN = { wc: 'vonia', dusas: 'vonia', vonia: 'vonia' };
+
+/** Link plan rooms to dashboard rooms by shared words (Svetainė - valgomasis ↔ Svetainė). */
+export function autoLink(plan, rooms) {
+  const rw = rooms.map((r) => new Set(words(r.name).map((w) => SYN[w] || w)));
+  for (const pr of plan.rooms || []) {
+    if (pr.link) continue;
+    const pw = words(pr.name).map((w) => SYN[w] || w).concat(/wc/i.test(pr.name) ? ['vonia'] : []);
+    const idx = rw.findIndex((s) => pw.some((w) => s.has(w)));
+    if (idx >= 0) pr.link = rooms[idx].name;
+  }
+  return plan;
+}
+
+/* ------------------------------------------------------------- element */
+class ObservatorijaFloorplan extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._vb = null; this._sel = null; this._undo = []; this._pointers = new Map();
+  }
+  set hass(h) { const first = !this._hass; this._hass = h; if (first) this._render(); else this._update(); }
+  set plan(p) { this._plan = p ? fpClone(p) : null; if (this._plan) { this._plan.items ||= []; if (this._rooms) autoLink(this._plan, this._rooms); } this._vb = null; if (this._hass) this._render(); }
+  get plan() { return this._plan; }
+  set rooms(r) { this._rooms = r || []; }
+  set editable(e) { this._edit = !!e; if (this._hass) this._render(); }
+  set height(h) { this.style.setProperty('--fp-height', h); }
+
+  _st(id) { return id ? this._hass?.states[id] : undefined; }
+  _changed() {
+    this.dispatchEvent(new CustomEvent('plan-changed', { detail: { plan: fpClone(this._plan) }, bubbles: true, composed: true }));
+  }
+  _snapshot() { this._undo.push(JSON.stringify(this._plan)); if (this._undo.length > 60) this._undo.shift(); }
+
+  /* ---------------------------------------------------------- render */
+  _render() {
+    const root = this.shadowRoot;
+    if (!this._plan) {
+      root.innerHTML = `<style>${FP_CSS}</style><div class="stage"><div class="empty"><div>Plano dar nėra.</div>${this._edit ? '<label>Importuoti plano JSON<input type="file" accept=".json" hidden id="imp"></label><div style="font-size:11px">Failą sugeneruoja brėžinių konverteris (house.json).</div>' : '<div>Įkelk planą Observatorijos skydelyje → Planas.</div>'}</div></div>`;
+      const imp = root.getElementById('imp');
+      if (imp) imp.onchange = async (e) => {
+        try {
+          const j = JSON.parse(await e.target.files[0].text());
+          if (!j.walls || !j.rooms) throw new Error('trūksta walls/rooms');
+          j.items ||= []; autoLink(j, this._rooms || []);
+          this._plan = j; this._render(); this._changed();
+        } catch (err) { alert('Netinkamas failas: ' + err.message); }
+      };
+      return;
+    }
+    const p = this._plan;
+    const pad = 80;
+    if (!this._vb) this._vb = { x: -pad, y: -pad, w: p.size[0] + 2 * pad, h: p.size[1] + 2 * pad };
+    const cats = {};
+    Object.entries(PREFABS).forEach(([k, v]) => (cats[v.cat] ||= []).push([k, v]));
+    root.innerHTML = `<style>${FP_CSS}</style>
+${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas</button><button data-add-light="strip">▬ LED juosta</button><button data-add-sensor>◉ Sensorius</button><span class="sp"></span><button id="undo" title="Ctrl+Z">↶ Atšaukti</button><button id="fit">⤢ Visas planas</button></div>
+<div class="palette">${Object.entries(cats).map(([c, list]) => `<button class="cat" disabled>${c.toUpperCase()}</button>${list.map(([k, v]) => `<button data-prefab="${k}">${fpEsc(v.label)}</button>`).join('')}`).join('')}</div>` : ''}
+<div class="stage">
+ <svg class="plan ${this._edit ? 'edit' : 'view'}" id="svg" preserveAspectRatio="xMidYMid meet"><defs id="defs"></defs><g id="world"></g></svg>
+ <div class="zoom"><button id="zin" aria-label="Priartinti">+</button><button id="zout" aria-label="Nutolinti">−</button><button id="zfit" aria-label="Visas planas">⤢</button></div>
+ ${this._edit ? '<div class="hint">Tempk – perkelti · ⟳ – sukti · R – 90° · Del – ištrinti · ratukas – mastelis</div>' : ''}
+ <div id="props"></div><div id="tray"></div>
+</div>`;
+    this._drawWorld();
+    this._applyVb();
+    this._wire();
+    this._update();
+    this._renderProps();
+    this._renderTray();
+  }
+
+  _drawWorld() {
+    const p = this._plan;
+    const world = this.shadowRoot.getElementById('world');
+    const rooms = p.rooms.map((r, i) => `<polygon class="room ${this._sel?.type === 'room' && this._sel.i === i ? 'sel' : ''}" data-room="${i}" points="${ptsAttr(r.poly)}"/>`).join('');
+    const walls = p.walls.map((w) => `<path class="wall" d="${[w.outer, ...(w.holes || [])].map((ring) => 'M' + ring.map((q) => q.join(' ')).join('L') + 'Z').join('')}"/>`).join('');
+    const wins = (p.windows || []).map(([a, b]) => `<line class="win" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`).join('');
+    const doors = (p.doors || []).map((c) => `<path class="door" d="M${c[0].join(' ')} C${c[1].join(' ')} ${c[2].join(' ')} ${c[3].join(' ')}"/>`).join('');
+    const items = p.items.map((it) => this._itemSvg(it)).join('');
+    const labels = p.rooms.map((r, i) => {
+      const [cx, cy] = r.label || centroid(r.poly);
+      return `<g data-rlabel="${i}"><text class="rname" x="${cx}" y="${cy - 10}" text-anchor="middle">${fpEsc(r.name)}</text><text class="rval" x="${cx}" y="${cy + 30}" text-anchor="middle" data-rval="${i}"></text></g>`;
+    }).join('');
+    let handles = '';
+    if (this._edit && this._sel?.type === 'room') {
+      handles = p.rooms[this._sel.i].poly.map((q, k) => `<circle class="handle" data-vtx="${k}" cx="${q[0]}" cy="${q[1]}" r="${Math.max(6, this._vb ? this._vb.w / 160 : 10)}"/>`).join('');
+    }
+    world.innerHTML = `<g id="rooms">${rooms}</g><g id="items-under">${items}</g><g id="walls">${walls}${wins}${doors}</g><g id="labels">${labels}</g><g id="handles">${handles}</g>`;
+    // light glow gradients
+    this.shadowRoot.getElementById('defs').innerHTML = p.items.filter((it) => it.kind === 'light').map((it) => `<radialGradient id="g-${it.id}"><stop offset="0" stop-color="#ffd58a" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd58a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>`).join('') +
+      '<filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="14"/></filter>';
+  }
+
+  _itemSvg(it) {
+    const sel = this._sel?.type === 'item' && this._sel.id === it.id;
+    const tr = `translate(${it.x} ${it.y}) rotate(${it.rot || 0})`;
+    let body = '';
+    if (it.kind === 'furniture') {
+      const pf = PREFABS[it.type] || PREFABS.box;
+      body = pf.draw(it.w, it.d);
+      return `<g class="item ${sel ? 'sel' : ''}" data-item="${it.id}" transform="${tr}">${body}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
+    }
+    if (it.kind === 'light') {
+      const glow = it.type === 'strip'
+        ? `<rect class="glow" x="${-it.w / 2}" y="-14" width="${it.w}" height="28" rx="14" fill="#ffd58a" filter="url(#blur)"/>`
+        : `<circle class="glow" r="${it.glow || 160}" fill="url(#g-${it.id})"/>`;
+      const core = it.type === 'strip'
+        ? `<rect class="core" x="${-it.w / 2}" y="${-it.d / 2}" width="${it.w}" height="${it.d}" rx="${it.d / 2}"/>`
+        : `<circle class="core" r="${it.w / 2}"/>`;
+      const nm = this._st(it.entity)?.attributes?.friendly_name || it.entity || 'Nepriskirta';
+      return `<g class="item light ${sel ? 'sel' : ''}" data-item="${it.id}" data-light="${fpEsc(it.entity || '')}" transform="${tr}"><title>${fpEsc(nm)}</title>${glow}${core}${sel && this._edit ? this._rotHandle(it) : ''}</g>`;
+    }
+    if (it.kind === 'sensor') {
+      return `<g class="item sensor ${sel ? 'sel' : ''}" data-item="${it.id}" data-sensor="${fpEsc(it.entity || '')}" transform="translate(${it.x} ${it.y})"><rect x="-55" y="-17" width="110" height="34" rx="17"/><text x="0" y="5" text-anchor="middle">—</text></g>`;
+    }
+    return '';
+  }
+  _rotHandle(it) { const off = (it.d || 30) / 2 + 28; return `<line x1="0" y1="${-it.d / 2}" x2="0" y2="${-off}" class="l" style="stroke:var(--fp-accent)"/><circle class="rot" data-rot="1" cx="0" cy="${-off}" r="9"/>`; }
+
+  _applyVb() {
+    const svg = this.shadowRoot.getElementById('svg');
+    if (svg && this._vb) svg.setAttribute('viewBox', `${this._vb.x} ${this._vb.y} ${this._vb.w} ${this._vb.h}`);
+  }
+
+  /* ------------------------------------------------------ live state */
+  _update() {
+    const root = this.shadowRoot;
+    if (!root || !this._plan || !this._hass) return;
+    const litRooms = new Set();
+    root.querySelectorAll('[data-light]').forEach((g) => {
+      const it = this._plan.items.find((x) => x.id === g.dataset.item);
+      const s = this._st(g.dataset.light);
+      const on = s?.state === 'on';
+      g.classList.toggle('on', on);
+      g.classList.toggle('na', !s || s.state === 'unavailable');
+      const rgb = s?.attributes?.rgb_color;
+      const col = rgb ? `rgb(${rgb.join(',')})` : (s?.attributes?.color_temp_kelvin && s.attributes.color_temp_kelvin > 4500 ? '#e8f0ff' : '#ffd58a');
+      g.style.setProperty('--lc', col);
+      g.style.setProperty('--lo', on ? (0.35 + 0.65 * ((s.attributes.brightness ?? 255) / 255)).toFixed(2) : 0);
+      const glow = g.querySelector('.glow');
+      if (glow?.tagName === 'rect') glow.setAttribute('fill', col);
+      const grad = root.getElementById('g-' + it?.id);
+      if (grad) grad.querySelectorAll('stop').forEach((st) => st.setAttribute('stop-color', col));
+      if (on && it) this._plan.rooms.forEach((r, i) => { if (pip([it.x, it.y], r.poly)) litRooms.add(i); });
+    });
+    root.querySelectorAll('.room').forEach((el) => el.classList.toggle('lit', litRooms.has(+el.dataset.room)));
+    root.querySelectorAll('[data-sensor]').forEach((g) => {
+      const s = this._st(g.dataset.sensor);
+      const t = g.querySelector('text');
+      if (!s) { t.textContent = '—'; return; }
+      const n = parseFloat(s.state);
+      const u = s.attributes.unit_of_measurement || '';
+      const it = this._plan.items.find((x) => x.id === g.dataset.item);
+      const lbl = it?.label ? it.label + ' ' : '';
+      if (Number.isFinite(n)) t.textContent = lbl + fpNf(n, Number.isInteger(n) || u === '%' ? 0 : 1) + (u ? ' ' + u : '');
+      else t.textContent = lbl + ({ on: 'įjungta', off: 'išjungta', unavailable: 'n/d' }[s.state] ?? s.state);
+      g.classList.toggle('on', s.state === 'on');
+    });
+    // room values: temperature of linked dashboard room, else count of lit lights
+    root.querySelectorAll('[data-rval]').forEach((el) => {
+      const pr = this._plan.rooms[+el.dataset.rval];
+      const dr = (this._rooms || []).find((r) => r.name === pr.link);
+      const parts = [];
+      if (dr?.temperature && this._st(dr.temperature)) { const v = parseFloat(this._st(dr.temperature).state); if (Number.isFinite(v)) parts.push(fpNf(v, 1) + ' °C'); }
+      if (dr?.humidity && this._st(dr.humidity)) { const v = parseFloat(this._st(dr.humidity).state); if (Number.isFinite(v)) parts.push(fpNf(v, 0) + ' %'); }
+      el.textContent = parts.join(' · ');
+    });
+  }
+
+  /* ------------------------------------------------------ interaction */
+  _toWorld(e) {
+    const svg = this.shadowRoot.getElementById('svg');
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const r = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return [r.x, r.y];
+  }
+  _snap(v, step = 5) { return Math.round(v / step) * step; }
+
+  _wire() {
+    const root = this.shadowRoot;
+    const svg = root.getElementById('svg');
+    if (!svg) return;
+    const zoom = (f, cx, cy) => {
+      const vb = this._vb;
+      cx ??= vb.x + vb.w / 2; cy ??= vb.y + vb.h / 2;
+      const nw = Math.min(Math.max(vb.w * f, 150), this._plan.size[0] * 3);
+      const k = nw / vb.w;
+      this._vb = { x: cx - (cx - vb.x) * k, y: cy - (cy - vb.y) * k, w: nw, h: vb.h * k };
+      this._applyVb();
+    };
+    const fit = () => { this._vb = null; const p = this._plan; this._vb = { x: -80, y: -80, w: p.size[0] + 160, h: p.size[1] + 160 }; this._applyVb(); };
+    root.getElementById('zin').onclick = () => zoom(0.75);
+    root.getElementById('zout').onclick = () => zoom(1.33);
+    root.getElementById('zfit').onclick = fit;
+    svg.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = this._toWorld(e); zoom(e.deltaY > 0 ? 1.12 : 0.89, x, y); }, { passive: false });
+
+    let drag = null;   // {mode:'pan'|'move'|'rot'|'vtx', ...}
+    let downAt = null, moved = false, holdTimer = null;
+    svg.addEventListener('pointerdown', (e) => {
+      svg.setPointerCapture(e.pointerId);
+      this._pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (this._pointers.size === 2) { const [a, b] = [...this._pointers.values()]; drag = { mode: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), vb0: { ...this._vb } }; return; }
+      const [wx, wy] = this._toWorld(e);
+      downAt = [e.clientX, e.clientY]; moved = false;
+      const itemEl = e.target.closest('[data-item]');
+      const rotEl = e.target.closest('[data-rot]');
+      const vtxEl = e.target.closest('[data-vtx]');
+      if (this._edit && vtxEl) { this._snapshot(); drag = { mode: 'vtx', k: +vtxEl.dataset.vtx }; return; }
+      if (this._edit && rotEl && this._sel?.type === 'item') { this._snapshot(); drag = { mode: 'rot' }; return; }
+      if (this._edit && itemEl) {
+        const it = this._plan.items.find((x) => x.id === itemEl.dataset.item);
+        if (this._sel?.id !== it.id) { this._sel = { type: 'item', id: it.id }; this._drawWorld(); this._update(); this._renderProps(); }
+        this._snapshot();
+        drag = { mode: 'move', it, dx: wx - it.x, dy: wy - it.y };
+        return;
+      }
+      if (!this._edit && itemEl) {
+        const g = itemEl;
+        holdTimer = setTimeout(() => { holdTimer = null; this._more(g.dataset.light || g.dataset.sensor); drag = { mode: 'none' }; }, 500);
+        drag = { mode: 'tap', g };
+        return;
+      }
+      drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, vb0: { ...this._vb }, roomEl: e.target.closest('[data-room]') };
+      svg.classList.add('dragging');
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      if (this._pointers.has(e.pointerId)) this._pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) { moved = true; if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } }
+      if (drag.mode === 'pinch' && this._pointers.size === 2) {
+        const [a, b] = [...this._pointers.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const f = drag.d0 / d; const vb = drag.vb0;
+        const nw = Math.min(Math.max(vb.w * f, 150), this._plan.size[0] * 3), k = nw / vb.w;
+        this._vb = { x: vb.x + vb.w / 2 - (vb.w * k) / 2, y: vb.y + vb.h / 2 - (vb.h * k) / 2, w: nw, h: vb.h * k };
+        this._applyVb();
+        return;
+      }
+      if (drag.mode === 'pan') {
+        const svgR = svg.getBoundingClientRect();
+        const scale = Math.max(drag.vb0.w / svgR.width, drag.vb0.h / svgR.height);
+        this._vb = { ...drag.vb0, x: drag.vb0.x - (e.clientX - drag.sx) * scale, y: drag.vb0.y - (e.clientY - drag.sy) * scale };
+        this._applyVb();
+        return;
+      }
+      const [wx, wy] = this._toWorld(e);
+      const step = e.shiftKey ? 1 : 5;
+      if (drag.mode === 'move') {
+        drag.it.x = this._snap(wx - drag.dx, step); drag.it.y = this._snap(wy - drag.dy, step);
+        const g = root.querySelector(`[data-item="${drag.it.id}"]`);
+        g?.setAttribute('transform', drag.it.kind === 'sensor' ? `translate(${drag.it.x} ${drag.it.y})` : `translate(${drag.it.x} ${drag.it.y}) rotate(${drag.it.rot || 0})`);
+      } else if (drag.mode === 'rot') {
+        const it = this._plan.items.find((x) => x.id === this._sel.id);
+        let a = (Math.atan2(wy - it.y, wx - it.x) * 180) / Math.PI + 90;
+        a = e.shiftKey ? Math.round(a) : Math.round(a / 15) * 15;
+        it.rot = ((a % 360) + 360) % 360;
+        root.querySelector(`[data-item="${it.id}"]`)?.setAttribute('transform', `translate(${it.x} ${it.y}) rotate(${it.rot})`);
+      } else if (drag.mode === 'vtx') {
+        const r = this._plan.rooms[this._sel.i];
+        r.poly[drag.k] = [this._snap(wx, step), this._snap(wy, step)];
+        root.querySelector(`[data-room="${this._sel.i}"]`)?.setAttribute('points', ptsAttr(r.poly));
+        const h = root.querySelector(`[data-vtx="${drag.k}"]`); h?.setAttribute('cx', r.poly[drag.k][0]); h?.setAttribute('cy', r.poly[drag.k][1]);
+      }
+    });
+    const end = (e) => {
+      this._pointers.delete(e.pointerId);
+      svg.classList.remove('dragging');
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (d.mode === 'tap' && !moved) { const g = d.g; if (g.dataset.light) this._toggle(g.dataset.light); else this._more(g.dataset.sensor); }
+      if (d.mode === 'move' || d.mode === 'rot' || d.mode === 'vtx') { if (moved || d.mode !== 'move') { this._changed(); this._renderProps(); } else this._undo.pop(); }
+      if (d.mode === 'pan' && !moved && this._edit) {
+        // click on empty space: select room or clear selection
+        const ri = d.roomEl ? +d.roomEl.dataset.room : null;
+        this._sel = ri != null ? { type: 'room', i: ri } : null;
+        this._drawWorld(); this._update(); this._renderProps(); this._renderTray();
+      }
+    };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
+
+    if (this._edit) {
+      root.querySelectorAll('[data-prefab]').forEach((b) => b.onclick = () => this._add({ kind: 'furniture', type: b.dataset.prefab, ...this._dims(PREFABS[b.dataset.prefab]) }));
+      root.querySelectorAll('[data-add-light]').forEach((b) => b.onclick = () => this._add({ kind: 'light', type: b.dataset.addLight, entity: '', ...this._dims(LIGHTS[b.dataset.addLight]) }));
+      root.querySelector('[data-add-sensor]').onclick = () => this._add({ kind: 'sensor', type: 'value', entity: '', w: 110, d: 34, label: '' });
+      root.getElementById('undo').onclick = () => this._undoOnce();
+      root.getElementById('fit').onclick = fit;
+      this.tabIndex = 0;
+      this.onkeydown = (e) => {
+        if (e.target !== this && e.composedPath()[0]?.tagName === 'INPUT') return;
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); this._undoOnce(); }
+        if (e.key === 'Escape') { this._sel = null; this._drawWorld(); this._update(); this._renderProps(); return; }
+        if (this._sel?.type !== 'item') return;
+        const it = this._plan.items.find((x) => x.id === this._sel.id);
+        if (!it) return;
+        if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this._delete(); }
+        if (e.key === 'r' || e.key === 'R') { this._snapshot(); it.rot = ((it.rot || 0) + 90) % 360; this._redraw(); }
+        const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (mv) { e.preventDefault(); this._snapshot(); const s = e.shiftKey ? 1 : 5; it.x += mv[0] * s; it.y += mv[1] * s; this._redraw(); }
+      };
+    }
+  }
+  _dims(def) { return { w: def.w, d: def.d }; }
+  _center() { const vb = this._vb; return [this._snap(vb.x + vb.w / 2, 5), this._snap(vb.y + vb.h / 2, 5)]; }
+  _add(it, at) {
+    this._snapshot();
+    const [x, y] = at || this._center();
+    const item = { id: uid(), x, y, rot: 0, ...it };
+    this._plan.items.push(item);
+    this._sel = { type: 'item', id: item.id };
+    this._redraw();
+    this.focus?.();
+    return item;
+  }
+  _delete() {
+    if (this._sel?.type !== 'item') return;
+    this._snapshot();
+    this._plan.items = this._plan.items.filter((x) => x.id !== this._sel.id);
+    this._sel = null; this._redraw();
+  }
+  _undoOnce() { const s = this._undo.pop(); if (!s) return; this._plan = JSON.parse(s); this._sel = null; this._redraw(); }
+  _redraw() { this._drawWorld(); this._update(); this._renderProps(); this._renderTray(); this._changed(); }
+  _toggle(id) { const s = this._st(id); if (!s) return; const dom = id.split('.')[0]; this._hass.callService(dom === 'light' ? 'light' : 'homeassistant', 'toggle', { entity_id: id }); }
+  _more(id) { if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
+
+  /* ------------------------------------------------- properties panel */
+  _datalist(id, doms) {
+    const opts = Object.entries(this._hass.states).filter(([k]) => doms.includes(k.split('.')[0])).sort(([a], [b]) => a.localeCompare(b));
+    return `<datalist id="${id}">${opts.map(([k, s]) => `<option value="${fpEsc(k)}">${fpEsc(s.attributes.friendly_name || k)}</option>`).join('')}</datalist>`;
+  }
+  _renderProps() {
+    const box = this.shadowRoot.getElementById('props');
+    if (!box) return;
+    if (!this._edit || !this._sel) { box.innerHTML = ''; return; }
+    if (this._sel.type === 'room') {
+      const r = this._plan.rooms[this._sel.i];
+      box.innerHTML = `<div class="props"><h3>Kambarys</h3>
+ <label>Pavadinimas<input data-rp="name" value="${fpEsc(r.name)}"></label>
+ <label>Susieti su skydelio kambariu<select data-rp="link"><option value="">— nesusieta —</option>${(this._rooms || []).map((d) => `<option ${d.name === r.link ? 'selected' : ''}>${fpEsc(d.name)}</option>`).join('')}</select></label>
+ <div style="font-size:11px;color:var(--fp-muted)">Plotas pagal projektą ${r.area ? fpNf(r.area, 2) + ' m²' : '—'}. Tempk geltonus taškus, kad pataisytum ribas.</div></div>`;
+      box.querySelectorAll('[data-rp]').forEach((inp) => inp.addEventListener('change', () => { this._snapshot(); r[inp.dataset.rp] = inp.value; this._drawWorld(); this._update(); this._renderTray(); this._changed(); }));
+      return;
+    }
+    const it = this._plan.items.find((x) => x.id === this._sel.id);
+    if (!it) { box.innerHTML = ''; return; }
+    const title = it.kind === 'furniture' ? (PREFABS[it.type]?.label || 'Baldas') : it.kind === 'light' ? LIGHTS[it.type].label : 'Sensorius';
+    const ent = it.kind === 'light' ? ['light', 'switch'] : it.kind === 'sensor' ? ['sensor', 'binary_sensor', 'climate'] : null;
+    const st = it.entity ? this._st(it.entity) : null;
+    box.innerHTML = `<div class="props"><h3>${fpEsc(title)}</h3>
+ ${ent ? `<label>Entity${this._datalist('dl-p', ent)}<input data-ip="entity" list="dl-p" value="${fpEsc(it.entity || '')}" placeholder="${ent[0]}.…"></label><div style="font-size:11px;color:${it.entity && !st ? '#d79971' : 'var(--fp-muted)'}">${it.entity ? (st ? fpEsc(st.attributes.friendly_name || '') + ' · ' + fpEsc(st.state) : 'nerastas') : 'Pasirink, ką valdo / rodo'}</div>` : ''}
+ ${it.kind === 'sensor' ? `<label>Prierašas<input data-ip="label" value="${fpEsc(it.label || '')}" placeholder="pvz. 🌡"></label>` : ''}
+ ${it.kind !== 'sensor' ? `<div class="row"><label>Plotis, cm<input type="number" data-ip="w" value="${it.w}"></label><label>Gylis, cm<input type="number" data-ip="d" value="${it.d}"></label><label>Kampas°<input type="number" data-ip="rot" value="${it.rot || 0}" step="15"></label></div>` : ''}
+ ${it.kind === 'light' && it.type === 'point' ? `<label>Švytėjimo spindulys, cm<input type="number" data-ip="glow" value="${it.glow || 160}" step="10"></label>` : ''}
+ <div class="btns"><button data-act="rot">⟳ 90°</button><button data-act="dup">⧉ Kopija</button><button data-act="del">✕ Ištrinti</button></div></div>`;
+    box.querySelectorAll('[data-ip]').forEach((inp) => inp.addEventListener('change', () => {
+      this._snapshot();
+      const k = inp.dataset.ip;
+      it[k] = ['w', 'd', 'rot', 'glow'].includes(k) ? Math.max(k === 'rot' ? -360 : 1, parseFloat(inp.value) || 0) : inp.value.trim();
+      this._redraw();
+    }));
+    box.querySelector('[data-act="rot"]').onclick = () => { this._snapshot(); it.rot = ((it.rot || 0) + 90) % 360; this._redraw(); };
+    box.querySelector('[data-act="dup"]').onclick = () => { const c = fpClone(it); delete c.id; this._add(c, [it.x + 30, it.y + 30]); };
+    box.querySelector('[data-act="del"]').onclick = () => this._delete();
+  }
+
+  /* ---------------------------------- tray: lights not yet on the plan */
+  _renderTray() {
+    const box = this.shadowRoot.getElementById('tray');
+    if (!box) return;
+    if (!this._edit) { box.innerHTML = ''; return; }
+    const placed = new Set(this._plan.items.map((x) => x.entity).filter(Boolean));
+    const groups = this._plan.rooms.map((pr, i) => {
+      const dr = (this._rooms || []).find((r) => r.name === pr.link);
+      if (!dr) return '';
+      const lights = (dr.lights || []).filter((l) => !placed.has(l));
+      const sensors = [dr.temperature, dr.humidity, dr.motion].filter((s) => s && !placed.has(s));
+      if (!lights.length && !sensors.length) return '';
+      return `<h4>${fpEsc(pr.name.toUpperCase())}</h4>` + lights.map((l) => `<button data-place="${fpEsc(l)}" data-kind="light" data-room="${i}">💡 ${fpEsc(this._st(l)?.attributes.friendly_name || l)}</button>`).join('') +
+        sensors.map((s) => `<button data-place="${fpEsc(s)}" data-kind="sensor" data-room="${i}">◉ ${fpEsc(this._st(s)?.attributes.friendly_name || s)}</button>`).join('');
+    }).join('');
+    const unlinked = this._plan.rooms.filter((r) => !r.link).length;
+    box.innerHTML = groups || unlinked ? `<div class="tray"><div style="font-size:11px;color:var(--fp-muted);margin-bottom:6px">Nepadėti įrenginiai – spausk, kad atsirastų kambario centre.</div>${groups}${unlinked ? `<div style="font-size:11px;color:var(--fp-muted);margin-top:8px">${unlinked} kamb. nesusieti – spustelėk kambarį plane ir pasirink.</div>` : ''}</div>` : '';
+    box.querySelectorAll('[data-place]').forEach((b) => b.onclick = () => {
+      const pr = this._plan.rooms[+b.dataset.room];
+      const [cx, cy] = centroid(pr.poly);
+      const n = this._plan.items.filter((x) => pip([x.x, x.y], pr.poly)).length;
+      const at = [this._snap(cx + ((n % 4) - 1.5) * 45, 5), this._snap(cy + (Math.floor(n / 4) - 0.5) * 45, 5)];
+      const isStrip = /nis|niš|juost|strip|led/i.test(b.dataset.place + ' ' + (this._st(b.dataset.place)?.attributes.friendly_name || ''));
+      if (b.dataset.kind === 'light') this._add({ kind: 'light', type: isStrip ? 'strip' : 'point', entity: b.dataset.place, ...this._dims(LIGHTS[isStrip ? 'strip' : 'point']) }, at);
+      else this._add({ kind: 'sensor', type: 'value', entity: b.dataset.place, w: 110, d: 34, label: '' }, at);
+    });
+  }
+}
+if (!customElements.get('observatorija-floorplan')) customElements.define('observatorija-floorplan', ObservatorijaFloorplan);
+
+/* ------------------------------------------------------ Lovelace card */
+class ObservatorijaFloorplanCard extends HTMLElement {
+  setConfig(config) { this._config = { height: '520px', title: '', ...config }; this._build(); }
+  getCardSize() { return 8; }
+  getGridOptions() { return { columns: 12, min_columns: 6, rows: 8 }; }
+  static getStubConfig() { return { height: '520px' }; }
+  set hass(h) {
+    const first = !this._hass; this._hass = h;
+    if (this._fp) this._fp.hass = h;
+    if (first) this._load();
+  }
+  _build() {
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = `<style>ha-card{overflow:hidden;background:#141c13}.hd{padding:12px 16px 0;font:10px ui-monospace,monospace;letter-spacing:2px;color:#d79971}.msg{padding:24px;color:#8e9d82;font-size:13px}</style>
+<ha-card>${this._config.title ? `<div class="hd">${fpEsc(this._config.title).toUpperCase()}</div>` : ''}<div id="body"><div class="msg">Kraunamas planas…</div></div></ha-card>`;
+    if (this._hass) this._load();
+  }
+  async _load() {
+    if (!this._config || !this._hass || this._loading) return;
+    this._loading = true;
+    let cfg = {};
+    try { cfg = await this._hass.callWS({ type: `${FP_WS}/config/get` }); } catch (e) { this.shadowRoot.getElementById('body').innerHTML = `<div class="msg">Integracija „Namų observatorija“ neįdiegta arba neužsikrovė.</div>`; this._loading = false; return; }
+    const body = this.shadowRoot.getElementById('body');
+    if (!cfg.floorplan) { body.innerHTML = '<div class="msg">Planas dar neįkeltas. Atsidaryk Observatorija → Planas.</div>'; this._loading = false; return; }
+    const fp = document.createElement('observatorija-floorplan');
+    fp.height = this._config.height;
+    fp.rooms = cfg.rooms || [];
+    fp.editable = false;
+    fp.plan = cfg.floorplan;
+    body.innerHTML = '';
+    body.append(fp);
+    fp.hass = this._hass;
+    this._fp = fp;
+    this._loading = false;
+  }
+}
+if (!customElements.get('observatorija-floorplan-card')) {
+  customElements.define('observatorija-floorplan-card', ObservatorijaFloorplanCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: 'observatorija-floorplan-card', name: 'Observatorija – namo planas', description: 'Namo planas su gyvomis šviesomis ir sensoriais (iš Namų observatorijos).', preview: false });
+}

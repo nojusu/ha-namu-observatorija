@@ -45,6 +45,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ]
         )
         hass.data[STATIC_FLAG] = True
+        # floorplan card for any dashboard
+        frontend.add_extra_js_url(hass, f"{URL_BASE}/floorplan.js?v={VERSION}")
 
     await panel_custom.async_register_panel(
         hass,
