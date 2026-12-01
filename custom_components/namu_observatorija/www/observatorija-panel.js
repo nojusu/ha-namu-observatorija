@@ -143,9 +143,10 @@ const DEFAULTS = {
     { name: 'Tambūras / Katilinė', lights: ['light.tamburo_sviesa', 'light.rgbw_miegamasis_light_3'],
       power: ['sensor.tamburo_sviesos_power'],
       temperature: '', humidity: '', motion: 'binary_sensor.tamburo_shelly_judesio_daviklis', extras: [] },
-    { name: 'Lauke / Garažas', lights: ['light.terasos_pakalimas', 'light.namo_priekio_pakalimas'],
+    // "pakalimai" are sockets powering the cameras: shown as devices (tap = info), never toggled by accident
+    { name: 'Lauke / Garažas', lights: [],
       power: ['sensor.sonoff_1001edae17_power_1', 'sensor.sonoff_1001edae17_power_2'],
-      temperature: '', humidity: '', motion: '', extras: ['switch.shellyplus1_e465b842d590', 'camera.priekis_fixed'] },
+      temperature: '', humidity: '', motion: '', extras: ['light.terasos_pakalimas', 'light.namo_priekio_pakalimas', 'switch.shellyplus1_e465b842d590', 'camera.priekis_fixed'] },
   ],
   tiles: [
     { label: 'Proxmox CPU', entity: 'sensor.pve_cpu_usage', color: 'sage' },
