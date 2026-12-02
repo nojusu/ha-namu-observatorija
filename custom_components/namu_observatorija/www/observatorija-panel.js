@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.7.0';
-const VERSION = '0.7.0';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.7.1';
+const VERSION = '0.7.1';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -1886,7 +1886,7 @@ ${sections}
       for (const r of rows) {
         const k = bucketStart(r.t, bucket);
         const b = o.b.get(k) || { change: 0, nc: 0, ms: 0, nm: 0 };
-        if (Number.isFinite(r.change)) { ch += r.change; nc++; b.change += r.change; b.nc++; }
+        if (Number.isFinite(r.change)) { ch += r.change; nc++; b.change += r.change; b.nc++; const en = typeof r.end === 'number' ? r.end : Date.parse(r.end); o.last = Math.max(o.last || 0, Number.isFinite(en) ? en : r.t); }
         if (Number.isFinite(r.mean)) { ms += r.mean; nm++; b.ms += r.mean; b.nm++; o.rows.push([r.t, r.mean]); }
         if (Number.isFinite(r.min)) lo = Math.min(lo, r.min);
         if (Number.isFinite(r.max)) hi = Math.max(hi, r.max);
@@ -2588,9 +2588,13 @@ ${sections}
     };
     const a = calc(cur), b = calc(prev);
     const f = (v) => (Number.isFinite(v) ? fmtS(v, 'kWh') : '—');
+    // compact for the diagram and gauges: 37 244 kWh → 37,2 MWh
+    const fe = (v) => { if (!Number.isFinite(v)) return '—'; const a2 = Math.abs(v); return a2 >= 1000 ? nf(v / 1000, a2 >= 10000 ? 1 : 2) + ' MWh' : nf(v, a2 < 10 ? 1 : 0) + ' kWh'; };
     const set = (id, t) => { const el = root.getElementById(id); if (el) el.textContent = t; };
-    set('en-solar', f(a.S)); set('en-gin', '← ' + f(a.G)); set('en-gout', '→ ' + f(a.X)); set('en-home', f(a.home));
-    set('ev-sg', a.sg > 0.005 ? f(a.sg) : ''); set('ev-sh', a.sh > 0.005 ? f(a.sh) : ''); set('ev-gh', a.G > 0.005 ? f(a.G) : '');
+    set('en-solar', fe(a.S)); set('en-gin', '← ' + fe(a.G)); set('en-gout', '→ ' + fe(a.X)); set('en-home', fe(a.home));
+    set('ev-sg', a.sg > 0.005 ? fe(a.sg) : ''); set('ev-sh', a.sh > 0.005 ? fe(a.sh) : ''); set('ev-gh', a.G > 0.005 ? fe(a.G) : '');
+    // shrink any label that is still wider than its circle
+    root.querySelectorAll('.enode .ev').forEach((t) => { t.style.fontSize = ''; try { const max = t.classList.contains('sm') ? 78 : 76; let fsz = parseFloat(getComputedStyle(t).fontSize); while (t.getComputedTextLength() > max && fsz > 9) { fsz -= 1; t.style.fontSize = fsz + 'px'; } } catch { /* not rendered yet */ } });
     const flow = (k, v) => { const el = root.getElementById(`ef-${k}-a`); if (!el) return; el.classList.toggle('off', !(v > 0.005)); const r = a.home + a.S || 1; el.style.setProperty('--dur', (Math.max(0.7, 3 - (v / r) * 3)).toFixed(2) + 's'); el.style.strokeWidth = (2 + Math.min(1, v / r) * 6).toFixed(1); };
     flow('sg', a.sg); flow('sh', a.sh); flow('gh', a.G);
     const hs = root.getElementById('hr-sol'), hg = root.getElementById('hr-grid');
@@ -2600,19 +2604,20 @@ ${sections}
       if (!arc) return;
       arc.style.strokeDashoffset = String(100 - (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) * 100 : 0));
       arc.style.stroke = col; t.textContent = txt;
+      t.style.fontSize = txt.length > 8 ? '20px' : txt.length > 6 ? '24px' : '';
     };
     gauge('self', a.self, Number.isFinite(a.self) ? nf(a.self * 100, 0) + ' %' : '—', 'var(--gold)');
     gauge('suff', a.suff, Number.isFinite(a.suff) ? nf(a.suff * 100, 0) + ' %' : '—', 'var(--primary)');
     const nt = a.neut;
-    gauge('neut', 0.5 + 0.5 * Math.max(-1, Math.min(1, nt / Math.max(a.G + a.X, 0.01))), Number.isFinite(nt) && a.has ? (nt >= 0 ? '+' : '−') + fmtS(Math.abs(nt), 'kWh') : '—', nt >= 0 ? '#9ee6b0' : 'var(--orange)');
+    gauge('neut', 0.5 + 0.5 * Math.max(-1, Math.min(1, nt / Math.max(a.G + a.X, 0.01))), Number.isFinite(nt) && a.has ? (nt >= 0 ? '+' : '−') + fe(Math.abs(nt)) : '—', nt >= 0 ? '#9ee6b0' : 'var(--orange)');
     set('egs-neut', !a.has ? '' : nt >= 0 ? 'daugiau atiduota nei paimta' : 'daugiau paimta nei atiduota');
     // ESO data arrives with a delay – say until when the grid is known
     const hint = root.getElementById('eHint');
     if (hint) {
-      const lastG = Math.max(0, ...E.gin.map((id) => Math.max(0, ...(cur[id] ? [...cur[id].b.entries()].filter(([, x]) => Number.isFinite(x.change)).map(([t]) => t) : [0]))));
+      const lastG = Math.max(0, ...E.gin.map((id) => cur[id]?.last || 0));
       const lag = E.gin.length && P.e > Date.now() - 3600e3 && (!lastG || lastG < Date.now() - 3 * 3600e3);
       hint.hidden = !lag;
-      if (lag) hint.textContent = lastG ? `Tinklo (ESO) duomenys pasiekiami tik iki ${ltD(bucketNext(lastG, P.bucket), 'dt')} – jie importuojami su vėlavimu, todėl namų suvartojimas kol kas neišsamus.` : 'Tinklo (ESO) duomenų šiam laikotarpiui dar nėra – jie importuojami su vėlavimu.';
+      if (lag) hint.textContent = lastG ? `Tinklo (ESO) duomenys pasiekiami tik iki ${ltD(lastG, 'dt')} – jie importuojami su vėlavimu, todėl namų suvartojimas kol kas neišsamus.` : 'Tinklo (ESO) duomenų šiam laikotarpiui dar nėra – jie importuojami su vėlavimu.';
     }
     // sources table
     const rows = [
