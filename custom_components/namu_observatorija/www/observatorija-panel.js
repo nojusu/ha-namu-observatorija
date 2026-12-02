@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.0';
-const VERSION = '0.6.0';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.1';
+const VERSION = '0.6.1';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -2090,7 +2090,7 @@ ${sections}
       for (const k of Object.keys(S)) {
         if (!/^sensor\..+_memory_usage_percentage$/.test(k)) continue;
         const v = parseFloat(S[k].state);
-        if (v >= 92) out.push({ id: 'mem' + k, title: `${(S[k].attributes.friendly_name || k).replace(/\s*Atminties naudojimo procentas$/i, '')}: atmintis ${nf(v, 0)} %`, sub: 'beveik pilna', icon: 'mdi:memory', level: 'warn', go: 'labs', since: Date.parse(S[k].last_changed) });
+        if (v >= 92) out.push({ id: 'mem' + k, title: `${(S[k].attributes.friendly_name || k).replace(/\s*Atminties naudojimo procentas$/i, '')}: RAM ${v >= 100 ? 'pilna' : 'beveik pilna'}`, sub: `užimta ${nf(v, 0)} %`, icon: 'mdi:memory', level: 'warn', go: 'labs', since: Date.parse(S[k].last_changed) });
       }
     }
     const rank = { bad: 0, warn: 1, info: 2 };
@@ -2489,9 +2489,9 @@ ${sections}
  ${top('bak', 'Atsarginė kopija', 'orange', 'd4', L.backup.last)}
 </div>
 ${node ? `<article class="card nodecard d2" data-more="${esc(node.cpu)}"><div class="heading"><h2>Mazgas · ${esc(node.name)}</h2><span class="unit" id="nodeUp"></span></div>
- <div class="node"><div class="rings">${ring('cpu', 'CPU')}${ring('mem', 'Atmintis')}${ring('disk', 'Diskas')}</div>
+ <div class="node"><div class="rings">${ring('cpu', 'CPU')}${ring('mem', 'RAM')}${ring('disk', 'Diskas')}</div>
   <div class="nodespark"><div class="label">CPU · 24 val.</div><div class="spark big" data-spark-id="${esc(node.cpu)}" data-hours="24" data-color="#5dd5fb"></div>
-  <div class="label">Atmintis · 24 val.</div><div class="spark big" data-spark-id="${esc(node.mem)}" data-hours="24" data-color="#b5c4ff"></div></div></div></article>` : `<article class="card"><div class="empty">Proxmox integracija nerasta. Įdiek „Proxmox VE“ integraciją (HACS) – mazgas, VM ir saugyklos atsiras čia automatiškai.</div></article>`}
+  <div class="label">RAM · 24 val.</div><div class="spark big" data-spark-id="${esc(node.mem)}" data-hours="24" data-color="#b5c4ff"></div></div></div></article>` : `<article class="card"><div class="empty">Proxmox integracija nerasta. Įdiek „Proxmox VE“ integraciją (HACS) – mazgas, VM ir saugyklos atsiras čia automatiškai.</div></article>`}
 ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2><span id="gCount"></span></div>
 <div class="guests">${vms.map((g, i) => `<article class="card guest d${(i % 6) + 1}" data-more="${esc(g.status || g.cpu)}">
  <div class="gh"><i class="dot" data-gdot="${i}"></i><h2>${esc(g.name)}</h2><span class="gup" data-gup="${i}"></span></div>
