@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.1';
-const VERSION = '0.6.1';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.2';
+const VERSION = '0.6.2';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -88,7 +88,6 @@ const SLOTS = {
     title: 'Apsauga', eyebrow: 'SIGNALIZACIJA',
     fields: [
       ['sec_alarm', 'Signalizacija', ['alarm_control_panel'], ''],
-      ['sec_away', 'AWAY režimas', ['input_boolean'], ''],
       ['sec_garage', 'Garažo vartai', ['switch', 'cover', 'button'], ''],
     ],
   },
@@ -190,7 +189,6 @@ const DEFAULTS = {
     hrv_timer: 'timer.rekuperatoriaus_timeout',
     hrv_filter_reset: 'switch.tamburas_katiline_rekupas_filtro_perspejimo_reset',
     sec_alarm: 'alarm_control_panel.namas_mu_namas',
-    sec_away: 'input_boolean.ar_yra_ijungtas_away',
     sec_garage: 'switch.shellyplus1_e465b842d590',
   },
   pv: [
@@ -231,18 +229,16 @@ const DEFAULTS = {
   actions: [
     { label: 'Žiūrim filmą', entity: 'input_button.ziurim_filma', icon: 'mdi:movie-open-outline' },
     { label: 'Vėdinimas MAX 30 min', entity: 'input_button.rekuperatorius_30min', icon: 'mdi:fan-plus' },
-    { label: 'Robotukas', entity: 'vacuum.robotukas', icon: 'mdi:robot-vacuum' },
-    { label: 'Garažo vartai', entity: 'switch.shellyplus1_e465b842d590', icon: 'mdi:garage-variant', confirm: true },
-    { label: 'AWAY režimas', entity: 'input_boolean.ar_yra_ijungtas_away', icon: 'mdi:shield-lock-outline' },
+    { label: 'Robotukas', entity: 'vacuum.robotukas', icon: 'mdi:robot-vacuum', more: true },
+    { label: 'Garažo vartai', entity: 'switch.shellyplus1_e465b842d590', icon: 'mdi:garage-variant', more: true },
   ],
   alerts_builtin: true,
   alerts: [
     { entity: 'sensor.tamburas_katiline_rekupas_filtro_statusas', op: '=', value: 'Filtras nešvarus', title: 'Rekuperatoriaus filtras nešvarus', sub: 'naudojamas {sensor.tamburas_katiline_rekupas_filtro_naudojimo_dienos}', icon: 'mdi:air-filter', level: 'warn', anim: 'pulse' },
     { entity: 'input_boolean.ar_veikia_rekupo_boost_vonios', op: '=', value: 'on', title: 'Rekuperatorius pagreitintas', sub: 'dėl didelės drėgmės vonioje', icon: 'mdi:fan', anim: 'spin' },
-    { entity: 'select.tamburas_katiline_rekupas_modbus_valdymo_rezimas', op: '!=', value: 'Pultelis', title: 'Rekuperatorius valdomas ne pulteliu', sub: 'režimas: {state}', icon: 'mdi:fan', anim: 'spin', action: { service: 'script.turn_on', entity: 'script.rekupas_modbus_srautas_duplicate', label: 'Pulteliui' } },
+    { entity: 'select.tamburas_katiline_rekupas_modbus_valdymo_rezimas', op: '!=', value: 'Pultelis', title: 'Rekuperatorius valdomas ne pulteliu', sub: 'režimas: {state}', icon: 'mdi:fan', anim: 'spin' },
     { entity: 'timer.rekuperatoriaus_timeout', op: '!=', value: 'idle', title: 'Rekuperatoriaus BOOST', sub: 'liko {timer}', icon: 'mdi:timer-sand', anim: 'flip', action: { service: 'timer.finish', label: 'Baigti' } },
     { entity: 'select.skalbimo_masina', op: '=', value: 'run', title: 'Vyksta skalbimas', sub: '{sensor.skalbimo_masina_pazanga} · baigs {time:sensor.skalbimo_masina_completion_time}', icon: 'mdi:washing-machine', anim: 'shake', progress: 'sensor.skalbimo_masina_pazanga' },
-    { entity: 'input_boolean.ar_yra_ijungtas_away', op: '=', value: 'on', title: 'Įjungtas AWAY režimas', sub: 'namai saugomi', icon: 'mdi:shield-lock', level: 'info', action: { service: 'input_boolean.turn_off', label: 'Išjungti' } },
   ],
   security: {
     cameras: [],
@@ -355,6 +351,10 @@ function mergeDefaults(stored) {
   const c = clone(DEFAULTS);
   if (!stored || !Object.keys(stored).length) return c;
   const m = { ...c, ...stored, slots: { ...c.slots, ...(stored.slots || {}) }, security: { ...c.security, ...(stored.security || {}) } };
+  const away = (x) => JSON.stringify(x || '').includes('ar_yra_ijungtas_away');
+  m.actions = (m.actions || []).filter((a) => !away(a)).map((a) => (/^(vacuum|switch\.shellyplus1)/.test(a.entity || '') && a.more === undefined ? { ...a, more: true, confirm: false } : a));
+  m.alerts = (m.alerts || []).filter((a) => !away(a)).map((a) => (a.action?.label === 'Pulteliui' ? (({ action, ...r }) => r)(a) : a));
+  if (m.slots.sec_away !== undefined) delete m.slots.sec_away;
   // rooms saved before v0.6 have no group/switches: take them from the defaults by name
   m.rooms = (m.rooms || []).map((r) => { const d = c.rooms.find((x) => x.name === r.name); return { group: d?.group || '', switches: d?.switches || [], ...r }; });
   return m;
@@ -969,7 +969,7 @@ class NamuObservatorijaPanel extends HTMLElement {
       if (dc === 'door' || dc === 'window' || dc === 'opening') return st === 'on' ? 'atidaryta' : 'uždaryta';
       return st === 'on' ? 'įjungta' : 'išjungta';
     }
-    const map = { on: 'įjungta', off: 'išjungta', docked: 'stotelėje', cleaning: 'valo', returning: 'grįžta', idle: 'laukia', playing: 'groja', paused: 'pristabdyta', standby: 'budi', heat: 'šildymas', heating: 'šildo', cool: 'vėsinimas', auto: 'automatinis', ready: 'pasiruošęs', inactive: 'neaktyvi', recording: 'įrašo', streaming: 'transliuoja', closed: 'uždaryta', open: 'atidaryta', running: 'veikia', stopped: 'sustabdyta', online: 'prisijungęs', offline: 'neprisijungęs', efficient: 'taupus', comfort: 'komfortas', eco: 'ekonomiškas', home: 'namie', not_home: 'išvykęs' };
+    const map = { on: 'įjungta', off: 'išjungta', docked: 'stotelėje', cleaning: 'valo', returning: 'grįžta', idle: 'laukia', playing: 'groja', paused: 'pristabdyta', standby: 'budi', heat: 'šildymas', heating: 'šildo', cool: 'vėsinimas', auto: 'automatinis', ready: 'pasiruošęs', inactive: 'neaktyvi', recording: 'įrašo', streaming: 'transliuoja', closed: 'uždaryta', open: 'atidaryta', running: 'veikia', stopped: 'sustabdyta', online: 'prisijungęs', offline: 'neprisijungęs', efficient: 'taupus', efficient_with_min_comfort: 'taupus su min. komfortu', comfort: 'komfortas', eco: 'ekonomiškas', home: 'namie', not_home: 'išvykęs' };
     return map[st] ?? st;
   }
   /** Power-ish values: entity value converted to W. */
@@ -2074,6 +2074,9 @@ ${sections}
     });
     if (this.config.alerts_builtin !== false) {
       const al = S[this._slot('sec_alarm')];
+      const AL = { armed_away: 'išvykus', armed_home: 'namie', armed_night: 'naktis', armed_vacation: 'atostogos', armed_custom_bypass: 'pasirinktinai' };
+      if (al && AL[al.state]) out.push({ id: 'alarmon', title: `Signalizacija įjungta · ${AL[al.state]}`, sub: 'nuo ' + (Date.now() - Date.parse(al.last_changed) > 864e5 ? ltD(Date.parse(al.last_changed), 'dt') : hhmm(new Date(al.last_changed))), icon: 'mdi:shield-lock', level: 'info', go: 'security', since: Date.parse(al.last_changed) });
+      if (al && al.state === 'unavailable') out.push({ id: 'alarmna', title: 'Signalizacija nepasiekiama', sub: 'patikrink Protegus ryšį', icon: 'mdi:shield-alert-outline', level: 'warn', go: 'security', since: Date.parse(al.last_changed) });
       if (al && ['triggered', 'pending', 'arming'].includes(al.state)) out.push({ id: 'alarm', title: al.state === 'triggered' ? 'Suveikė signalizacija!' : al.state === 'arming' ? 'Signalizacija įjungiama' : 'Signalizacija laukia kodo', sub: relT(Date.parse(al.last_changed)), icon: 'mdi:alarm-light', level: al.state === 'triggered' ? 'bad' : 'warn', anim: 'pulse', go: 'security', since: Date.parse(al.last_changed) });
       for (const c of this._cameras()) {
         for (const [k, l] of [['person', 'žmogus'], ['car', 'automobilis']]) {
@@ -2174,7 +2177,7 @@ ${sections}
     if (!cl && !wh) return '';
     const HV = { off: 'Išjungta', auto: 'Automatiškai', heat: 'Šildymas', cool: 'Vėsinimas', heat_cool: 'Šild./vės.', dry: 'Sausinimas', fan_only: 'Ventiliacija' };
     const PR = { comfort: 'Komfortas', home: 'Namie', sleep: 'Miegas', eco: 'Eko', away: 'Išvykęs', boost: 'Intensyvus', none: 'Joks' };
-    const DM = { efficient: 'Taupus', comfort: 'Komfortas', off: 'Išjungta', eco: 'Eko', performance: 'Galingas', 'efficient-with-min-comfort': 'Taupus+' };
+    const DM = { efficient: 'Taupus', efficient_with_min_comfort: 'Taupus su min. komfortu', comfort: 'Komfortas', off: 'Išjungta', eco: 'Eko', performance: 'Galingas' };
     return `<div class="ctlgrid">
 <article class="card ctl d1">${this._edit('slots.hp_climate')}<h2>Šildymo valdymas</h2>
  ${cl ? this._seg('hvac', s('hp_climate'), (cl.attributes.hvac_modes || []).map((m) => [m, HV[m] || m]), 'Režimas') : ''}
@@ -2183,7 +2186,7 @@ ${sections}
 </article>
 <article class="card ctl d2">${this._edit('slots.hp_dhw_heater')}<h2>Karštas vanduo</h2>
  ${wh ? `<div class="crow"><span>Norima temperatūra</span><div class="step" data-step="water" data-stepent="${esc(s('hp_dhw_heater'))}" data-d="1"><button data-dd="-1">−</button><b>—</b><button data-dd="1">+</button></div></div>` : ''}
- ${dm ? this._seg('dhwmode', s('hp_dhw_mode'), (dm.attributes.options || []).map((m) => [m, DM[m] || m]), 'Režimas') : ''}
+ ${dm ? this._seg('dhwmode', s('hp_dhw_mode'), (dm.attributes.options || []).map((m) => [m, DM[m.replace(/-/g, '_')] || m.replace(/[_-]/g, ' ')]), 'Režimas') : ''}
  ${this._st(s('hp_dhw_once')) ? `<div class="crow"><span>Reikia karšto vandens dabar?</span><button class="pillbtn" data-press="${esc(s('hp_dhw_once'))}">${this._ic('mdi:water-boiler', '♨')}<span class="cl">Pašildyti dabar</span></button></div>` : ''}
 </article></div>`;
   }
@@ -2237,7 +2240,8 @@ ${sections}
     if (stop) stop.onclick = () => this._call('timer.finish', this._slot('hrv_timer'));
     root.querySelectorAll('[data-qa]').forEach((b) => b.onclick = () => {
       const a = this.config.actions[+b.dataset.qa];
-      if (a.confirm) this._confirm(b, () => this._act(a.entity), 'Tikrai?'); else { this._act(a.entity); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1200); }
+      if (a.more) this._more(a.entity);
+      else if (a.confirm) this._confirm(b, () => this._act(a.entity), 'Tikrai?'); else { this._act(a.entity); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1200); }
     });
     root.querySelectorAll('[data-rslider]').forEach((el) => {
       const ent = el.dataset.rslider;
@@ -2284,9 +2288,9 @@ ${sections}
       const sm = b.querySelector('[data-qas]');
       if (!st) { if (sm) sm.textContent = 'nerasta'; return; }
       const dom = a.entity.split('.')[0];
-      const on = ['on', 'open', 'opening', 'cleaning', 'unlocked'].includes(st.state);
+      const on = ['on', 'open', 'opening', 'cleaning', 'returning', 'unlocked'].includes(st.state);
       b.classList.toggle('on', on);
-      if (sm && !b.classList.contains('armed')) sm.textContent = ['input_button', 'button'].includes(dom) ? (Date.parse(st.state) ? 'paspausta ' + relT(Date.parse(st.state)) : '') : dom === 'vacuum' ? this._text(a.entity) + (st.state === 'docked' ? ' · bakstelk – valyti' : ['cleaning', 'returning'].includes(st.state) ? ' · bakstelk – į stotelę' : '') : this._text(a.entity);
+      if (sm && !b.classList.contains('armed')) sm.textContent = ['input_button', 'button'].includes(dom) ? (Date.parse(st.state) ? 'paspausta ' + relT(Date.parse(st.state)) : '') : this._text(a.entity);
     });
     root.querySelectorAll('[data-rslider]').forEach((el) => {
       if (el.classList.contains('drag') || Date.now() - (el._hold || 0) < 2500) return;
@@ -2314,7 +2318,7 @@ ${sections}
     this._cams = cams;
     const feat = al?.attributes?.supported_features || 0;
     const arm = [['arm_away', 'Išvykstu', 'mdi:shield-lock', 2], ['arm_home', 'Namie', 'mdi:shield-home', 1], ['arm_night', 'Naktis', 'mdi:shield-moon', 4]].filter((a) => feat & a[3]);
-    const tile = (id, label, icon, confirm) => (this._st(id) ? `<button class="sectile" data-sectile="${esc(id)}" ${confirm ? 'data-confirm="1"' : ''}><span class="qi">${this._ic(icon, '●')}</span><span class="ql"><b class="cl">${esc(label)}</b><small data-xs="${esc(id)}"></small></span></button>` : '');
+    const tile = (id, label, icon, confirm) => (this._st(id) ? `<button class="sectile" data-sectile="${esc(id)}" ${confirm ? `data-confirm="${confirm === 'more' ? 'more' : '1'}"` : ''}><span class="qi">${this._ic(icon, '●')}</span><span class="ql"><b class="cl">${esc(label)}</b><small data-xs="${esc(id)}"></small></span></button>` : '');
     return `
 <div class="secgrid">
  ${al ? `<article class="card alarm d1" id="alarmCard" data-state="${esc(al.state)}">${this._edit('slots.sec_alarm')}
@@ -2324,8 +2328,7 @@ ${sections}
    <div class="keypad" id="keypad" hidden><div class="kpd"><span id="kpTitle">Įvesk kodą</span><b id="kpDots"></b></div><div class="kpg">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="x" class="kx">✕</button><button data-k="0">0</button><button data-k="ok" class="kok">OK</button></div></div>
   </div></article>` : `<article class="card alarm"><div class="empty">Signalizacija nepasirinkta – Nustatymai → Apsauga.</div></article>`}
  <div class="sectiles">
-  ${tile(s('sec_away'), 'AWAY režimas', 'mdi:home-export-outline')}
-  ${tile(s('sec_garage'), 'Garažo vartai', 'mdi:garage-variant', true)}
+  ${tile(s('sec_garage'), 'Garažo vartai', 'mdi:garage-variant', 'more')}
   ${(this.config.security?.power || []).map((id) => tile(id, this._name(id), 'mdi:power-socket-eu', true)).join('')}
  </div>
 </div>
@@ -2339,7 +2342,7 @@ ${sections}
 
   _wireSecurity() {
     const root = this.shadowRoot;
-    root.querySelectorAll('[data-sectile]').forEach((b) => b.onclick = () => { const id = b.dataset.sectile; if (b.dataset.confirm) this._confirm(b, () => this._act(id)); else this._act(id); });
+    root.querySelectorAll('[data-sectile]').forEach((b) => b.onclick = () => { const id = b.dataset.sectile; if (b.dataset.confirm === 'more') this._more(id); else if (b.dataset.confirm) this._confirm(b, () => this._act(id)); else this._act(id); });
     const al = this._slot('sec_alarm'), kp = root.getElementById('keypad');
     let pending = null, code = '';
     const dots = () => { root.getElementById('kpDots').textContent = '•'.repeat(code.length) || ' '; };
