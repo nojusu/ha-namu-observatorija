@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.3.1';
-const VERSION = '0.3.1';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.4.0';
+const VERSION = '0.4.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -45,6 +45,16 @@ const SLOTS = {
       ['hp_compressor_hours', 'Kompresoriaus valandos', ['sensor'], 'h'],
       ['hp_compressor_starts', 'Kompresoriaus paleidimai', ['sensor'], ''],
       ['hp_rod_hours', 'Šildymo strypo valandos', ['sensor'], 'h'],
+      ['hp_thermal', 'Šiluminė galia (viso)', ['sensor'], 'W'],
+      ['hp_thermal_heating', 'Šiluminė galia šildymui', ['sensor'], 'W'],
+      ['hp_thermal_dhw', 'Šiluminė galia karštam vandeniui', ['sensor'], 'W'],
+      ['hp_cop_system_month', 'COP sistemos – šį mėnesį', ['sensor'], ''],
+      ['hp_cop_heating_month', 'COP šildymo – šį mėnesį', ['sensor'], ''],
+      ['hp_cop_dhw_month', 'COP karšto vandens – šį mėnesį', ['sensor'], ''],
+      ['hp_cop_system_last', 'COP sistemos – praėjęs mėnuo', ['sensor'], ''],
+      ['hp_cop_heating_last', 'COP šildymo – praėjęs mėnuo', ['sensor'], ''],
+      ['hp_cop_dhw_last', 'COP karšto vandens – praėjęs mėnuo', ['sensor'], ''],
+      ['hp_scop_year', 'SCOP šiais metais (skaičiuotas)', ['sensor'], ''],
     ],
   },
   ventilation: {
@@ -99,6 +109,16 @@ const DEFAULTS = {
     hp_compressor_hours: 'sensor.e3_vitocal_compressor_hours',
     hp_compressor_starts: 'sensor.e3_vitocal_compressor_starts',
     hp_rod_hours: 'sensor.e3_vitocal_10_heating_rod_hours',
+    hp_thermal: 'sensor.vitocal_thermal_power',
+    hp_thermal_heating: 'sensor.vitocal_thermal_power_heating',
+    hp_thermal_dhw: 'sensor.vitocal_thermal_power_dhw',
+    hp_cop_system_month: 'sensor.vitocal_cop_system_this_month',
+    hp_cop_heating_month: 'sensor.vitocal_cop_heating_this_month',
+    hp_cop_dhw_month: 'sensor.vitocal_cop_dhw_this_month',
+    hp_cop_system_last: 'sensor.vitocal_cop_system_last_month',
+    hp_cop_heating_last: 'sensor.vitocal_cop_heating_last_month',
+    hp_cop_dhw_last: 'sensor.vitocal_cop_dhw_last_month',
+    hp_scop_year: 'sensor.vitocal_scop_system_this_year',
     hrv_outdoor: 'sensor.tamburas_katiline_rekupas_ieinancio_oro_temperatura',
     hrv_supply_temp: 'sensor.tamburas_katiline_rekupas_tiekiamo_oro_temperatura',
     hrv_supply_hum: 'sensor.tamburas_katiline_rekupas_tiekiamo_oro_dregme',
@@ -408,6 +428,27 @@ select,input{border-radius:12px}
 .bar i{border-radius:3px}
 @media(max-width:870px){aside{padding:12px}.brand{font-size:16px}nav{margin-top:10px}nav button{display:flex;flex-direction:column;gap:2px;padding:8px 2px;font-size:10px;border-radius:16px}nav button span{font-size:10px}h1{font-size:24px}main{padding:16px 14px}}
 @media(prefers-reduced-motion:reduce){#view,.card{animation:none!important}.card:hover{transform:none}}
+.copgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.2fr);gap:20px;margin-top:20px}
+.copcard{display:flex;flex-direction:column}
+.gauge{width:100%;max-width:260px;margin:6px auto 0;display:block}
+.gtrack,.garc{fill:none;stroke-width:14;stroke-linecap:round}
+.gtrack{stroke:var(--panel-hi)}
+.garc{stroke:var(--primary);stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1),stroke .8s;filter:drop-shadow(0 0 6px color-mix(in srgb,currentColor 40%,transparent))}
+.gval{fill:var(--text);font:400 44px 'Google Sans',Roboto,sans-serif;letter-spacing:-1px}
+.gsub{text-align:center;font-size:12px;color:var(--muted);margin-top:2px}
+.split{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.split b{color:var(--text);font-weight:500}
+.cmp{display:grid;grid-template-columns:1fr 70px 70px;align-items:center;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:13px}
+.cmp:last-child{border-bottom:0}
+.cmp.head{font-size:11px;color:var(--muted);padding:2px 0 6px}
+.cmp b{font-weight:500;font-size:18px;text-align:right}
+.cmp .prev{text-align:right;color:var(--muted)}
+.cmp.head span{text-align:right}
+.cmp.up b.now{color:var(--primary)}.cmp.up b.now:after{content:' ▲';font-size:10px}
+.cmp.down b.now{color:var(--orange)}.cmp.down b.now:after{content:' ▼';font-size:10px}
+.cmp.yr b{font-size:15px}
+@media(max-width:1150px){.copgrid{grid-template-columns:1fr 1fr}.copgrid .card:last-child{grid-column:1/-1}}
+@media(max-width:870px){.copgrid{grid-template-columns:1fr}}
 .isoscene svg{height:430px}
 @media(max-width:870px){.isoscene svg{height:280px}}
 ${ISO_CSS}
@@ -781,6 +822,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <text x="250" y="195" class="lbl">GRĮŽTAMA</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
  <rect x="560" y="55" width="200" height="150" rx="8" fill="#272a34" stroke="#414659"/>
  <text x="580" y="82" class="lbl">NAMAS / ŠILDYMAS</text>
+ <text x="760" y="40" class="big" text-anchor="end" data-ent="${esc(s('hp_thermal'))}" data-plain="1"></text>
  <path d="M585 110 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
  <rect x="585" y="128" width="40" height="64" rx="5" fill="#191b25" stroke="#414659"/>
  <rect id="tankFill" x="587" y="190" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:all 1.5s"/>
@@ -788,25 +830,39 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <text x="640" y="178" class="big" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
  <text x="640" y="196" class="lbl" id="tankMax"></text>
 </svg></article>
+<div class="copgrid">
+ <article class="card copcard d1" data-more="${esc(s('hp_cop_system_month'))}">${this._edit('slots.hp_cop_system_month')}
+  <div class="label">COP šį mėnesį</div>
+  <svg viewBox="0 0 200 120" class="gauge"><path class="gtrack" d="M20 110 A80 80 0 0 1 180 110"/><path id="copArc" class="garc" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/><text id="copVal" x="100" y="98" text-anchor="middle" class="gval">—</text></svg>
+  <div class="gsub" id="copSub">kaupiami duomenys…</div></article>
+ <article class="card c-orange d2" data-more="${esc(s('hp_thermal'))}">${this._edit('slots.hp_thermal')}
+  <div class="label">Šiluminė galia dabar</div>${s('hp_thermal') ? this._bind(s('hp_thermal')) : '<div class="reading">—</div>'}
+  <div class="split"><span>Šildymas <b data-ent="${esc(s('hp_thermal_heating'))}" class="val"><b>—</b><small></small></b></span><span>Karštas vanduo <b data-ent="${esc(s('hp_thermal_dhw'))}" class="val"><b>—</b><small></small></b></span></div>
+  <div class="spark" data-spark="hp_thermal" data-color="#ffb38a"></div></article>
+ <article class="card d3">${this._edit('slots.hp_cop_heating_month')}<h2>Efektyvumas</h2>
+  <div class="cmp head"><span></span><span>šis mėn.</span><span>praėjęs</span></div>
+  ${[['Šildymas', 'hp_cop_heating_month', 'hp_cop_heating_last'], ['Karštas vanduo', 'hp_cop_dhw_month', 'hp_cop_dhw_last'], ['Sistema', 'hp_cop_system_month', 'hp_cop_system_last']].map(([l, a, b]) => `<div class="cmp" data-cmp="${a}|${b}"><span>${l}</span><b class="now">—</b><span class="prev">—</span></div>`).join('')}
+  <div class="cmp yr"><span>SCOP šiais metais</span><b data-ent="${esc(s('hp_scop_year'))}" data-plain="1">—</b><span class="prev" title="Viessmann skaičiuojamas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'VI ' + nf(v, 1) : ''; })()}</span></div></article>
+</div>
 <div class="three">
  ${this._stat('Karštas vanduo', 'hp_hot_water', 'orange', '', 'd1')}
  ${this._stat('Lauke', 'hp_outdoor', 'blue', '', 'd2')}
  ${this._stat('Elektra šiandien', 'hp_today', 'gold', '', 'd3')}
 </div>
 <div class="four">
- ${this._stat('SCOP visos sistemos', 'hp_scop', 'sage', '', 'd1')}
- ${this._stat('SCOP šildymui', 'hp_scop_heating', 'sage', '', 'd2')}
- ${this._stat('SCOP karštam vandeniui', 'hp_scop_dhw', 'sage', '', 'd3')}
- ${this._stat('Vandens srautas', 'hp_flow', 'blue', '', 'd4')}
- ${this._stat('Šildymui šiandien', 'hp_heating_today', 'orange', '', 'd1')}
- ${this._stat('Karštam vandeniui šiandien', 'hp_dhw_today', 'orange', '', 'd2')}
- ${this._stat('Kompresoriaus valandos', 'hp_compressor_hours', 'gold', '', 'd3')}
+ ${this._stat('Vandens srautas', 'hp_flow', 'blue', '', 'd1')}
+ ${this._stat('Šildymui šiandien', 'hp_heating_today', 'orange', '', 'd2')}
+ ${this._stat('Karštam vandeniui šiandien', 'hp_dhw_today', 'orange', '', 'd3')}
  ${this._stat('Šildymo strypo valandos', 'hp_rod_hours', 'rose', '', 'd4')}
 </div>
 <article class="card chart-card">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2>
  <select data-range="heat"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option></select></div>
  <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekiama</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
- <div class="chart tall" data-chart="heat"></div></article>`;
+ <div class="chart tall" data-chart="heat"></div></article>
+<article class="card chart-card">${this._edit('slots.hp_thermal')}<div class="heading"><h2>Šiluminė galia</h2>
+ <select data-range="thermal"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option></select></div>
+ <div class="legend"><span style="--c:var(--orange)">Šildymas</span><span style="--c:var(--blue)">Karštas vanduo</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
+ <div class="chart" data-chart="thermal"></div></article>`;
   }
 
   _v_ventilation() {
@@ -1151,7 +1207,7 @@ ${sections}
     set('tSolar', Number.isFinite(c.solar) ? fv(c.solar, 'W') : '—');
     set('tGrid', Number.isFinite(c.grid) ? (c.grid < 0 ? '↑ ' : '↓ ') + fv(Math.abs(c.grid), 'W') : 'nepasirinkta');
     set('tHome', Number.isFinite(c.home) ? fv(c.home, 'W') : '—');
-    set('tHp', comp ? 'kompresorius veikia' : 'stovi');
+    { const th2 = this._watts(this._slot('hp_thermal')); set('tHp', comp ? (Number.isFinite(th2) && th2 > 0 ? `${fv(th2, 'W')} šilumos` : 'veikia') : 'stovi'); }
     const ot = this._num(this._slot('outdoor_temp'));
     const wx = this._st(this._slot('weather'))?.state;
     set('tLine', [Number.isFinite(ot) ? 'LAUKE ' + nf(ot, 1) + ' °C' : null, wx ? (WEATHER_LT[wx] || wx).toUpperCase() : null, `${c.lightsOn} ŠVIES${c.lightsOn === 1 ? 'A' : 'OS'}`].filter(Boolean).join(' · '));
@@ -1162,7 +1218,8 @@ ${sections}
     else if (night) { small = 'Naktis'; big = c.lightsOn ? `Dega ${c.lightsOn} ${c.lightsOn === 1 ? 'šviesa' : 'šviesos'}, ${fv(c.lightW, 'W')}.` : 'Namuose ramu. Visos šviesos išjungtos.'; }
     set('capBig', big);
     // notes
-    set('hpNote', `Kompresorius ${comp ? 'veikia ●' : 'stovi ○'}`);
+    const th = this._watts(this._slot('hp_thermal')), copm = this._num(this._slot('hp_cop_system_month'));
+    set('hpNote', [comp ? 'Veikia ●' : 'Stovi ○', Number.isFinite(th) && th > 0 ? `${fv(th, 'W')} šilumos` : null, Number.isFinite(copm) ? `COP ${nf(copm, 1)}` : null].filter(Boolean).join(' · '));
     const gl = root.getElementById('gridLabel');
     if (gl) gl.textContent = Number.isFinite(c.grid) && c.grid < 0 ? 'Tinklas / eksportas' : 'Tinklas / importas';
     set('lightsOn', `${c.lightsOn} iš ${c.lightsTotal}`);
@@ -1187,6 +1244,30 @@ ${sections}
     const fill = root.getElementById('tankFill');
     if (fill && Number.isFinite(t)) { const h = Math.max(2, Math.min(60, ((t - 10) / (mx - 10)) * 60)); fill.setAttribute('height', h); fill.setAttribute('y', 190 - h); }
     set('tankMax', Number.isFinite(mx) ? `MAKS. ${nf(mx, 0)} °C` : '');
+    // COP gauge (0…6), falls back to Viessmann SCOP while the monthly COP is still accumulating
+    const cop = this._num(this._slot('hp_cop_system_month'));
+    const fb = this._num(this._slot('hp_scop'));
+    const v = Number.isFinite(cop) ? cop : fb;
+    const arc = root.getElementById('copArc');
+    if (arc) {
+      const f = Number.isFinite(v) ? Math.max(0, Math.min(1, v / 6)) : 0;
+      arc.style.strokeDashoffset = String(100 - f * 100);
+      arc.style.stroke = !Number.isFinite(v) ? 'var(--line)' : v < 2.5 ? 'var(--orange)' : v < 3.5 ? 'var(--gold)' : 'var(--primary)';
+      const el = root.getElementById('copVal');
+      if (el) { if (Number.isFinite(v)) this._tween(el, v, '', true); else el.textContent = '—'; }
+      const last = this._num(this._slot('hp_cop_system_last')), yr = this._num(this._slot('hp_scop_year'));
+      set('copSub', !Number.isFinite(cop)
+        ? (Number.isFinite(fb) ? `kaupiami duomenys · Viessmann SCOP ${nf(fb, 1)}` : 'kaupiami duomenys…')
+        : [Number.isFinite(last) ? `praėjęs mėn. ${nf(last, 1)}` : null, Number.isFinite(yr) ? `SCOP metų ${nf(yr, 1)}` : null].filter(Boolean).join(' · ') || 'ši mėnesio vidurkis');
+    }
+    root.querySelectorAll('[data-cmp]').forEach((row) => {
+      const [a, b] = row.dataset.cmp.split('|').map((k) => this._num(this._slot(k)));
+      const now = row.querySelector('.now'), prev = row.querySelector('.prev');
+      now.textContent = Number.isFinite(a) ? nf(a, 1) : '—';
+      prev.textContent = Number.isFinite(b) ? nf(b, 1) : '—';
+      row.classList.toggle('up', Number.isFinite(a) && Number.isFinite(b) && a > b + 0.05);
+      row.classList.toggle('down', Number.isFinite(a) && Number.isFinite(b) && a < b - 0.05);
+    });
   }
 
   _refreshVent(set) {
@@ -1267,6 +1348,7 @@ ${sections}
     for (const el of root.querySelectorAll('[data-chart]')) {
       const kind = el.dataset.chart;
       if (kind === 'energy') jobs.push(this._chart(el, [[s('solar_power'), '#f5c56b', 'Saulė'], [s('home_power'), '#ffb38a', 'Namai'], [s('grid_power'), '#5dd5fb', 'Tinklas']], this._rangeOf('energy', 24)));
+      if (kind === 'thermal') jobs.push(this._chart(el, [[s('hp_thermal_heating') || s('hp_thermal'), '#ffb38a', 'Šildymas'], [s('hp_thermal_dhw'), '#b5c4ff', 'Karštas vanduo']], this._rangeOf('thermal', 24), s('hp_compressor')));
       if (kind === 'heat') jobs.push(this._chart(el, [[s('hp_hot_water'), '#ffb38a', 'Karštas vanduo'], [s('hp_supply'), '#f5c56b', 'Tiekiama'], [s('hp_outdoor'), '#b5c4ff', 'Lauke']], this._rangeOf('heat', 24), s('hp_compressor')));
       if (kind === 'vent') jobs.push(this._chart(el, [[s('hrv_supply_temp'), '#f5c56b', 'Tiekiamas'], [s('hrv_outdoor'), '#b5c4ff', 'Lauke'], [s('hrv_exhaust_temp'), '#88d1ec', 'Šalinamas']], this._rangeOf('vent', 24)));
       if (kind === 'hist') jobs.push(this._histView(el));
