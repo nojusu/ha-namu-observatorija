@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.5';
-const VERSION = '0.6.5';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.6';
+const VERSION = '0.6.6';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -1244,7 +1244,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <path id="hSup" class="flow off" d="M200 95 H560" stroke="#ffb38a" stroke-width="4"/>
  <path id="hRet" class="flow off" d="M560 165 H200" stroke="#b5c4ff" stroke-width="4"/>
  <text x="250" y="80" class="lbl">TIEKIMAS</text><text x="350" y="80" class="big" data-ent="${esc(s('hp_supply'))}" data-plain="1">—</text>
- <text x="250" y="195" class="lbl">GRĄŽA</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
+ <text x="250" y="195" class="lbl">GRĮŽIMAS</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
  <text x="460" y="138" class="lbl" text-anchor="middle" id="hDelta"></text>
  <rect x="560" y="55" width="200" height="150" rx="8" fill="#272a34" stroke="#414659"/>
  <text x="580" y="82" class="lbl">NAMAS · GRINDINIS</text>
