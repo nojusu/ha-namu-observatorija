@@ -57,6 +57,11 @@ Arba geriau – tiesiai Modbus sensorių aprašyme (`state_class: measurement`).
 Proxmox mazgas, virtualios mašinos ir konteineriai, saugyklos, atnaujinimai (su mygtuku „Atnaujinti“) ir atsarginės kopijos.
 Viskas randama automatiškai: Proxmox VE integracijos sensoriai (`*_cpu_usage`, `*_memory_usage_percentage`…), visi `update.*` ir HA backup sensoriai.
 
+## Energija
+Atkartoja HA Energy skydelį: srautų diagrama (saulė, tinklas, namai), rodikliai (kiek saulės suvartota pačių,
+savarankiškumas, tinklo balansas), suvartojimo ir saulės gamybos (su prognoze) grafikai, šaltiniai, prietaisai ir vanduo.
+Šaltiniai ir prietaisai imami tiesiai iš HA Energy nustatymų – nieko konfigūruoti nereikia.
+
 ## Apsauga ir pranešimai
 - **Apsauga**: signalizacija (įjungimas išvykus / namie / naktį, kodo klaviatūra), AWAY režimas, garažo vartai, kamerų rozetės,
   kameros (kadras atsinaujina kas 3 s, bakstelėjus – tiesioginis vaizdas), Frigate aptikimai ir paskutinių aptikimų nuotraukos.

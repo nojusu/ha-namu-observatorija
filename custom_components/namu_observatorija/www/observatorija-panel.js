@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.7';
-const VERSION = '0.6.7';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.7.0';
+const VERSION = '0.7.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -254,6 +254,7 @@ const DEFAULTS = {
 
 const VIEWS = [
   ['overview', '⌂', 'Apžvalga'],
+  ['energy', 'ϟ', 'Energija'],
   ['plan', '◫', 'Planas'],
   ['heating', '◷', 'Šildymas'],
   ['ventilation', '≋', 'Vėdinimas'],
@@ -263,11 +264,11 @@ const VIEWS = [
   ['history', '↗', 'Istorija'],
   ['settings', '＋', 'Nustatymai'],
 ];
-const MDI = { overview: 'mdi:home-outline', plan: 'mdi:floor-plan', heating: 'mdi:heat-pump-outline', ventilation: 'mdi:fan', rooms: 'mdi:sofa-outline', history: 'mdi:chart-timeline-variant', labs: 'mdi:flask-outline', security: 'mdi:shield-home-outline', settings: 'mdi:tune-variant' };
+const MDI = { energy: 'mdi:lightning-bolt-outline', overview: 'mdi:home-outline', plan: 'mdi:floor-plan', heating: 'mdi:heat-pump-outline', ventilation: 'mdi:fan', rooms: 'mdi:sofa-outline', history: 'mdi:chart-timeline-variant', labs: 'mdi:flask-outline', security: 'mdi:shield-home-outline', settings: 'mdi:tune-variant' };
 const TITLES = {
   plan: 'Planas',
   heating: 'Šildymas', ventilation: 'Vėdinimas', rooms: 'Kambariai',
-  history: 'Istorija', settings: 'Nustatymai', labs: 'Labs', security: 'Apsauga',
+  history: 'Istorija', settings: 'Nustatymai', labs: 'Labs', security: 'Apsauga', energy: 'Energija',
 };
 const COLORS = { gold: '#f5c56b', orange: '#ffb38a', sage: '#5dd5fb', blue: '#b5c4ff', rose: '#ffb1c8' };
 const WEATHER_LT = {
@@ -431,7 +432,7 @@ header p{margin:0;font-size:13px}
 .chart svg{width:100%;height:100%;display:block;overflow:visible}
 .chart.small{height:150px}.chart.tall{height:320px}
 .chart text{fill:#8b90a5;font:10px ui-monospace,monospace}
-.chart .empty,.empty{display:flex;align-items:center;justify-content:center;height:100%;min-height:80px;border:1px dashed var(--line);color:var(--muted);font-size:12px;border-radius:5px;text-align:center;padding:10px}
+.chart .empty,.empty{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;height:100%;min-height:80px;border:1px dashed var(--line);color:var(--muted);font-size:12px;border-radius:5px;text-align:center;padding:10px}
 .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 .tip{position:absolute;pointer-events:none;background:#191b25ee;border:1px solid #414659;border-radius:4px;padding:7px 9px;font:10px/1.6 ui-monospace,monospace;color:var(--text);white-space:nowrap;transform:translate(-50%,-105%);opacity:0;transition:opacity .12s}
@@ -624,6 +625,7 @@ select,input{border-radius:12px}
 .sumrow .kv{color:var(--text)!important;font-size:15px}
 .sumcard .heading{align-items:baseline}
 .barsvg rect.b{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+.barsvg rect.b.neg{transform-origin:50% 0}
 @keyframes grow{from{transform:scaleY(0);opacity:.4}}
 .hint{font-size:12px;color:var(--outline);margin:12px 4px 0;line-height:1.6}
 .stack{display:grid;gap:20px;align-content:start}
@@ -857,6 +859,34 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
  .diagram{padding:10px}
  .diagram text{font-size:17px;letter-spacing:0}.diagram text.lbl{font-size:15px;letter-spacing:.5px}.diagram text.big{font-size:28px}
 }
+
+/* ---- energy ---- */
+.egrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+.flowsvg{width:100%;max-height:340px;display:block;margin:4px auto 0}
+.efl{fill:none;stroke:var(--panel-hi);stroke-width:10;stroke-linecap:round}
+.efa{fill:none;stroke-linecap:round;stroke-dasharray:2 14;animation:dash var(--dur,1.6s) linear infinite;transition:opacity .6s,stroke-width .6s}
+.efa.off{opacity:0}.efa.sol{stroke:var(--gold)}.efa.grid{stroke:var(--blue)}
+.enode circle{fill:var(--panel-hi);stroke-width:4}
+.enode.solar circle{stroke:var(--gold);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 45%,transparent))}
+.enode.gridn circle{stroke:var(--blue)}
+.enode.home .hbase{stroke:#414659}
+.hring{fill:none!important;stroke-width:5;stroke-dasharray:0 100;transition:stroke-dasharray 1.2s,stroke-dashoffset 1.2s}
+.hring.sol{stroke:var(--gold)}.hring.grid{stroke:var(--blue)}
+.enode text{text-anchor:middle;font-family:'Google Sans',Roboto,sans-serif}
+.en{fill:var(--muted);font-size:13px}.ev{fill:var(--text);font-size:17px;font-weight:500}.ev.sm{font-size:13px}.ev.out{fill:#c9a7ff}
+.efv{fill:var(--muted);font:12px 'Google Sans',Roboto,sans-serif}
+.egauges{display:flex;flex-direction:column}.egs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;flex:1;align-items:center}
+.eg{text-align:center;display:flex;flex-direction:column;align-items:center}
+.eg svg{width:100%;max-width:220px}.eg b{font-weight:500;font-size:13px;margin-top:2px}.eg small{font-size:11px;color:var(--outline);line-height:1.35;margin-top:3px}
+.gval.sm{font-size:30px}
+.edev{padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);cursor:pointer}
+.edev:last-child{border-bottom:0}
+.edev.un{cursor:default;opacity:.75}
+.edh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin-bottom:7px}
+.edh>span{display:flex;align-items:center;gap:8px}.edh i{width:9px;height:9px;border-radius:50%}
+.edh b{font-weight:500}.edh small{color:var(--outline);font-size:11px;min-width:32px;text-align:right}
+@media(max-width:1150px){.egrid{grid-template-columns:1fr}}
+@media(max-width:870px){.egs{grid-template-columns:repeat(3,1fr);gap:4px}.eg small{display:none}.gval.sm{font-size:34px}}
 ${ISO_CSS}
 `;
 
@@ -1834,7 +1864,7 @@ ${sections}
    * → { [id]: { src, from, change, mean, min, max, rows: [[t, mean]], b: Map(bucket → {change, mean}) } }
    */
   async _pfetch(ids, s0, e0, bucket) {
-    ids = [...new Set(ids.filter((id) => id && this._st(id)))];
+    ids = [...new Set(ids.filter((id) => id && (this._st(id) || id.includes(':'))))];
     const out = {};
     if (!ids.length || e0 <= s0) return out;
     const gran = granOf(s0, e0);
@@ -1847,10 +1877,10 @@ ${sections}
       st = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(s0).toISOString(), end_time: new Date(e0).toISOString(), statistic_ids: ids, period: gran, types: ['change', 'mean', 'min', 'max'] });
     } catch (e) { st = {}; }
     const miss = [];
-    for (const id of ids) {
+    for (const id of ids.filter((x) => !x.includes(':') || st[x])) {
       const rows = (st[id] || []).map((r) => ({ ...r, t: typeof r.start === 'number' ? r.start : Date.parse(r.start) })).filter((r) => r.t >= s0 - 1 && r.t < e0);
       const hasData = rows.some((r) => Number.isFinite(r.change) || Number.isFinite(r.mean));
-      if (!hasData) { miss.push(id); continue; }
+      if (!hasData) { if (this._st(id)) miss.push(id); continue; }
       const o = { src: 'stats', from: rows[0].t, change: NaN, mean: NaN, min: NaN, max: NaN, rows: [], b: new Map() };
       let ch = 0, nc = 0, ms = 0, nm = 0, lo = Infinity, hi = -Infinity;
       for (const r of rows) {
@@ -1945,13 +1975,14 @@ ${sections}
 
   async _fillPeriod() {
     const v = this._view;
-    if (!['overview', 'heating', 'ventilation'].includes(v)) return;
+    if (!['overview', 'heating', 'ventilation', 'energy'].includes(v)) return;
     const P = this._P();
     const tok = this._ptok = (this._ptok || 0) + 1;
     try {
       if (v === 'overview') await this._fillOverview(P, tok);
       if (v === 'heating') await this._fillHeating(P, tok);
       if (v === 'ventilation') await this._fillVent(P, tok);
+      if (v === 'energy') await this._fillEnergy(P, tok);
     } catch (e) { console.warn('[observatorija] laikotarpis', e); }
   }
 
@@ -2485,6 +2516,165 @@ ${sections}
     }
   }
 
+  /* --------------------------------------------------------------- energy */
+  async _energyPrefs() {
+    if (this._eprefs && Date.now() - this._eprefs.t < 600e3) return this._eprefs.d;
+    let d = null;
+    try { d = await this._hass.callWS({ type: 'energy/get_prefs' }); } catch { d = null; }
+    this._eprefs = { t: Date.now(), d };
+    return d;
+  }
+  _energyIds(pr) {
+    const src = pr?.energy_sources || [];
+    const solar = src.filter((x) => x.type === 'solar').map((x) => x.stat_energy_from).filter(Boolean);
+    const grids = src.filter((x) => x.type === 'grid');
+    const gin = grids.flatMap((g) => (g.flow_from ? g.flow_from.map((f) => f.stat_energy_from) : [g.stat_energy_from])).filter(Boolean);
+    const gout = grids.flatMap((g) => (g.flow_to ? g.flow_to.map((f) => f.stat_energy_to) : [g.stat_energy_to])).filter(Boolean);
+    const bin = src.filter((x) => x.type === 'battery').map((x) => x.stat_energy_from).filter(Boolean);
+    const bout = src.filter((x) => x.type === 'battery').map((x) => x.stat_energy_to).filter(Boolean);
+    const gas = src.filter((x) => x.type === 'gas').map((x) => x.stat_energy_from).filter(Boolean);
+    const devs = (pr?.device_consumption || []).filter((d) => d.stat_consumption);
+    const water = [...(pr?.device_consumption_water || []).filter((d) => d.stat_consumption), ...src.filter((x) => x.type === 'water').map((x) => ({ stat_consumption: x.stat_energy_from, name: 'Vandentiekis' }))];
+    return { solar, gin, gout, bin, bout, gas, devs, water };
+  }
+
+  _v_energy() {
+    const gauge = (k, l, sub) => `<div class="eg"><svg viewBox="0 0 200 120"><path class="gtrack" d="M20 110 A80 80 0 0 1 180 110"/><path id="eg-${k}" class="garc" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/><text id="egv-${k}" x="100" y="100" text-anchor="middle" class="gval sm">—</text></svg><b>${l}</b><small id="egs-${k}">${sub}</small></div>`;
+    return `${this._periodBar()}
+<div class="egrid">
+ <article class="card eflow d1"><div class="heading"><h2>Energijos paskirstymas</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
+  <svg viewBox="0 0 520 330" class="flowsvg">
+   <path id="ef-sg" class="efl" d="M260 92 C 260 170, 120 170, 98 214"/><path id="ef-sh" class="efl" d="M260 92 C 260 170, 400 170, 422 214"/><path id="ef-gh" class="efl" d="M140 260 H380"/>
+   <path id="ef-sg-a" class="efa sol" d="M260 92 C 260 170, 120 170, 98 214"/><path id="ef-sh-a" class="efa sol" d="M260 92 C 260 170, 400 170, 422 214"/><path id="ef-gh-a" class="efa grid" d="M140 260 H380"/>
+   <g class="enode solar" transform="translate(260 52)"><circle r="44"/><text y="-6" class="en">Saulė</text><text y="16" class="ev" id="en-solar">—</text></g>
+   <g class="enode gridn" transform="translate(92 260)"><circle r="48"/><text y="-14" class="en">Tinklas</text><text y="6" class="ev sm" id="en-gin">—</text><text y="26" class="ev sm out" id="en-gout">—</text></g>
+   <g class="enode home" transform="translate(428 260)"><circle r="48" class="hbase"/><circle r="48" class="hring sol" id="hr-sol" pathLength="100" transform="rotate(-90)"/><circle r="48" class="hring grid" id="hr-grid" pathLength="100" transform="rotate(-90)"/><text y="-6" class="en">Namai</text><text y="16" class="ev" id="en-home">—</text></g>
+   <text x="180" y="196" class="efv" id="ev-sg" text-anchor="middle"></text><text x="340" y="196" class="efv" id="ev-sh" text-anchor="middle"></text><text x="260" y="250" class="efv" id="ev-gh" text-anchor="middle"></text>
+  </svg>
+  <p class="hint" id="eHint" hidden></p></article>
+ <article class="card egauges d2"><h2>Rodikliai</h2>
+  <div class="egs">${gauge('self', 'Saulės suvartota pačių', 'pagamintos energijos dalis, sunaudota namuose')}${gauge('suff', 'Savarankiškumas', 'namų poreikio dalis, padengta saule')}${gauge('neut', 'Tinklo balansas', 'atiduota į tinklą minus paimta')}</div></article>
+</div>
+<article class="card chart-card" style="margin-top:20px"><div class="heading"><h2>Elektros suvartojimas</h2><span class="unit" data-bunit="euse"></span></div>
+ <div class="legend"><span style="--c:var(--blue)">Iš tinklo</span><span style="--c:var(--gold)">Saulė namams</span><span style="--c:#c9a7ff">Į tinklą</span></div>
+ <div class="chart tall" data-chart="euse"></div></article>
+<article class="card chart-card"><div class="heading"><h2>Saulės gamyba</h2><span class="unit" data-bunit="esol"></span></div>
+ <div class="legend"><span style="--c:var(--gold)">Pagaminta</span><span style="--c:var(--primary)">Prognozė</span></div>
+ <div class="chart" data-chart="esol"></div></article>
+<div class="lower-grid">
+ <article class="card"><div class="heading"><h2>Šaltiniai</h2><span class="unit" data-plabel="prev"></span></div><div id="eSources"></div></article>
+ <article class="card"><div class="heading"><h2>Prietaisai</h2><span class="unit" id="eDevSum"></span></div><div id="eDevs"></div></article>
+</div>
+<article class="card chart-card" style="margin-top:20px"><div class="heading"><h2>Prietaisų suvartojimas</h2><span class="unit" data-bunit="edev"></span></div>
+ <div class="legend" id="eDevLegend"></div><div class="chart" data-chart="edev"></div></article>
+<div id="eWaterWrap"></div>`;
+  }
+
+  async _fillEnergy(P, tok) {
+    const root = this.shadowRoot;
+    const pr = await this._energyPrefs();
+    if (tok !== this._ptok) return;
+    if (!pr) { root.getElementById('eSources').innerHTML = '<div class="empty">Nepavyko nuskaityti Energy nustatymų (energy/get_prefs).</div>'; return; }
+    const E = this._energyIds(pr);
+    const ids = [...E.solar, ...E.gin, ...E.gout, ...E.bin, ...E.bout, ...E.devs.map((d) => d.stat_consumption), ...E.water.map((d) => d.stat_consumption)];
+    const { cur, prev } = await this._two(ids, P);
+    if (tok !== this._ptok) return;
+    const sum = (o, list) => { const v = list.map((id) => o[id]?.change).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) : NaN; };
+    const calc = (o) => {
+      const S = sum(o, E.solar), G = sum(o, E.gin), X = sum(o, E.gout);
+      const s = Number.isFinite(S) ? S : 0, g = Number.isFinite(G) ? G : 0, x = Number.isFinite(X) ? X : 0;
+      const sg = Math.min(x, s), sh = Math.max(0, s - sg), home = g + sh;
+      return { S, G, X, sg, sh, home, self: s > 0.01 ? sh / s : NaN, suff: home > 0.01 ? sh / home : NaN, neut: x - g, has: Number.isFinite(S) || Number.isFinite(G) };
+    };
+    const a = calc(cur), b = calc(prev);
+    const f = (v) => (Number.isFinite(v) ? fmtS(v, 'kWh') : '—');
+    const set = (id, t) => { const el = root.getElementById(id); if (el) el.textContent = t; };
+    set('en-solar', f(a.S)); set('en-gin', '← ' + f(a.G)); set('en-gout', '→ ' + f(a.X)); set('en-home', f(a.home));
+    set('ev-sg', a.sg > 0.005 ? f(a.sg) : ''); set('ev-sh', a.sh > 0.005 ? f(a.sh) : ''); set('ev-gh', a.G > 0.005 ? f(a.G) : '');
+    const flow = (k, v) => { const el = root.getElementById(`ef-${k}-a`); if (!el) return; el.classList.toggle('off', !(v > 0.005)); const r = a.home + a.S || 1; el.style.setProperty('--dur', (Math.max(0.7, 3 - (v / r) * 3)).toFixed(2) + 's'); el.style.strokeWidth = (2 + Math.min(1, v / r) * 6).toFixed(1); };
+    flow('sg', a.sg); flow('sh', a.sh); flow('gh', a.G);
+    const hs = root.getElementById('hr-sol'), hg = root.getElementById('hr-grid');
+    if (hs && hg && a.home > 0) { const ps = (a.sh / a.home) * 100; hs.style.strokeDasharray = `${ps} ${100 - ps}`; hg.style.strokeDasharray = `${100 - ps} ${ps}`; hg.style.strokeDashoffset = String(-ps); }
+    const gauge = (k, v, txt, col) => {
+      const arc = root.getElementById('eg-' + k), t = root.getElementById('egv-' + k);
+      if (!arc) return;
+      arc.style.strokeDashoffset = String(100 - (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) * 100 : 0));
+      arc.style.stroke = col; t.textContent = txt;
+    };
+    gauge('self', a.self, Number.isFinite(a.self) ? nf(a.self * 100, 0) + ' %' : '—', 'var(--gold)');
+    gauge('suff', a.suff, Number.isFinite(a.suff) ? nf(a.suff * 100, 0) + ' %' : '—', 'var(--primary)');
+    const nt = a.neut;
+    gauge('neut', 0.5 + 0.5 * Math.max(-1, Math.min(1, nt / Math.max(a.G + a.X, 0.01))), Number.isFinite(nt) && a.has ? (nt >= 0 ? '+' : '−') + fmtS(Math.abs(nt), 'kWh') : '—', nt >= 0 ? '#9ee6b0' : 'var(--orange)');
+    set('egs-neut', !a.has ? '' : nt >= 0 ? 'daugiau atiduota nei paimta' : 'daugiau paimta nei atiduota');
+    // ESO data arrives with a delay – say until when the grid is known
+    const hint = root.getElementById('eHint');
+    if (hint) {
+      const lastG = Math.max(0, ...E.gin.map((id) => Math.max(0, ...(cur[id] ? [...cur[id].b.entries()].filter(([, x]) => Number.isFinite(x.change)).map(([t]) => t) : [0]))));
+      const lag = E.gin.length && P.e > Date.now() - 3600e3 && (!lastG || lastG < Date.now() - 3 * 3600e3);
+      hint.hidden = !lag;
+      if (lag) hint.textContent = lastG ? `Tinklo (ESO) duomenys pasiekiami tik iki ${ltD(bucketNext(lastG, P.bucket), 'dt')} – jie importuojami su vėlavimu, todėl namų suvartojimas kol kas neišsamus.` : 'Tinklo (ESO) duomenų šiam laikotarpiui dar nėra – jie importuojami su vėlavimu.';
+    }
+    // sources table
+    const rows = [
+      ['Saulė pagamino', a.S, b.S, 'var(--gold)'], ['Paimta iš tinklo', a.G, b.G, 'var(--blue)'], ['Atiduota į tinklą', a.X, b.X, '#c9a7ff'],
+      ['Saulės energija namams', a.sh, b.sh, 'var(--gold)'], ['Namų suvartojimas', a.home, b.home, 'var(--orange)'],
+    ];
+    const chip = (v, p) => { if (!Number.isFinite(v) || !Number.isFinite(p) || Math.abs(p) < 1e-6) return ''; const pct = ((v - p) / Math.abs(p)) * 100; const dir = Math.abs(pct) < 2 ? 0 : pct > 0 ? 1 : -1; return `<span class="dchip" title="${esc(PREV[this._period] + ': ' + f(p))}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '▶'} ${nf(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %</span>`; };
+    const es = root.getElementById('eSources');
+    if (es) es.innerHTML = rows.map(([l, v, p, c]) => `<div class="row sumrow" style="--c:${c}"><span>${esc(l)}</span><span class="rv">${chip(v, p)}<b class="val" style="color:var(--text)">${esc(f(v))}</b></span></div>`).join('');
+    // devices
+    const PAL = ['#f5c56b', '#ffb38a', '#5dd5fb', '#b5c4ff', '#ffb1c8', '#9ee6b0', '#c9a7ff', '#7fd1c7', '#e6c3a1'];
+    const devs = E.devs.map((d, i) => ({ id: d.stat_consumption, name: d.name || this._name(d.stat_consumption), color: PAL[i % PAL.length], v: cur[d.stat_consumption]?.change, p: prev[d.stat_consumption]?.change }));
+    const tracked = devs.reduce((s2, d) => s2 + (Number.isFinite(d.v) ? d.v : 0), 0);
+    const untracked = a.home - tracked;
+    const list = [...devs].sort((x, y) => (y.v || 0) - (x.v || 0));
+    if (a.home > 0.05 && untracked > 0.05) list.push({ name: 'Nesekama', color: '#5b6480', v: untracked, untracked: true });
+    const mxd = Math.max(0.001, ...list.map((d) => d.v || 0));
+    const ed = root.getElementById('eDevs');
+    if (ed) ed.innerHTML = list.length ? list.map((d) => `<div class="edev ${d.untracked ? 'un' : ''}" ${d.id ? `data-more="${esc(d.id)}"` : ''}><div class="edh"><span><i style="background:${d.color}"></i>${esc(d.name)}</span><span>${chip(d.v, d.p)}<b>${esc(f(d.v))}</b>${a.home > 0 && Number.isFinite(d.v) ? `<small>${nf((d.v / a.home) * 100, 0)} %</small>` : ''}</span></div><div class="bar" style="--c:${d.color}"><i style="width:${Number.isFinite(d.v) ? Math.max(1, (d.v / mxd) * 100) : 0}%"></i></div></div>`).join('') : '<div class="empty">Energy nustatymuose prietaisų nėra.</div>';
+    ed?.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
+    set('eDevSum', a.home > 0 ? `sekama ${nf(Math.min(100, (tracked / a.home) * 100), 0)} % suvartojimo` : '');
+    const lg = root.getElementById('eDevLegend');
+    if (lg) lg.innerHTML = devs.map((d) => `<span style="--c:${d.color}">${esc(d.name)}</span>`).join('');
+    // charts
+    const ts = bucketList(P.s, P.e, P.bucket);
+    const bget = (id) => ts.map((t) => cur[id]?.b.get(t)?.change ?? NaN);
+    const bsum = (list2) => ts.map((_, i) => { const v = list2.map((id) => bget(id)[i]).filter(Number.isFinite); return v.length ? v.reduce((x, y) => x + y, 0) : NaN; });
+    const S = bsum(E.solar), G = bsum(E.gin), X = bsum(E.gout);
+    const SH = ts.map((_, i) => (Number.isFinite(S[i]) ? Math.max(0, S[i] - Math.min(S[i], X[i] || 0)) : NaN));
+    this._bunit('euse', P); this._bunit('esol', P); this._bunit('edev', P);
+    const cu = root.querySelector('[data-chart="euse"]');
+    if (cu) this._bars(cu, P, ts, [{ label: 'Iš tinklo', color: '#b5c4ff', vals: G }, { label: 'Saulė namams', color: '#f5c56b', vals: SH }, { label: 'Į tinklą', color: '#c9a7ff', vals: X }], { groups: [[0, 1]], neg: [2], unit: 'kWh', empty: 'Energy nustatymuose nėra tinklo ar saulės šaltinių.' });
+    let fc = null;
+    try { fc = P.e > Date.now() - 864e5 ? await this._forecast() : null; } catch { fc = null; }
+    if (tok !== this._ptok) return;
+    const FC = fc ? ts.map((t) => { let v = 0, any = false; for (const [k, wh] of fc) { if (bucketStart(k, P.bucket) === t) { v += wh / 1000; any = true; } } return any ? v : NaN; }) : null;
+    const cs = root.querySelector('[data-chart="esol"]');
+    if (cs) this._bars(cs, P, ts, [{ label: 'Pagaminta', color: '#f5c56b', vals: S }], { unit: 'kWh', line: FC && FC.some(Number.isFinite) ? { label: 'Prognozė', color: '#5dd5fb', vals: FC } : null, empty: 'Saulės šaltinio Energy nustatymuose nėra.' });
+    const cd = root.querySelector('[data-chart="edev"]');
+    if (cd) this._bars(cd, P, ts, devs.map((d) => ({ label: d.name, color: d.color, vals: bget(d.id) })), { groups: [devs.map((_, i) => i)], unit: 'kWh', empty: 'Energy nustatymuose prietaisų nėra.' });
+    // water
+    const ww = root.getElementById('eWaterWrap');
+    if (ww && E.water.length) {
+      if (!ww.firstChild) ww.innerHTML = `<div class="sumhead"><h2>Vanduo</h2><span id="eWaterSum"></span></div><div class="lower-grid"><article class="card chart-card"><div class="heading"><h2>Vandens suvartojimas</h2><span class="unit" data-bunit="ewat"></span></div><div class="chart" data-chart="ewat"></div></article><article class="card" id="eWaterList"></article></div>`;
+      const wv = E.water.map((d, i) => ({ id: d.stat_consumption, name: d.name || this._name(d.stat_consumption), color: ['#5dd5fb', '#7fd1c7', '#b5c4ff'][i % 3], v: cur[d.stat_consumption]?.change, p: prev[d.stat_consumption]?.change, unit: this._unit(d.stat_consumption) || 'L' }));
+      const wl = root.getElementById('eWaterList');
+      if (wl) wl.innerHTML = `<h2>Iš viso</h2>` + wv.map((d) => `<div class="row sumrow" style="--c:${d.color}"><span>${esc(d.name)}</span><span class="rv">${chip(d.v, d.p)}<b class="val" style="color:var(--text)">${Number.isFinite(d.v) ? esc(fmtS(d.v, d.unit)) : '—'}</b></span></div>`).join('');
+      const el = root.querySelector('[data-chart="ewat"]');
+      const bu = root.querySelector('[data-bunit="ewat"]'); if (bu) bu.textContent = `${this._pLabel()} · ${wv[0].unit} per ${{ hour: 'valandą', day: 'dieną', month: 'mėnesį' }[P.bucket]}`;
+      if (el) this._bars(el, P, ts, wv.map((d) => ({ label: d.name, color: d.color, vals: bget(d.id) })), { unit: wv[0].unit });
+    }
+  }
+
+  async _forecast() {
+    if (this._fc && Date.now() - this._fc.t < 900e3) return this._fc.d;
+    const r = await this._hass.callWS({ type: 'energy/solar_forecast' });
+    const m = new Map();
+    for (const v of Object.values(r || {})) for (const [k, wh] of Object.entries(v.wh_hours || {})) { const t = Date.parse(k); m.set(t, (m.get(t) || 0) + wh); }
+    this._fc = { t: Date.now(), d: m };
+    return m;
+  }
+
   /* ----------------------------------------------------------------- labs */
   _labsData() {
     const S = this._hass.states, ids = Object.keys(S);
@@ -2725,6 +2915,7 @@ ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2
       if (kind === 'heat') jobs.push(this._chart(el, [[s('hp_hot_water'), '#ffb38a', 'Karštas vanduo'], [s('hp_supply'), '#f5c56b', 'Tiekimas'], [s('hp_outdoor'), '#b5c4ff', 'Lauke']], P, s('hp_compressor')));
       if (kind === 'vent') jobs.push(this._chart(el, [[s('hrv_supply_temp'), '#f5c56b', 'Į kambarius'], [s('hrv_outdoor'), '#b5c4ff', 'Lauke'], [s('hrv_exhaust_temp'), '#88d1ec', 'Laukan']], P));
       if (kind === 'hist') jobs.push(this._histView(el));
+      // energy charts are drawn by _fillEnergy (they share one statistics request)
     }
     const sparks = [...root.querySelectorAll('[data-spark],[data-spark-id]')];
     if (sparks.length) jobs.push(this._sparks(sparks));
@@ -2767,16 +2958,28 @@ ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2
   _bars(el, P, ts, series, opt = {}) {
     const W = Math.max(300, Math.round(el.clientWidth || 800)), H = Math.max(160, Math.round(el.clientHeight || 230)), X0 = 40, X1 = W - 8, Y0 = 14, Y1 = H - 26;
     const groups = opt.groups || [series.map((_, i) => i)];
+    const neg = opt.neg || [];
     const totals = groups.map((g) => ts.map((_, i) => g.reduce((a, k) => a + (Number.isFinite(series[k].vals[i]) ? Math.max(0, series[k].vals[i]) : 0), 0)));
+    const negT = ts.map((_, i) => neg.reduce((a, k) => a + (Number.isFinite(series[k].vals[i]) ? Math.max(0, series[k].vals[i]) : 0), 0));
     const lineVals = opt.line ? opt.line.vals.filter(Number.isFinite) : [];
-    let mx = Math.max(0, ...totals.flat(), ...lineVals);
-    if (!(mx > 0)) { el.innerHTML = `<div class="empty">Šiam laikotarpiui duomenų nėra.<br><small>Reikia sensorių su ilgalaike statistika (state_class).</small></div>`; return; }
-    const step = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((x) => mx / x <= 4) || 10000;
-    mx = Math.ceil(mx / step) * step;
+    let mx = Math.max(0, ...totals.flat(), ...lineVals), mn = Math.max(0, ...negT);
+    if (!(mx > 0) && !(mn > 0)) { el.innerHTML = `<div class="empty">Šiam laikotarpiui duomenų nėra.<br><small>${esc(opt.empty || 'Reikia sensorių su ilgalaike statistika (state_class).')}</small></div>`; return; }
+    const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((x) => (mx + mn) / x <= 4) || 10000;
+    mx = Math.ceil(mx / step) * step; mn = Math.ceil(mn / step) * step;
     const n = ts.length, slot = (X1 - X0) / n, gw = (slot * 0.74) / groups.length, gap = slot * 0.13;
-    const y = (v) => Y1 - (v / mx) * (Y1 - Y0);
+    const y = (v) => Y1 - ((v + mn) / (mx + mn)) * (Y1 - Y0);
     let svg = '';
-    for (let v = 0; v <= mx + 1e-9; v += step) svg += `<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="#414659" stroke-opacity="${v ? 0.6 : 1}"/><text x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end">${nf(v, step < 1 ? 1 : 0)}</text>`;
+    for (let v = -mn; v <= mx + 1e-9; v += step) svg += `<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="#414659" stroke-opacity="${Math.abs(v) < 1e-9 ? 1 : 0.6}"/><text x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end">${nf(Math.abs(v), step < 1 ? 1 : 0)}</text>`;
+    ts.forEach((_, i) => {
+      let base = 0;
+      for (const k of neg) {
+        const v = series[k].vals[i];
+        if (!(v > 0)) continue;
+        const x = X0 + i * slot + gap, h = Math.max(0.8, (v / (mx + mn)) * (Y1 - Y0));
+        svg += `<rect class="b neg" x="${x.toFixed(1)}" y="${y(-base).toFixed(1)}" width="${Math.max(1, slot * 0.74).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, slot / 4).toFixed(1)}" fill="${series[k].color}" style="animation-delay:${Math.min(0.9, i * (0.9 / Math.max(n, 1))).toFixed(2)}s"/>`;
+        base += v;
+      }
+    });
     const delay = (i) => Math.min(0.9, i * (0.9 / Math.max(n, 1)));
     groups.forEach((g, gi) => {
       ts.forEach((_, i) => {
@@ -2784,7 +2987,7 @@ ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2
         for (const k of g) {
           const v = series[k].vals[i];
           if (!(v > 0)) continue;
-          const x = X0 + i * slot + gap + gi * gw, h = Math.max(0.8, (v / mx) * (Y1 - Y0));
+          const x = X0 + i * slot + gap + gi * gw, h = Math.max(0.8, (v / (mx + mn)) * (Y1 - Y0));
           svg += `<rect class="b" x="${x.toFixed(1)}" y="${(y(base) - h).toFixed(1)}" width="${Math.max(1, gw - (groups.length > 1 ? 1.5 : 0)).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, gw / 3).toFixed(1)}" fill="${series[k].color}" style="animation-delay:${delay(i).toFixed(2)}s"/>`;
           base += v;
         }
