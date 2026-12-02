@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.2';
-const VERSION = '0.6.2';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.3';
+const VERSION = '0.6.3';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -1604,7 +1604,8 @@ ${sections}
     orb.setAttribute('opacity', night ? 0.35 : 0.18);
     const solar = Number.isFinite(c.solar) ? c.solar : 0;
     const ratio = Math.max(0, Math.min(1, solar / 5000));
-    root.getElementById('pvGlow').setAttribute('opacity', solar > 20 ? (0.18 + 0.6 * ratio).toFixed(2) : 0);
+    root.getElementById('pvGlow').setAttribute('opacity', solar > 20 ? (iso ? 1 : (0.18 + 0.6 * ratio).toFixed(2)) : 0);
+    if (iso) root.querySelectorAll('[data-pvs]').forEach((pg) => { const st = (this.config.pv || [])[+pg.dataset.pvs]; const w = st ? this._watts(st.entity) : solar / 2; pg.setAttribute('opacity', Number.isFinite(w) && w > 10 ? (0.12 + 0.7 * Math.min(1, w / 2500)).toFixed(2) : 0); });
     root.getElementById('rays').setAttribute('opacity', solar > 20 && !night ? 0.6 : 0);
     const flow = (id, on, watts, rev = false) => {
       const el = root.getElementById(id);

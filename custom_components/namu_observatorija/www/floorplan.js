@@ -731,11 +731,20 @@ if (!customElements.get('observatorija-floorplan-card')) {
 const ISO = { c: 0.866, s: 0.5 };
 const isoP = (x, y, z = 0) => [(x - y) * ISO.c, (x + y) * ISO.s - z];
 const isoMatrix = `matrix(${ISO.c} ${ISO.s} ${-ISO.c} ${ISO.s} 0 0)`;
+/** PV arrays as seen on the aerial photo (plan cm): two on the garage/wing roofs, rows over the kitchen, columns on the bedroom wing. */
+const ISO_PV = [
+  { x: 40, y: 20, w: 780, d: 230, dir: 'n', s: 1 },
+  { x: 1520, y: 950, w: 500, d: 240, dir: 'n', s: 1 },
+  { x: 1280, y: 1320, w: 520, d: 190, dir: 's', s: 1 },
+  { x: 1600, y: 1510, w: 440, d: 660, dir: 'w', s: 0 },
+];
 export function isoScene(plan, opts = {}) {
   const H = opts.wallHeight || 110;
   const [W, D] = plan.size;
   // anchors outside the walls: grid pole, heat-pump unit, PV arrays (plan cm)
-  const A = { pole: [-220, 520], hp: [440, 930], pv: plan.pv || [[1020, 960, 420, 230], [600, 1180, 300, 300]], ...(opts.anchors || {}) };
+  const A = { pole: [-220, 520], hp: [440, 930], pv: plan.pv || ISO_PV, ...(opts.anchors || {}) };
+  // PV array: [x, y, w, d] or { x, y, w, d, dir: 's'|'n'|'e'|'w' (slope faces), s: string index }
+  const PV = A.pv.map((a) => (Array.isArray(a) ? { x: a[0], y: a[1], w: a[2], d: a[3], dir: 's', s: 0 } : { dir: 's', s: 0, ...a }));
   const corners = [[0, 0], [W, 0], [W, D], [0, D], A.pole, A.hp].map(([x, y]) => isoP(x, y));
   const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
   const pad = 140;
@@ -772,14 +781,20 @@ export function isoScene(plan, opts = {}) {
   }).join('');
   const cars = (plan.items || []).filter((it) => it.kind === 'furniture' && it.type === 'car').map((it) => `<g transform="translate(${it.x} ${it.y}) rotate(${it.rot || 0})">${PREFABS.car.draw(it.w, it.d)}</g>`).join('');
   // PV arrays lifted above the roofline
-  const pvSvg = A.pv.map(([x, y, w, d], i) => {
-    const z = H + 150;
-    const q = [isoP(x, y, z), isoP(x + w, y, z), isoP(x + w, y + d, z + 40), isoP(x, y + d, z + 40)];
+  // the panel plane is tilted: the edge away from the sun side sits 60 cm higher
+  const pvZ = (a, x, y) => { const z = H + 120, k = 60; return z + (a.dir === 's' ? k * (1 - (y - a.y) / a.d) : a.dir === 'n' ? k * ((y - a.y) / a.d) : a.dir === 'e' ? k * (1 - (x - a.x) / a.w) : k * ((x - a.x) / a.w)); };
+  const pvQ = (a) => [[a.x, a.y], [a.x + a.w, a.y], [a.x + a.w, a.y + a.d], [a.x, a.y + a.d]].map(([x, y]) => isoP(x, y, pvZ(a, x, y)));
+  const pvSvg = PV.map((a) => {
+    const rows = a.dir === 's' || a.dir === 'n';
+    const n = Math.max(2, Math.round((rows ? a.d : a.w) / 105)), m = Math.max(2, Math.round((rows ? a.w : a.d) / 175));
     const cells = [];
-    for (let k = 1; k < 4; k++) { const t = k / 4; const p1 = isoP(x + w * t, y, z), p2 = isoP(x + w * t, y + d, z + 40); cells.push(`<line class="pvl" x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}"/>`); }
-    return `<g class="pv"><polygon class="pvp" points="${q.map((p) => p.join(',')).join(' ')}"/>${cells.join('')}</g>`;
+    const ln = (x1, y1, x2, y2, cls) => { const p1 = isoP(x1, y1, pvZ(a, x1, y1)), p2 = isoP(x2, y2, pvZ(a, x2, y2)); cells.push(`<line class="${cls}" x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}"/>`); };
+    for (let k = 1; k < n; k++) { const t = k / n; if (rows) ln(a.x, a.y + a.d * t, a.x + a.w, a.y + a.d * t, 'pvl'); else ln(a.x + a.w * t, a.y, a.x + a.w * t, a.y + a.d, 'pvl'); }
+    for (let k = 1; k < m; k++) { const t = k / m; if (rows) ln(a.x + a.w * t, a.y, a.x + a.w * t, a.y + a.d, 'pvl2'); else ln(a.x, a.y + a.d * t, a.x + a.w, a.y + a.d * t, 'pvl2'); }
+    return `<g class="pv"><polygon class="pvp" points="${pvQ(a).map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>${cells.join('')}</g>`;
   }).join('');
-  const pvC = isoP(A.pv[0][0] + A.pv[0][2] / 2, A.pv[0][1] + A.pv[0][3] / 2, H + 170);
+  const big = PV.reduce((b, a) => (a.w * a.d > b.w * b.d ? a : b), PV[0]);
+  const pvC = isoP(big.x + big.w / 2, big.y + big.d / 2, H + 170);
   const home = isoP(W * 0.55, D * 0.55, 0);
   const bl = isoP(W + 220, D * 0.42);
   const pole = isoP(...A.pole), hp = isoP(...A.hp);
@@ -820,7 +835,7 @@ ${facesSvg}
 <path id="fGrid" class="flow off" d="M${pole[0] - 50} ${pole[1] - 350} Q ${(pole[0] + entry[0]) / 2} ${pole[1] - 200} ${entry[0]} ${entry[1] - H}" stroke="#5dd5fb" stroke-width="8"/>
 <path id="fHp" class="flow off" d="M${hp[0]} ${hp[1] - 50} Q ${(hp[0] + katil[0]) / 2} ${hp[1] - 90} ${katil[0]} ${katil[1] - 30}" stroke="#ffb38a" stroke-width="8"/>
 ${pvSvg}
-<g id="pvGlow" opacity="0" style="transition:opacity 1.5s" filter="url(#glow)">${A.pv.map(([x, y, w, d]) => { const z = H + 150; return `<polygon fill="#f5c56b" opacity=".55" points="${[isoP(x, y, z), isoP(x + w, y, z), isoP(x + w, y + d, z + 40), isoP(x, y + d, z + 40)].map((p) => p.join(',')).join(' ')}"/>`; }).join('')}</g>
+<g id="pvGlow" opacity="0" style="transition:opacity 1.5s" filter="url(#glow)">${PV.map((a) => `<polygon fill="#f5c56b" opacity=".55" data-pvs="${a.s}" style="transition:opacity 1.5s" points="${pvQ(a).map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>`).join('')}</g>
 <path id="fSolar" class="flow off" d="M${pvC[0]} ${pvC[1]} Q ${(pvC[0] + home[0]) / 2 + 80} ${(pvC[1] + home[1]) / 2 - 120} ${home[0]} ${home[1] - H}" stroke="#f5c56b" stroke-width="8"/>
 <g class="isolbl">
  <text x="${vb[0] + 70}" y="${vb[1] + 110}" class="tl1">Namai</text><text id="tLine" x="${vb[0] + 90}" y="${vb[1] + 140}" class="tl2">—</text>
@@ -846,7 +861,7 @@ svg.iso{width:100%;height:100%;display:block}
 .iso .ilight.on .igf,.iso .ilight.on .ig{opacity:var(--lo,.8)}
 .iso .ilight.on .ilf{fill:var(--lc,#ffd58a)}.iso .ilight.on .il{stroke:var(--lc,#ffd58a)}
 .iso .cars .f{fill:#1d2030;stroke:#5b6480;stroke-width:2}.iso .cars .l{fill:none;stroke:#414659;stroke-width:2}
-.iso .pvp{fill:#1f3a4a;stroke:#7fb8d0;stroke-width:3}.iso .pvl{stroke:#7fb8d0;stroke-width:2;opacity:.6}
+.iso .pvp{fill:#1c2f44;fill-opacity:.62;stroke:#7fb8d0;stroke-width:3}.iso .pvl{stroke:#7fb8d0;stroke-width:2;opacity:.6}.iso .pvl2{stroke:#7fb8d0;stroke-width:1.2;opacity:.3}
 .iso .hpb.r{fill:#3a4570}.iso .hpb.l{fill:#2a3150}.iso .hpt{fill:#4a5272}.iso .hpc{fill:#141722;stroke:#5b6480;stroke-width:3}
 .iso .isolbl text{font-family:'Google Sans',Roboto,sans-serif}
 .iso .tk{fill:#8b90a5;font-size:66px}
