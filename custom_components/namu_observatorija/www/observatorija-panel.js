@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.3';
-const VERSION = '0.6.3';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.4';
+const VERSION = '0.6.4';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -813,6 +813,43 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 @media(max-width:1150px){.secgrid,.ctlgrid{grid-template-columns:1fr}.alertrow{grid-template-columns:1fr 1fr}}
 @media(max-width:870px){.cams{grid-template-columns:1fr}.alarm{flex-direction:column;align-items:stretch;text-align:center}.ashield{width:120px;margin:0 auto}.aact{justify-content:center}.keypad{margin:14px auto 0}.qacts{grid-template-columns:1fr 1fr}.qa{padding:10px}.qi{width:36px;height:36px}
  nav{display:flex!important;overflow-x:auto;scrollbar-width:none;gap:2px}nav::-webkit-scrollbar{display:none}nav button{flex:0 0 64px}}
+
+/* ---- mobile ---- */
+@media(max-width:870px){
+ .wrap{display:block}
+ aside:not(.notes){position:sticky;top:0;z-index:6;width:auto;height:auto;padding:8px 0;border:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+ aside:not(.notes) .brand{display:none}
+ nav{display:flex!important;margin:0;gap:6px;overflow-x:auto;padding:0 12px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent)}
+ nav::-webkit-scrollbar{display:none}
+ nav button{flex:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:7px!important;padding:8px 14px!important;border-radius:999px!important;font-size:13px!important;background:var(--panel);scroll-snap-align:center}
+ nav button span{font-size:13px!important;display:inline!important}
+ nav ha-icon{--mdc-icon-size:18px}
+ main{padding:12px 12px 16px}
+ header{margin-bottom:14px;gap:10px;align-items:center}
+ .ht{min-width:0;flex:1}
+ h1{font-size:22px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .mode{gap:8px}.mode #clock{display:none}
+ .icon-btn{width:38px;height:38px}
+ .card{padding:16px;border-radius:20px}
+ .scene{padding:0}
+ .overview-grid,.lower-grid,.copgrid,.ctlgrid,.secgrid{gap:12px}
+ .lower-grid,.copgrid,.ctlgrid,.cams{margin-top:12px}
+ .energy-cards{gap:10px}.energy-card{padding:14px}
+ .reading{font-size:26px!important}
+ .pbar{margin-bottom:14px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+ .isoscene svg{height:300px}
+ .scene-caption{padding:2px 16px 14px}.scene-caption h2{font-size:15px}
+ .sumhead{margin:20px 2px 10px}
+ .kpis{gap:10px}.kpi{padding:14px;min-height:108px}
+ .four{gap:10px;margin-bottom:12px}
+ .crow{flex-direction:column;align-items:stretch;gap:8px}.crow>.seg,.crow>.step,.crow>.rng,.crow>.pillbtn{align-self:flex-start;max-width:100%}
+ .seg{overflow-x:auto;flex-wrap:nowrap;max-width:100%}
+ .rooms{grid-template-columns:1fr;gap:12px}
+ .tiles{grid-template-columns:1fr 1fr}
+ footer{margin-top:12px}
+ .diagram{padding:10px}
+ .diagram text{font-size:17px;letter-spacing:0}.diagram text.lbl{font-size:15px;letter-spacing:.5px}.diagram text.big{font-size:28px}
+}
 ${ISO_CSS}
 `;
 
@@ -1021,6 +1058,7 @@ class NamuObservatorijaPanel extends HTMLElement {
 </div>
 <div class="toasts" id="toasts"></div>`;
     this._wire();
+    if (innerWidth <= 870) requestAnimationFrame(() => this.shadowRoot.querySelector('nav [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
     this._clock();
     this._refresh(true);
     this._drawCharts(false);
@@ -1271,12 +1309,12 @@ ${this._sumHead()}
  <path d="M372 150 H428 M400 122 V178" stroke="#414659"/>
  <g transform="translate(600 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanS" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#f5c56b" stroke-width="3" stroke-linecap="round"/></g></g>
  <g transform="translate(200 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanE" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#ffb38a" stroke-width="3" stroke-linecap="round"/></g></g>
- <text x="40" y="30" class="lbl">LAUKO ORAS</text><text x="40" y="52" class="big" data-ent="${esc(s('hrv_outdoor'))}" data-plain="1">—</text>
- <text x="760" y="30" class="lbl" text-anchor="end">IŠ KAMBARIŲ</text><text x="760" y="52" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
- <text x="760" y="268" class="lbl" text-anchor="end">Į KAMBARIUS</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
- <text x="40" y="268" class="lbl">LAUKAN</text><text x="40" y="292" class="big" id="vExhTxt">—</text>
+ <text x="40" y="22" class="lbl">LAUKO ORAS</text><text x="40" y="56" class="big" data-ent="${esc(s('hrv_outdoor'))}" data-plain="1">—</text>
+ <text x="760" y="22" class="lbl" text-anchor="end">IŠ KAMBARIŲ</text><text x="760" y="56" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
+ <text x="760" y="256" class="lbl" text-anchor="end">Į KAMBARIUS</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
+ <text x="40" y="256" class="lbl">LAUKAN</text><text x="40" y="292" class="big" id="vExhTxt">—</text>
  <text x="400" y="232" class="lbl" text-anchor="middle" id="vBypass">APĖJIMAS —</text>
- <text x="400" y="30" class="lbl" text-anchor="middle">ATGAUNAMA ŠILUMOS</text><text x="400" y="54" class="big" text-anchor="middle" id="vRec">—</text>
+ <text x="400" y="22" class="lbl" text-anchor="middle">ATGAUNAMA ŠILUMOS</text><text x="400" y="56" class="big" text-anchor="middle" id="vRec">—</text>
 </svg></article>
 <div class="four" style="margin-top:20px">
  ${this._stat('Tiekiamas srautas', 'hrv_supply_flow', 'gold', '', 'd1')}

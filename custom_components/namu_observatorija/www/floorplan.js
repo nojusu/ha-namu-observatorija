@@ -731,10 +731,8 @@ if (!customElements.get('observatorija-floorplan-card')) {
 const ISO = { c: 0.866, s: 0.5 };
 const isoP = (x, y, z = 0) => [(x - y) * ISO.c, (x + y) * ISO.s - z];
 const isoMatrix = `matrix(${ISO.c} ${ISO.s} ${-ISO.c} ${ISO.s} 0 0)`;
-/** PV arrays as seen on the aerial photo (plan cm): two on the garage/wing roofs, rows over the kitchen, columns on the bedroom wing. */
+/** PV arrays from the aerial photo (plan cm): rows over the kitchen (south string), columns on the bedroom wing (west string). */
 const ISO_PV = [
-  { x: 40, y: 20, w: 780, d: 230, dir: 'n', s: 1 },
-  { x: 1520, y: 950, w: 500, d: 240, dir: 'n', s: 1 },
   { x: 1280, y: 1320, w: 520, d: 190, dir: 's', s: 1 },
   { x: 1600, y: 1510, w: 440, d: 660, dir: 'w', s: 0 },
 ];
