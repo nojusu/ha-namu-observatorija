@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.4';
-const VERSION = '0.6.4';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.5';
+const VERSION = '0.6.5';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -689,7 +689,12 @@ details.grp .upd{padding-left:12px}
 .lvl-warn .ni{color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel-hi))}.lvl-bad .ni{color:var(--orange);background:color-mix(in srgb,var(--orange) 18%,var(--panel-hi))}
 .ni ha-icon{--mdc-icon-size:22px}.gl{font-size:15px}
 .a-spin .ni ha-icon,.a-spin .ni .gl{animation:spin 1.6s linear infinite;display:inline-block}
-.a-pulse .ni{animation:npulse 1.8s ease-in-out infinite}
+.a-pulse .ni,.note-card.hot .ni{animation:npulse 1.8s ease-in-out infinite}
+.lvl-bad.hot .ni{animation-duration:1s}
+.ngroup{display:flex;align-items:center;gap:8px;margin:8px 6px -2px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--outline)}
+.ngroup:first-child{margin-top:0}
+.ngroup i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--panel-hi);display:grid;place-items:center;font-size:10px;padding:0 5px;letter-spacing:0}
+.ngroup:after{content:'';flex:1;height:1px;background:color-mix(in srgb,var(--line) 60%,transparent)}
 @keyframes npulse{50%{box-shadow:0 0 0 8px transparent,0 0 18px currentColor}0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 40%,transparent)}}
 .a-shake .ni ha-icon,.a-shake .ni .gl{animation:shake .5s ease-in-out infinite;display:inline-block}
 @keyframes shake{25%{transform:translate(-1px,1px) rotate(-3deg)}75%{transform:translate(1px,-1px) rotate(3deg)}}
@@ -2135,12 +2140,27 @@ ${sections}
         if (v >= 92) out.push({ id: 'mem' + k, title: `${(S[k].attributes.friendly_name || k).replace(/\s*Atminties naudojimo procentas$/i, '')}: RAM ${v >= 100 ? 'pilna' : 'beveik pilna'}`, sub: `užimta ${nf(v, 0)} %`, icon: 'mdi:memory', level: 'warn', go: 'labs', since: Date.parse(S[k].last_changed) });
       }
     }
+    // group (same device together), then most important first, newest first – inside groups and between them
     const rank = { bad: 0, warn: 1, info: 2 };
-    return out.sort((a, b) => (rank[a.level] - rank[b.level]) || ((b.since || 0) - (a.since || 0)));
+    const groupOf = (a) => {
+      const k = `${a.id} ${a.entity || ''} ${a.more || ''} ${a.go || ''}`.toLowerCase();
+      if (/rekup|rekuperator|modbus/.test(k)) return 'Rekuperatorius';
+      if (/alarm|security|garage|camera|person|car/.test(k)) return 'Apsauga';
+      if (/vitocal|heating|šildym|sildym|dhw/.test(k)) return 'Šildymas';
+      if (/skalb|indaplov|dukofki|vacuum|robot/.test(k)) return 'Buitis';
+      if (/upd|bak|mem|labs/.test(k)) return 'Sistema';
+      return 'Kita';
+    };
+    out.forEach((a) => { a.group = groupOf(a); a.since = Number.isFinite(a.since) ? a.since : 0; });
+    const cmp = (a, b) => (rank[a.level] - rank[b.level]) || (b.since - a.since);
+    const groups = new Map();
+    for (const a of out) (groups.get(a.group) || groups.set(a.group, []).get(a.group)).push(a);
+    const sorted = [...groups.values()].map((g) => g.sort(cmp)).sort((g1, g2) => cmp(g1[0], g2[0]));
+    return sorted.flat();
   }
 
   _noteHtml(a, toast = false) {
-    return `<div class="note-card lvl-${a.level} ${a.anim ? 'a-' + a.anim : ''} ${toast ? 'toast' : ''}" data-nid="${esc(a.id)}">
+    return `<div class="note-card lvl-${a.level} ${a.anim ? 'a-' + a.anim : ''} ${a.level !== 'info' ? 'hot' : ''} ${toast ? 'toast' : ''}" data-nid="${esc(a.id)}">
  <div class="ni">${this._ic(a.icon, a.level === 'bad' ? '!' : '●')}</div>
  <div class="nb"><b>${esc(a.title)}</b>${a.sub ? `<small>${a.sub}</small>` : ''}${a.timer || a.progress ? `<div class="nprog"><i data-ntimer="${esc(a.timer)}" data-nprog="${esc(a.progress)}"></i></div>` : ''}</div>
  ${a.action && !toast ? `<button class="mini" data-nact="${esc(a.id)}">${esc(a.action.label || 'Vykdyti')}</button>` : ''}${toast ? '<button class="nx" aria-label="Uždaryti">✕</button>' : ''}</div>`;
@@ -2151,13 +2171,13 @@ ${sections}
     if (!list) return;
     const al = this._alerts();
     this._alertList = al;
-    const sig = JSON.stringify(al.map((a) => [a.id, a.title, a.sub.replace(/data-tleft="[^"]*">[^<]*/, '')]));
+    const sig = JSON.stringify(al.map((a) => [a.id, a.group, a.level, a.title, a.sub.replace(/data-tleft="[^"]*">[^<]*/, '')]));
     const bn = root.getElementById('bellN'), nc = root.getElementById('notesCount');
     if (bn) { bn.hidden = !al.length; bn.textContent = al.length; bn.className = al.some((a) => a.level === 'bad') ? 'bad' : al.some((a) => a.level === 'warn') ? 'warn' : ''; }
     if (nc) nc.textContent = al.length ? String(al.length) : '';
     if (list._sig !== sig) {
       list._sig = sig;
-      list.innerHTML = al.length ? al.map((a) => this._noteHtml(a)).join('') : `<div class="calm"><span>${this._ic('mdi:check', '✓')}</span><b>Viskas ramu</b><small>Naujų pranešimų nėra.</small></div>`;
+      list.innerHTML = al.length ? al.map((a, i) => (i === 0 || al[i - 1].group !== a.group ? `<div class="ngroup"><span>${esc(a.group)}</span><i>${al.filter((x) => x.group === a.group).length}</i></div>` : '') + this._noteHtml(a)).join('') : `<div class="calm"><span>${this._ic('mdi:check', '✓')}</span><b>Viskas ramu</b><small>Naujų pranešimų nėra.</small></div>`;
       // toasts for new alerts when the rail is not visible
       const seen = this._seenAlerts;
       this._seenAlerts = new Set(al.map((a) => a.id));
