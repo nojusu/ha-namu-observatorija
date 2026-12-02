@@ -11,7 +11,7 @@ Atskiras skydelis šoniniame meniu („Observatorija“). Tavo esami dashboard'a
 
 ## Redagavimas
 - **✎ Redaguoti** parodo pieštukus ant kortelių. Paspaudus pieštuką atsidaro to sensoriaus laukas.
-- **Pritaikyk**: visi sensoriai, kambariai (šviesos, galia, temperatūra, judesys), papildomos plytelės, eksportas ir importas.
+- **Nustatymai**: visi sensoriai, kambariai (šviesos, galia, temperatūra, judesys), papildomos plytelės, eksportas ir importas.
 - **↻ Sugeneruoti iš HA zonų** sukuria kambarius iš tavo Areas.
 - Konfigūracija saugoma `/config/.storage/namu_observatorija.config`, todėl ji vienoda visuose įrenginiuose.
 
@@ -33,6 +33,29 @@ height: 520px
 title: Namai
 ```
 Planas saugomas tik tavo HA (`.storage`), ne repozitorijoje.
+
+## Laikotarpiai
+Apžvalgoje, Šildyme ir Vėdinime viršuje pasirink laikotarpį: šiandien, vakar, 7 dienos, šis mėnuo, praėjęs mėnuo, šie metai.
+Suvestinės ir grafikai skaičiuojami iš HA ilgalaikės statistikos ir lyginami su ankstesniu tokiu pat laikotarpiu.
+
+### Ilgalaikė statistika
+HA kaupia statistiką tik sensoriams, turintiems `state_class`. Rekuperatoriaus Modbus sensoriai jo neturi,
+todėl vėdinimo duomenys rodomi tik ~10 dienų atgal. Pridėk `state_class` į `configuration.yaml`:
+```yaml
+homeassistant:
+  customize_glob:
+    "sensor.tamburas_katiline_rekupas_*_temperatura":
+      state_class: measurement
+    "sensor.tamburas_katiline_rekupas_*_dregme":
+      state_class: measurement
+    "sensor.tamburas_katiline_rekupas_*srautas":
+      state_class: measurement
+```
+Arba geriau – tiesiai Modbus sensorių aprašyme (`state_class: measurement`). Statistika pradės kauptis nuo perkrovimo.
+
+## Labs
+Proxmox mazgas, virtualios mašinos ir konteineriai, saugyklos, atnaujinimai (su mygtuku „Atnaujinti“) ir atsarginės kopijos.
+Viskas randama automatiškai: Proxmox VE integracijos sensoriai (`*_cpu_usage`, `*_memory_usage_percentage`…), visi `update.*` ir HA backup sensoriai.
 
 ## Atnaujinimas
 Pakeisk `www/observatorija-panel.js` ir `manifest.json`/`const.py` versiją, tada perkrauk HA.

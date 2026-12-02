@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.4.1';
-const VERSION = '0.4.1';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.5.0';
+const VERSION = '0.5.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -15,8 +15,9 @@ const SLOTS = {
     fields: [
       ['solar_power', 'Saulės galia dabar', ['sensor'], 'W'],
       ['solar_today', 'Pagaminta šiandien', ['sensor'], 'kWh'],
+      ['solar_energy', 'Saulės gamybos skaitiklis', ['sensor'], 'kWh, kaupiamas (laikotarpiams)'],
       ['solar_forecast', 'Gamybos prognozė šiandien', ['sensor'], 'kWh'],
-      ['grid_power', 'Tinklas (+ importas / − eksportas)', ['sensor'], 'W, pvz. P1 skaitiklis'],
+      ['grid_power', 'Tinklas (+ perkama / − atiduodama)', ['sensor'], 'W, pvz. P1 skaitiklis'],
       ['home_power', 'Namų suvartojimas', ['sensor'], 'tuščia = saulė + tinklas'],
       ['battery', 'Baterija / ESO pasaugojimas', ['sensor'], '% arba kWh'],
       ['outdoor_temp', 'Lauko temperatūra', ['sensor'], '°C'],
@@ -36,7 +37,7 @@ const SLOTS = {
       ['hp_return', 'Grįžtamoji temperatūra', ['sensor'], '°C'],
       ['hp_flow', 'Vandens srautas', ['sensor'], 'm³/h'],
       ['hp_pressure', 'Slėgis', ['sensor'], 'bar'],
-      ['hp_today', 'Elektra šiandien (viso)', ['sensor'], 'kWh'],
+      ['hp_today', 'Elektra šiandien (iš viso)', ['sensor'], 'kWh'],
       ['hp_heating_today', 'Elektra šildymui šiandien', ['sensor'], 'kWh'],
       ['hp_dhw_today', 'Elektra karštam vandeniui šiandien', ['sensor'], 'kWh'],
       ['hp_scop', 'SCOP (visa sistema)', ['sensor'], ''],
@@ -44,8 +45,10 @@ const SLOTS = {
       ['hp_scop_dhw', 'SCOP karštam vandeniui', ['sensor'], ''],
       ['hp_compressor_hours', 'Kompresoriaus valandos', ['sensor'], 'h'],
       ['hp_compressor_starts', 'Kompresoriaus paleidimai', ['sensor'], ''],
-      ['hp_rod_hours', 'Šildymo strypo valandos', ['sensor'], 'h'],
-      ['hp_thermal', 'Šiluminė galia (viso)', ['sensor'], 'W'],
+      ['hp_rod_hours', 'Teno darbo valandos', ['sensor'], 'h'],
+      ['hp_heat_heating', 'Pagaminta šiluma šildymui', ['sensor'], 'kWh, kaupiamas'],
+      ['hp_heat_dhw', 'Pagaminta šiluma karštam vandeniui', ['sensor'], 'kWh, kaupiamas'],
+      ['hp_thermal', 'Šiluminė galia (iš viso)', ['sensor'], 'W'],
       ['hp_thermal_heating', 'Šiluminė galia šildymui', ['sensor'], 'W'],
       ['hp_thermal_dhw', 'Šiluminė galia karštam vandeniui', ['sensor'], 'W'],
       ['hp_cop_system_today', 'COP sistemos – šiandien', ['sensor'], ''],
@@ -69,16 +72,16 @@ const SLOTS = {
       ['hrv_outdoor', 'Įeinantis lauko oras', ['sensor'], '°C'],
       ['hrv_supply_temp', 'Tiekiamo oro temperatūra', ['sensor'], '°C'],
       ['hrv_supply_hum', 'Tiekiamo oro drėgmė', ['sensor'], '%'],
-      ['hrv_exhaust_temp', 'Šalinamo oro temperatūra', ['sensor'], '°C'],
-      ['hrv_exhaust_hum', 'Šalinamo oro drėgmė', ['sensor'], '%'],
+      ['hrv_exhaust_temp', 'Išmetamo oro temperatūra', ['sensor'], '°C (laukan)'],
+      ['hrv_exhaust_hum', 'Išmetamo oro drėgmė', ['sensor'], '%'],
       ['hrv_supply_flow', 'Tiekiamas srautas', ['sensor'], 'm³/h'],
       ['hrv_exhaust_flow', 'Šalinamas srautas', ['sensor'], 'm³/h'],
       ['hrv_supply_rpm', 'Tiekimo ventiliatorius', ['sensor'], 'RPM'],
-      ['hrv_exhaust_rpm', 'Ištraukimo ventiliatorius', ['sensor'], 'RPM'],
-      ['hrv_bypass', 'Bypass būsena', ['sensor', 'binary_sensor'], ''],
+      ['hrv_exhaust_rpm', 'Šalinimo ventiliatorius', ['sensor'], 'RPM'],
+      ['hrv_bypass', 'Apėjimo (bypass) būsena', ['sensor', 'binary_sensor'], ''],
       ['hrv_filter', 'Filtro statusas', ['sensor', 'binary_sensor'], ''],
       ['hrv_filter_days', 'Filtro naudojimo dienos', ['sensor'], 'd'],
-      ['hrv_boost', 'Boost režimas', ['switch', 'input_boolean'], ''],
+      ['hrv_boost', 'Intensyvus vėdinimas (boost)', ['switch', 'input_boolean'], ''],
     ],
   },
 };
@@ -90,6 +93,7 @@ const DEFAULTS = {
   slots: {
     solar_power: 'sensor.inverteris_ac_output_total_power',
     solar_today: 'sensor.inverteris_energy_today',
+    solar_energy: 'sensor.inverteris_energy_total',
     solar_forecast: 'sensor.energy_production_today',
     grid_power: '',
     home_power: '',
@@ -115,6 +119,8 @@ const DEFAULTS = {
     hp_compressor_hours: 'sensor.e3_vitocal_compressor_hours',
     hp_compressor_starts: 'sensor.e3_vitocal_compressor_starts',
     hp_rod_hours: 'sensor.e3_vitocal_10_heating_rod_hours',
+    hp_heat_heating: 'sensor.vitocal_heat_heating',
+    hp_heat_dhw: 'sensor.vitocal_heat_dhw',
     hp_thermal: 'sensor.vitocal_thermal_power',
     hp_thermal_heating: 'sensor.vitocal_thermal_power_heating',
     hp_thermal_dhw: 'sensor.vitocal_thermal_power_dhw',
@@ -194,14 +200,15 @@ const VIEWS = [
   ['heating', '◷', 'Šildymas'],
   ['ventilation', '≋', 'Vėdinimas'],
   ['rooms', '▦', 'Kambariai'],
+  ['labs', '⚗', 'Labs'],
   ['history', '↗', 'Istorija'],
-  ['settings', '＋', 'Pritaikyk'],
+  ['settings', '＋', 'Nustatymai'],
 ];
-const MDI = { overview: 'mdi:home-outline', plan: 'mdi:floor-plan', heating: 'mdi:heat-pump-outline', ventilation: 'mdi:fan', rooms: 'mdi:sofa-outline', history: 'mdi:chart-timeline-variant', settings: 'mdi:tune-variant' };
+const MDI = { overview: 'mdi:home-outline', plan: 'mdi:floor-plan', heating: 'mdi:heat-pump-outline', ventilation: 'mdi:fan', rooms: 'mdi:sofa-outline', history: 'mdi:chart-timeline-variant', labs: 'mdi:flask-outline', settings: 'mdi:tune-variant' };
 const TITLES = {
   plan: 'Planas',
   heating: 'Šildymas', ventilation: 'Vėdinimas', rooms: 'Kambariai',
-  history: 'Istorija', settings: 'Nustatymai',
+  history: 'Istorija', settings: 'Nustatymai', labs: 'Labs',
 };
 const COLORS = { gold: '#f5c56b', orange: '#ffb38a', sage: '#5dd5fb', blue: '#b5c4ff', rose: '#ffb1c8' };
 const WEATHER_LT = {
@@ -215,9 +222,64 @@ const ents = (x) => (Array.isArray(x) ? x : x ? [x] : []);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const nf = (n, d) => (Math.abs(n) < 0.5 * Math.pow(10, -d) ? 0 : n).toLocaleString('lt-LT', { minimumFractionDigits: d, maximumFractionDigits: d });
+const PERIODS = [['today', 'Šiandien'], ['yesterday', 'Vakar'], ['week', '7 dienos'], ['month', 'Šis mėnuo'], ['last_month', 'Praėjęs mėnuo'], ['year', 'Šie metai']];
+const PREV = { today: 'vakar tuo pačiu metu', yesterday: 'užvakar', week: 'ankstesnės 7 dienos', month: 'praėjęs mėnuo tuo pačiu metu', last_month: 'užpraėjęs mėnuo', year: 'pernai tuo pačiu metu' };
+/** Lithuanian plural: pl(5, 'šviesa', 'šviesos', 'šviesų') → 'šviesos'. */
+const pl = (n, one, few, many) => { const a = Math.abs(Math.round(n)) % 100, b = a % 10; return b === 1 && a !== 11 ? one : b >= 2 && (a < 10 || a > 20) ? few : many; };
+function periodRange(k, now = new Date()) {
+  const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), h = now.getHours(), mi = now.getMinutes(), se = now.getSeconds();
+  const at = (y, m, d, hh = 0, mm = 0, ss = 0) => new Date(y, m, d, hh, mm, ss);
+  let s, e, ps, pe, bucket;
+  if (k === 'yesterday') { s = at(Y, M, D - 1); e = at(Y, M, D); ps = at(Y, M, D - 2); pe = s; bucket = 'hour'; }
+  else if (k === 'week') { s = at(Y, M, D - 6); e = now; ps = at(Y, M, D - 13); pe = at(Y, M, D - 7, h, mi, se); bucket = 'day'; }
+  else if (k === 'month') { s = at(Y, M, 1); e = now; ps = at(Y, M - 1, 1); pe = new Date(Math.min(+at(Y, M - 1, D, h, mi, se), +s)); bucket = 'day'; }
+  else if (k === 'last_month') { s = at(Y, M - 1, 1); e = at(Y, M, 1); ps = at(Y, M - 2, 1); pe = s; bucket = 'day'; }
+  else if (k === 'year') { s = at(Y, 0, 1); e = now; ps = at(Y - 1, 0, 1); pe = at(Y - 1, M, D, h, mi, se); bucket = 'month'; }
+  else { k = 'today'; s = at(Y, M, D); e = now; ps = at(Y, M, D - 1); pe = at(Y, M, D - 1, h, mi, se); bucket = 'hour'; }
+  return { k, s: +s, e: +e, ps: +ps, pe: +pe, bucket };
+}
+function bucketStart(t, b) {
+  const d = new Date(t);
+  if (b === 'hour') return +new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours());
+  if (b === 'day') return +new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return +new Date(d.getFullYear(), d.getMonth(), 1);
+}
+function bucketNext(t, b) {
+  const d = new Date(t);
+  if (b === 'hour') return +new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1);
+  if (b === 'day') return +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  return +new Date(d.getFullYear(), d.getMonth() + 1, 1);
+}
+function bucketList(s, e, b) { const out = []; for (let t = bucketStart(s, b); t < e; t = bucketNext(t, b)) out.push(t); return out; }
+/** Statistics granularity for a window: 5-minute rows are kept ~10 days, hourly forever. */
+const granOf = (s, e) => (e - s <= 2.1 * 864e5 && s > Date.now() - 9.5 * 864e5 ? '5minute' : e - s <= 40 * 864e5 ? 'hour' : 'day');
+function relT(t) {
+  const d = (Date.now() - t) / 1000, a = Math.abs(d);
+  if (a < 90) return 'ką tik';
+  const f = a < 3600 ? `${Math.round(a / 60)} min.` : a < 172800 ? `${Math.round(a / 3600)} val.` : `${Math.round(a / 86400)} d.`;
+  return (d >= 0 ? 'prieš ' : 'po ') + f;
+}
+function durT(ms) { const m = Math.max(0, Math.round(ms / 60000)); const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? `${d} d. ${h} val.` : h ? `${h} val. ${mm} min.` : `${mm} min.`; }
+const LT_MON = ['saus.', 'vas.', 'kov.', 'bal.', 'geg.', 'birž.', 'liep.', 'rugp.', 'rugs.', 'spal.', 'lapkr.', 'gruod.'];
+const LT_MONTH = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
+const LT_WD = ['sk', 'pr', 'an', 'tr', 'kt', 'pn', 'št'];
+const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+/** Compact Lithuanian dates: 'day' → "gruod. 2", 'wday' → "tr, gruod. 2", 'time' → "tr 14:05", 'dt' → "gruod. 2 14:05", 'month' → "gruodis 2026". */
+function ltD(t, f = 'day') {
+  const d = new Date(t);
+  if (f === 'time') return `${LT_WD[d.getDay()]} ${hhmm(d)}`;
+  if (f === 'wday') return `${LT_WD[d.getDay()]}, ${LT_MON[d.getMonth()]} ${d.getDate()}`;
+  if (f === 'dt') return `${LT_MON[d.getMonth()]} ${d.getDate()} ${hhmm(d)}`;
+  if (f === 'month') return `${LT_MONTH[d.getMonth()]} ${d.getFullYear()}`;
+  return `${LT_MON[d.getMonth()]} ${d.getDate()}`;
+}
+const fmtS = (v, u) => { const f = fmtVal(v, u); return f.n + (f.u ? ' ' + f.u : ''); };
+
 function getPath(o, p) { return p.split('.').reduce((a, k) => (a == null ? a : a[k]), o); }
 function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
 function fmtVal(v, unit) {
+  if (unit === 'm3/h') unit = 'm³/h';
+  if (unit === 'm3') unit = 'm³';
   if (!Number.isFinite(v)) return { n: '—', u: unit || '' };
   if (unit === 'W' && Math.abs(v) >= 1000) return { n: nf(v / 1000, 2), u: 'kW' };
   if (unit === 'W') return { n: nf(v, 0), u: 'W' };
@@ -386,7 +448,7 @@ footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color
 [hidden]{display:none!important}
 @media(min-width:1800px){main{padding:45px 55px}.scene svg{height:440px}.reading{font-size:48px}.chart{height:240px}}
 @media(max-width:1150px){main{padding:25px}.overview-grid{grid-template-columns:1fr}.energy-cards{grid-template-columns:repeat(4,1fr)}.reading{font-size:30px}.lower-grid{grid-template-columns:1fr}.section-intro{display:block}.four{grid-template-columns:repeat(2,1fr)}.savebar{margin:20px -25px -22px;padding:14px 25px}}
-@media(max-width:870px){.wrap{display:block}aside{width:auto;height:auto;position:static;padding:16px 15px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:17px}.brand span,.edition,.sidebar-note{display:none}nav{margin-top:12px;grid-template-columns:repeat(7,1fr);gap:4px}nav button{padding:8px 2px;font-size:10px;display:block;text-align:center}nav button span{display:block;font-size:9px}main{padding:20px 15px}.menu{display:inline-block}header{align-items:start}h1{font-size:28px}.energy-cards{grid-template-columns:1fr 1fr}.scene svg{height:230px}.three{grid-template-columns:1fr}.scene-caption{padding:14px 16px}.scene-caption h2{font-size:16px}.card{padding:18px}.scene{padding:0}footer{display:block}footer span{display:block}.mode #clock{display:none}.mode .badge{font-size:8px}header>div:first-child{min-width:0}.tilerow{grid-template-columns:1fr 1fr}.savebar{margin:20px -15px -22px;padding:12px 15px}.mode .badge{padding:5px 8px}}
+@media(max-width:870px){.wrap{display:block}aside{width:auto;height:auto;position:static;padding:16px 15px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:17px}.brand span,.edition,.sidebar-note{display:none}nav{margin-top:12px;grid-template-columns:repeat(8,1fr);gap:4px}nav button{padding:8px 2px;font-size:10px;display:block;text-align:center}nav button span{display:block;font-size:9px}main{padding:20px 15px}.menu{display:inline-block}header{align-items:start}h1{font-size:28px}.energy-cards{grid-template-columns:1fr 1fr}.scene svg{height:230px}.three{grid-template-columns:1fr}.scene-caption{padding:14px 16px}.scene-caption h2{font-size:16px}.card{padding:18px}.scene{padding:0}footer{display:block}footer span{display:block}.mode #clock{display:none}.mode .badge{font-size:8px}header>div:first-child{min-width:0}.tilerow{grid-template-columns:1fr 1fr}.savebar{margin:20px -15px -22px;padding:12px 15px}.mode .badge{padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){*,.flow,.spin{animation:none!important;transition:none!important}}
 
 /* ---- minimal Material skin ---- */
@@ -465,6 +527,79 @@ select,input{border-radius:12px}
 @media(max-width:870px){.copgrid{grid-template-columns:1fr}}
 .isoscene svg{height:430px}
 @media(max-width:870px){.isoscene svg{height:280px}}
+
+/* ---- periods, KPIs, bars ---- */
+.pbar{display:inline-flex;gap:2px;margin:0 0 20px;padding:4px;background:var(--panel);border-radius:999px;max-width:100%;position:relative;overflow-x:auto;scrollbar-width:none;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.pbar::-webkit-scrollbar{display:none}
+.pbar button{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:8px 16px;font-size:13px;position:relative;z-index:1;white-space:nowrap;transition:color .35s}
+.pbar button:hover{background:transparent;color:var(--text)}
+.pbar button[aria-pressed=true]{color:var(--on-primary-c)}
+.pbar .pill{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:999px;background:var(--primary-c);box-shadow:0 4px 18px -6px var(--primary);transition:left .45s cubic-bezier(.2,.7,.2,1),width .45s cubic-bezier(.2,.7,.2,1)}
+.sumhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:28px 4px 12px;flex-wrap:wrap}
+.sumhead h2{font-size:18px;margin:0}.sumhead>span{font-size:12px;color:var(--outline)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lower-grid>.chart-card{display:flex;flex-direction:column}.lower-grid>.chart-card>.chart{flex:1;min-height:205px}
+.kpi{padding:16px 18px;min-height:122px;display:flex;flex-direction:column;cursor:default}
+.kpi[data-more]{cursor:pointer}
+.kpi .kv{font-size:30px;letter-spacing:-1px;line-height:1.15;margin:10px 0 6px;white-space:nowrap;transition:opacity .4s}
+.kpi .kv small,.sumrow .kv small{font-size:12px;color:var(--muted);margin-left:4px;letter-spacing:0}
+.kpi .ks{font-size:12px;color:var(--muted);margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;min-height:20px}
+.kpi.loading .kv,.sumrow.loading .kv{opacity:.3;animation:breathe 1.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.12}}
+.dchip{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel-hi);color:var(--muted);white-space:nowrap}
+.dchip.good{color:#9ee6b0;background:color-mix(in srgb,#9ee6b0 14%,var(--panel-hi))}
+.dchip.bad{color:var(--orange);background:color-mix(in srgb,var(--orange) 14%,var(--panel-hi))}
+.sumrow{gap:10px}.sumrow>span:first-child{display:flex;align-items:center;gap:10px}
+.sumrow>span:first-child:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+.sumrow .rv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:end}
+.sumrow .ks{display:flex;gap:6px;font-size:11px;color:var(--outline)}
+.sumrow .kv{color:var(--text)!important;font-size:15px}
+.sumcard .heading{align-items:baseline}
+.barsvg rect.b{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleY(0);opacity:.4}}
+.hint{font-size:12px;color:var(--outline);margin:12px 4px 0;line-height:1.6}
+.stack{display:grid;gap:20px;align-content:start}
+/* ---- labs ---- */
+.labs-top{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.labs-top .kv{font-size:28px}
+.labs-top [data-state=warn] .kv{color:var(--gold)}.labs-top [data-state=bad] .kv{color:var(--orange)}
+.nodecard .node{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;margin-top:6px}
+.rings{display:flex;gap:14px}
+.ring{width:118px;text-align:center}.ring svg{width:118px;height:118px;display:block}
+.ring small{font-size:11px;color:var(--muted)}
+.rtrack{fill:none;stroke:var(--panel-hi);stroke-width:9}
+.rarc{fill:none;stroke:var(--primary);stroke-width:9;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1),stroke .6s;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--primary) 45%,transparent))}
+.rt{fill:var(--text);font:400 22px 'Google Sans',Roboto,sans-serif}.rl{fill:var(--muted);font:12px 'Google Sans',Roboto,sans-serif}
+.nodespark .spark.big{height:54px;margin:4px 0 12px}
+.guests{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.guest{padding:18px 20px;cursor:pointer}
+.guest.stopped{opacity:.55}
+.gh{display:flex;align-items:center;gap:10px}.gh h2{margin:0;font-size:16px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gup{font-size:11px;color:var(--outline);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--outline);flex:none;transition:background .4s,box-shadow .4s}
+.dot.ok{background:#9ee6b0;box-shadow:0 0 10px #9ee6b0;animation:blink 3s infinite}.dot.warn{background:var(--gold);box-shadow:0 0 10px var(--gold)}.dot.bad{background:var(--orange);box-shadow:0 0 10px var(--orange)}.dot.off{background:#5b5f73}
+.mbar{display:grid;grid-template-columns:52px 1fr 42px;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin-top:12px}
+.mbar .bar{margin:0}.mbar b{font-weight:500;color:var(--text);text-align:right}
+.gnet{font-size:11px;color:var(--outline);margin-top:12px;min-height:14px}
+.upd{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);cursor:pointer;border-radius:10px;transition:background .25s}
+.upd:hover{background:var(--panel-hi)}
+.upd:last-child{border-bottom:0}
+.upd .un{flex:1;min-width:0;display:flex;flex-direction:column}.upd .un b{font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upd .un small{font-size:11px;color:var(--outline)}
+.ver{font:12px ui-monospace,monospace;color:var(--muted);white-space:nowrap}.ver b{color:var(--primary);font-weight:500}
+.upd.pending{background:color-mix(in srgb,var(--gold) 7%,transparent)}
+button.mini{font-size:12px;padding:6px 12px;border:0;background:var(--primary-c);color:var(--on-primary-c)}
+button.mini.armed{background:var(--gold);color:#1d1f29}
+.allgood{display:flex;align-items:center;gap:10px;padding:14px 4px;color:var(--muted)}.allgood span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#9ee6b0 20%,transparent);color:#9ee6b0}
+details.grp{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+details.grp summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px;cursor:pointer;list-style:none;font-size:13px}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary:after{content:'›';color:var(--muted);transition:transform .3s;font-size:18px;margin-left:6px}
+details.grp[open] summary:after{transform:rotate(90deg)}
+details.grp summary small{color:var(--outline);font-size:11px;margin-left:auto}
+details.grp .upd{padding-left:12px}
+@media(max-width:870px){.upd{flex-wrap:wrap}.upd .un{flex:1 1 60%}.upd .ver{order:3;width:100%;padding-left:21px;white-space:normal}}
+@media(max-width:1150px){.labs-top{grid-template-columns:repeat(2,1fr)}.nodecard .node{grid-template-columns:1fr}}
+@media(max-width:870px){.rings{justify-content:space-between}.ring{width:30%}.ring svg{width:100%;height:auto}.kpis{grid-template-columns:1fr 1fr}.kpi .kv{font-size:24px}.pbar{display:flex}.pbar button{padding:7px 12px;font-size:12px}}
 ${ISO_CSS}
 `;
 
@@ -558,6 +693,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     super();
     this._view = (location.hash || '').slice(1) || 'overview';
     this._histCache = new Map();
+    this._pCache = new Map();
     this._editing = false;
     this._reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -620,7 +756,7 @@ class NamuObservatorijaPanel extends HTMLElement {
       if (dc === 'door' || dc === 'window' || dc === 'opening') return st === 'on' ? 'atidaryta' : 'uždaryta';
       return st === 'on' ? 'įjungta' : 'išjungta';
     }
-    const map = { on: 'įjungta', off: 'išjungta', docked: 'stotelėje', cleaning: 'valo', idle: 'laukia', playing: 'groja', paused: 'pauzė', heat: 'šildymas', auto: 'auto', ready: 'paruošta', inactive: 'neaktyvi', recording: 'įrašo', streaming: 'transliuoja', closed: 'uždaryta', open: 'atidaryta' };
+    const map = { on: 'įjungta', off: 'išjungta', docked: 'stotelėje', cleaning: 'valo', returning: 'grįžta', idle: 'laukia', playing: 'groja', paused: 'pristabdyta', standby: 'budi', heat: 'šildymas', heating: 'šildo', cool: 'vėsinimas', auto: 'automatinis', ready: 'pasiruošęs', inactive: 'neaktyvi', recording: 'įrašo', streaming: 'transliuoja', closed: 'uždaryta', open: 'atidaryta', running: 'veikia', stopped: 'sustabdyta', online: 'prisijungęs', offline: 'neprisijungęs', efficient: 'taupus', comfort: 'komfortas', eco: 'ekonomiškas', home: 'namie', not_home: 'išvykęs' };
     return map[st] ?? st;
   }
   /** Power-ish values: entity value converted to W. */
@@ -672,6 +808,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     this._clock();
     this._refresh(true);
     this._drawCharts(false);
+    this._fillPeriod();
   }
 
   _wire() {
@@ -694,6 +831,8 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (this._view === 'settings') this._wireSettings();
     if (this._view === 'plan') this._mountPlan();
     if (this._view === 'history') this._wireHistory();
+    if (this._view === 'labs') this._wireLabs();
+    this._wirePeriod();
   }
 
   _go(v) { if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); this._view = v; this._render(); this.shadowRoot.querySelector('main')?.scrollIntoView?.({ block: 'start' }); }
@@ -736,7 +875,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     const s = (k) => this._slot(k);
     const pvRows = (this.config.pv || []).map((p, i) => `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(p.label)}</span><b data-ent="${esc(p.entity)}" class="val"><b>—</b><small></small></b></div><div class="bar" style="--c:var(--gold)"><i data-pv="${i}"></i></div></div>`).join('');
     const tiles = (this.config.tiles || []).map((t, i) => `<article class="card tile c-${esc(t.color || 'sage')} d${(i % 6) + 1}" data-more="${esc(t.entity)}">${this._edit('tiles')}<div class="label">${esc(t.label || this._name(t.entity))}</div>${this._bind(t.entity)}</article>`).join('');
-    return `
+    return `${this._periodBar()}
 <div class="overview-grid">
  <article class="card scene ${this.config.floorplan ? 'isoscene' : ''}" id="scene">${this._edit('slots.solar_power')}${this.config.floorplan ? isoScene(this.config.floorplan, this.config.iso || {}) : SCENE}
   <div class="scene-caption"><span id="capSmall"></span><h2 id="capBig">Kas vyksta namuose?</h2></div></article>
@@ -748,15 +887,21 @@ class NamuObservatorijaPanel extends HTMLElement {
  </div>
 </div>
 <div class="lower-grid">
- <article class="card chart-card d2">${this._edit('slots.solar_power')}<div class="heading"><h2>Energija</h2>
-  <select data-range="energy" aria-label="Laikotarpis"><option value="24">Paskutinės 24 val.</option><option value="6">Paskutinės 6 val.</option><option value="1">Paskutinė valanda</option><option value="168">7 dienos</option></select></div>
-  <div class="legend"><span style="--c:var(--gold)">Saulės gamyba</span>${s('home_power') ? '<span style="--c:var(--orange)">Namų suvartojimas</span>' : ''}${s('grid_power') ? '<span style="--c:var(--sage)">Tinklas</span>' : ''}</div>
+ <article class="card chart-card d2">${this._edit('slots.solar_energy')}<div class="heading"><h2>Energija</h2><span class="unit" data-bunit="energy"></span></div>
+  <div class="legend"><span style="--c:var(--gold)">Saulė pagamino</span><span style="--c:var(--blue)">Šilumos siurblys suvartojo</span></div>
   <div class="chart" data-chart="energy"></div></article>
- <article class="card d3"><h2>Šiandien</h2>
-  <div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>Pagaminta / prognozė</span><b id="todayVsFc">—</b></div><div class="bar"><i id="fcBar"></i></div></div>
+ <article class="card d3 sumcard"><div class="heading"><h2 data-plabel="cur">${esc(this._pLabel())}</h2><span class="unit" data-plabel="prev"></span></div>
+  ${this._sumRow('o_solar', 'Saulė pagamino', 'gold')}
+  <div class="row" style="display:block" data-pshow="today" ${this._period === 'today' ? '' : 'hidden'}><div style="display:flex;justify-content:space-between"><span>Pagaminta / prognozė</span><b id="todayVsFc">—</b></div><div class="bar"><i id="fcBar"></i></div></div>
+  ${this._sumRow('o_hp', 'Šilumos siurblys suvartojo', 'blue')}
+  ${this._sumRow('o_heat', 'Pagaminta šilumos', 'orange')}
+  ${this._sumRow('o_cop', 'Efektyvumas (COP)', 'sage')}
+  ${this._sumRow('o_out', 'Vidutinė lauko temperatūra', 'blue')}
+  <div data-pshow="today" ${this._period === 'today' ? '' : 'hidden'}>
   ${pvRows}
-  <div class="row"><span>Šviesos įjungtos</span><b id="lightsOn">—</b></div>
+  <div class="row"><span>Dega šviesų</span><b id="lightsOn">—</b></div>
   <div class="row"><span>Apšvietimo galia</span><b data-calc="lightW" class="val"><b>—</b><small></small></b></div>
+  </div>
   ${s('battery') ? `<div class="row" data-more="${esc(s('battery'))}" style="cursor:pointer"><span>${esc(this._name(s('battery')))}</span><b data-ent="${esc(s('battery'))}" class="val"><b>—</b><small></small></b></div>` : ''}
 </article>
 </div>
@@ -820,7 +965,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
 
   _v_heating() {
     const s = (k) => this._slot(k);
-    return `
+    return `${this._periodBar()}
 <article class="card diagram" data-more="${esc(s('hp_climate'))}">${this._edit('slots.hp_supply')}
 <svg viewBox="0 0 800 250">
  <rect x="40" y="55" width="160" height="150" rx="8" fill="#272a34" stroke="#414659"/>
@@ -833,10 +978,11 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <path d="M560 165 H200" stroke="#26304a" stroke-width="10" stroke-linecap="round"/>
  <path id="hSup" class="flow off" d="M200 95 H560" stroke="#ffb38a" stroke-width="4"/>
  <path id="hRet" class="flow off" d="M560 165 H200" stroke="#b5c4ff" stroke-width="4"/>
- <text x="250" y="80" class="lbl">TIEKIAMA</text><text x="350" y="80" class="big" data-ent="${esc(s('hp_supply'))}" data-plain="1">—</text>
- <text x="250" y="195" class="lbl">GRĮŽTAMA</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
+ <text x="250" y="80" class="lbl">TIEKIMAS</text><text x="350" y="80" class="big" data-ent="${esc(s('hp_supply'))}" data-plain="1">—</text>
+ <text x="250" y="195" class="lbl">GRĄŽA</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
+ <text x="460" y="138" class="lbl" text-anchor="middle" id="hDelta"></text>
  <rect x="560" y="55" width="200" height="150" rx="8" fill="#272a34" stroke="#414659"/>
- <text x="580" y="82" class="lbl">NAMAS / ŠILDYMAS</text>
+ <text x="580" y="82" class="lbl">NAMAS · GRINDINIS</text>
  <text x="760" y="40" class="big" text-anchor="end" data-ent="${esc(s('hp_thermal'))}" data-plain="1"></text>
  <path d="M585 110 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
  <rect x="585" y="128" width="40" height="64" rx="5" fill="#191b25" stroke="#414659"/>
@@ -845,44 +991,51 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <text x="640" y="178" class="big" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
  <text x="640" y="196" class="lbl" id="tankMax"></text>
 </svg></article>
+<div class="four" style="margin-top:20px">
+ ${this._stat('Karštas vanduo', 'hp_hot_water', 'orange', '', 'd1')}
+ ${this._stat('Lauke', 'hp_outdoor', 'blue', '', 'd2')}
+ ${this._stat('Vandens srautas', 'hp_flow', 'sage', '', 'd3')}
+ ${this._stat('Sistemos slėgis', 'hp_pressure', 'rose', '', 'd4')}
+</div>
+${this._sumHead()}
+<div class="kpis">
+ ${this._kpiCard('h_el', 'Suvartota elektros', 'gold', 'd1', 'hp_today')}
+ ${this._kpiCard('h_heat', 'Pagaminta šilumos', 'orange', 'd2', 'hp_heat_heating')}
+ ${this._kpiCard('h_cop', 'Efektyvumas (COP)', 'sage', 'd3', 'hp_cop_system_month')}
+ ${this._kpiCard('h_comp', 'Kompresorius dirbo', 'blue', 'd4', 'hp_compressor_hours')}
+ ${this._kpiCard('h_rod', 'Tenas dirbo', 'rose', 'd5', 'hp_rod_hours')}
+ ${this._kpiCard('h_out', 'Lauke vidutiniškai', 'blue', 'd6', 'hp_outdoor')}
+ ${this._kpiCard('h_dhw', 'Karštas vanduo vidutiniškai', 'orange', 'd1', 'hp_hot_water')}
+ ${this._kpiCard('h_sup', 'Tiekimas vidutiniškai', 'gold', 'd2', 'hp_supply')}
+</div>
+<article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_heating_today')}<div class="heading"><h2>Elektra ir šiluma</h2><span class="unit" data-bunit="hp"></span></div>
+ <div class="legend"><span style="--c:var(--gold)">Elektra šildymui</span><span style="--c:var(--orange)">Elektra karštam vandeniui</span><span style="--c:var(--primary)">Pagaminta šiluma</span></div>
+ <div class="chart" data-chart="hpbars"></div></article>
 <div class="copgrid">
  <article class="card copcard d1" data-more="${esc(s('hp_cop_system_month'))}">${this._edit('slots.hp_cop_system_month')}
-  <div class="label">COP šį mėnesį</div>
+  <div class="label">COP · <span data-plabel="cur">${esc(this._pLabel())}</span></div>
   <svg viewBox="0 0 200 120" class="gauge"><path class="gtrack" d="M20 110 A80 80 0 0 1 180 110"/><path id="copArc" class="garc" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/><text id="copVal" x="100" y="98" text-anchor="middle" class="gval">—</text></svg>
-  <div class="gsub" id="copSub">kaupiami duomenys…</div></article>
+  <div class="gsub" id="copSub">skaičiuojama…</div></article>
  <article class="card c-orange d2" data-more="${esc(s('hp_thermal'))}">${this._edit('slots.hp_thermal')}
   <div class="label">Šiluminė galia dabar</div>${s('hp_thermal') ? this._bind(s('hp_thermal')) : '<div class="reading">—</div>'}
   <div class="split"><span>Šildymas <b data-ent="${esc(s('hp_thermal_heating'))}" class="val"><b>—</b><small></small></b></span><span>Karštas vanduo <b data-ent="${esc(s('hp_thermal_dhw'))}" class="val"><b>—</b><small></small></b></span></div>
   <div class="spark" data-spark="hp_thermal" data-color="#ffb38a"></div></article>
- <article class="card d3">${this._edit('slots.hp_cop_heating_month')}<h2>Efektyvumas</h2>
+ <article class="card d3">${this._edit('slots.hp_cop_heating_month')}<h2>COP pagal laikotarpį</h2>
   <div class="cmp head"><span></span><span>šiandien</span><span>vakar</span><span>šis mėn.</span><span>praėjęs</span></div>
   ${['heating', 'dhw', 'system'].map((k, i) => `<div class="cmp" data-cmp="hp_cop_${k}_month|hp_cop_${k}_last" data-day="hp_cop_${k}_today|hp_cop_${k}_yesterday" data-more="${esc(s('hp_cop_' + k + '_today'))}"><span>${['Šildymas', 'Karštas vanduo', 'Sistema'][i]}</span><span class="d t">—</span><span class="d y">—</span><b class="now">—</b><span class="prev">—</span></div>`).join('')}
-  <div class="cmp yr"><span>SCOP šiais metais</span><b data-ent="${esc(s('hp_scop_year'))}" data-plain="1">—</b><span class="prev" title="Viessmann skaičiuojamas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'VI ' + nf(v, 1) : ''; })()}</span></div></article>
+  <div class="cmp yr"><span>SCOP šiais metais</span><b data-ent="${esc(s('hp_scop_year'))}" data-plain="1">—</b><span class="prev" title="Viessmann skaičiuotas sezoninis koeficientas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'Viessmann ' + nf(v, 1) : ''; })()}</span></div></article>
 </div>
-<div class="three">
- ${this._stat('Karštas vanduo', 'hp_hot_water', 'orange', '', 'd1')}
- ${this._stat('Lauke', 'hp_outdoor', 'blue', '', 'd2')}
- ${this._stat('Elektra šiandien', 'hp_today', 'gold', '', 'd3')}
-</div>
-<div class="four">
- ${this._stat('Vandens srautas', 'hp_flow', 'blue', '', 'd1')}
- ${this._stat('Šildymui šiandien', 'hp_heating_today', 'orange', '', 'd2')}
- ${this._stat('Karštam vandeniui šiandien', 'hp_dhw_today', 'orange', '', 'd3')}
- ${this._stat('Šildymo strypo valandos', 'hp_rod_hours', 'rose', '', 'd4')}
-</div>
-<article class="card chart-card">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2>
- <select data-range="heat"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option></select></div>
- <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekiama</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
+<article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
+ <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekimas</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
  <div class="chart tall" data-chart="heat"></div></article>
-<article class="card chart-card">${this._edit('slots.hp_thermal')}<div class="heading"><h2>Šiluminė galia</h2>
- <select data-range="thermal"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option></select></div>
+<article class="card chart-card">${this._edit('slots.hp_thermal')}<div class="heading"><h2>Šiluminė galia</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
  <div class="legend"><span style="--c:var(--orange)">Šildymas</span><span style="--c:var(--blue)">Karštas vanduo</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
  <div class="chart" data-chart="thermal"></div></article>`;
   }
 
   _v_ventilation() {
     const s = (k) => this._slot(k);
-    return `
+    return `${this._periodBar()}
 <article class="card diagram">${this._edit('slots.hrv_supply_temp')}
 <svg viewBox="0 0 800 300">
  <path d="M60 60 L400 150 L740 240" stroke="#232a40" stroke-width="18" fill="none" stroke-linecap="round"/>
@@ -896,10 +1049,11 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <g transform="translate(600 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanS" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#f5c56b" stroke-width="3" stroke-linecap="round"/></g></g>
  <g transform="translate(200 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanE" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#ffb38a" stroke-width="3" stroke-linecap="round"/></g></g>
  <text x="40" y="30" class="lbl">LAUKO ORAS</text><text x="40" y="52" class="big" data-ent="${esc(s('hrv_outdoor'))}" data-plain="1">—</text>
- <text x="760" y="30" class="lbl" text-anchor="end">IŠ NAMŲ</text><text x="760" y="52" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
- <text x="760" y="268" class="lbl" text-anchor="end">Į NAMUS</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
+ <text x="760" y="30" class="lbl" text-anchor="end">IŠ KAMBARIŲ</text><text x="760" y="52" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
+ <text x="760" y="268" class="lbl" text-anchor="end">Į KAMBARIUS</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
  <text x="40" y="268" class="lbl">LAUKAN</text><text x="40" y="292" class="big" id="vExhTxt">—</text>
- <text x="400" y="232" class="lbl" text-anchor="middle" id="vBypass">BYPASS —</text>
+ <text x="400" y="232" class="lbl" text-anchor="middle" id="vBypass">APĖJIMAS —</text>
+ <text x="400" y="30" class="lbl" text-anchor="middle">ATGAUNAMA ŠILUMOS</text><text x="400" y="54" class="big" text-anchor="middle" id="vRec">—</text>
 </svg></article>
 <div class="four" style="margin-top:20px">
  ${this._stat('Tiekiamas srautas', 'hrv_supply_flow', 'gold', '', 'd1')}
@@ -907,16 +1061,26 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  ${this._stat('Tiekiamo oro drėgmė', 'hrv_supply_hum', 'blue', '', 'd3')}
  ${this._stat('Filtras', 'hrv_filter_days', 'rose', '<span id="filterTxt"></span>', 'd4')}
 </div>
+${this._sumHead()}
+<div class="kpis">
+ ${this._kpiCard('v_out', 'Lauke vidutiniškai', 'blue', 'd1', 'hrv_outdoor')}
+ ${this._kpiCard('v_sup', 'Į kambarius', 'gold', 'd2', 'hrv_supply_temp')}
+ ${this._kpiCard('v_exh', 'Laukan išmetama', 'sage', 'd3', 'hrv_exhaust_temp')}
+ ${this._kpiCard('v_eff', 'Šilumos atgavimas', 'orange', 'd4', 'hrv_supply_temp')}
+ ${this._kpiCard('v_rec', 'Atgauta šilumos', 'orange', 'd5', 'hrv_supply_flow')}
+ ${this._kpiCard('v_flow', 'Vidutinis srautas', 'gold', 'd6', 'hrv_supply_flow')}
+ ${this._kpiCard('v_hum', 'Tiekiamo oro drėgmė', 'blue', 'd1', 'hrv_supply_hum')}
+</div>
+<p class="hint" id="vHint" hidden></p>
 <div class="lower-grid">
- <article class="card chart-card">${this._edit('slots.hrv_supply_temp')}<div class="heading"><h2>Temperatūros</h2>
-  <select data-range="vent"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option></select></div>
-  <div class="legend"><span style="--c:var(--gold)">Tiekiamas oras</span><span style="--c:var(--blue)">Lauko oras</span><span style="--c:#88d1ec">Šalinamas oras</span></div>
+ <article class="card chart-card">${this._edit('slots.hrv_supply_temp')}<div class="heading"><h2>Temperatūros</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
+  <div class="legend"><span style="--c:var(--gold)">Į kambarius</span><span style="--c:var(--blue)">Lauko oras</span><span style="--c:#88d1ec">Laukan</span></div>
   <div class="chart" data-chart="vent"></div></article>
  <article class="card"><h2>Ventiliatoriai</h2>
   <div class="row"><span>Tiekimo ventiliatorius</span><b data-ent="${esc(s('hrv_supply_rpm'))}" class="val"><b>—</b><small></small></b></div>
-  <div class="row"><span>Ištraukimo ventiliatorius</span><b data-ent="${esc(s('hrv_exhaust_rpm'))}" class="val"><b>—</b><small></small></b></div>
-  <div class="row"><span>Šalinamo oro drėgmė</span><b data-ent="${esc(s('hrv_exhaust_hum'))}" class="val"><b>—</b><small></small></b></div>
-  ${s('hrv_boost') ? `<div class="row"><span>Boost režimas</span><button class="chip" data-toggle="${esc(s('hrv_boost'))}" id="boostChip"><i></i><span>—</span></button></div>` : ''}
+  <div class="row"><span>Šalinimo ventiliatorius</span><b data-ent="${esc(s('hrv_exhaust_rpm'))}" class="val"><b>—</b><small></small></b></div>
+  <div class="row"><span>Išmetamo oro drėgmė</span><b data-ent="${esc(s('hrv_exhaust_hum'))}" class="val"><b>—</b><small></small></b></div>
+  ${s('hrv_boost') ? `<div class="row"><span>Intensyvus vėdinimas</span><button class="chip" data-toggle="${esc(s('hrv_boost'))}" id="boostChip"><i></i><span>—</span></button></div>` : ''}
  </article>
 </div>`;
   }
@@ -961,7 +1125,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     const opts = this._historyCandidates().map((id) => `<option value="${esc(id)}">${esc(this._name(id))}</option>`).join('');
     const cur = this._histEntity || this._slot('solar_power');
     return `
-<article class="card chart-card"><div class="heading"><h2>Rodmuo</h2>
+<article class="card chart-card"><div class="heading"><h2>Sensoriaus istorija</h2>
  <select data-range="hist"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option><option value="720">30 dienų</option></select></div>
  <div class="pick"><input id="histPick" list="dl-hist" value="${esc(cur)}" placeholder="sensor.…"><datalist id="dl-hist">${opts}${Object.keys(this._hass.states).filter((e) => e.startsWith('sensor.') && Number.isFinite(parseFloat(this._hass.states[e].state))).map((e) => `<option value="${esc(e)}">${esc(this._name(e))}</option>`).join('')}</datalist><span class="note" id="histName" style="margin:0"></span></div>
  <div class="chart tall" data-chart="hist" style="margin-top:18px"></div><p class="note" id="coverage"></p></article>
@@ -1013,18 +1177,18 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     return `
 ${this._datalists()}
 <div class="form">
-<article class="card"><div class="eyebrow">BENDRA</div><h2>Antraštė.</h2><div class="fields">
+<article class="card"><div class="eyebrow">BENDRA</div><h2>Antraštė</h2><div class="fields">
  <label class="field"><span>Pavadinimas</span><input data-path="title" value="${esc(d.title)}"></label>
  <label class="field"><span>Paantraštė</span><input data-path="subtitle" value="${esc(d.subtitle)}"></label></div></article>
 ${sections}
-<article class="card" data-field="rooms"><div class="eyebrow">KAMBARIAI</div><h2>Kas kuriame kambaryje.</h2>
+<article class="card" data-field="rooms"><div class="eyebrow">KAMBARIAI</div><h2>Kas kuriame kambaryje</h2>
  <p style="font-size:13px">Gali sugeneruoti kambarius iš Home Assistant zonų (Areas) – šviesos, temperatūra, drėgmė ir judesys bus priskirti automatiškai. Esami kambariai bus pakeisti.</p>
  <div class="actions"><button id="fromAreas">↻ Sugeneruoti iš HA zonų</button><button data-new="rooms">+ Naujas kambarys</button></div>
  ${rooms}</article>
-<article class="card" data-field="tiles"><div class="eyebrow">PAPILDOMOS PLYTELĖS</div><h2>Bet kas, ką nori matyti apžvalgoje.</h2>
+<article class="card" data-field="tiles"><div class="eyebrow">PAPILDOMOS PLYTELĖS</div><h2>Bet kas, ką nori matyti apžvalgoje</h2>
  ${tiles}<button data-new="tiles" style="margin-top:12px;font-size:11px">+ Plytelė</button></article>
-<article class="card"><div class="eyebrow">ATSARGINĖ KOPIJA</div><h2>Eksportas ir atstatymas.</h2>
- <div class="actions"><button id="exportBtn">Eksportuoti JSON</button><label class="button" style="font-size:11px;padding:7px 10px">Importuoti JSON<input type="file" id="importBtn" accept=".json" hidden></label><button id="resetBtn">Atstatyti numatytuosius</button></div></article>
+<article class="card"><div class="eyebrow">ATSARGINĖ KOPIJA</div><h2>Eksportas ir atkūrimas</h2>
+ <div class="actions"><button id="exportBtn">Eksportuoti JSON</button><label class="button" style="font-size:11px;padding:7px 10px">Importuoti JSON<input type="file" id="importBtn" accept=".json" hidden></label><button id="resetBtn">Atkurti numatytuosius</button></div></article>
 </div>
 <div class="savebar"><span class="msg" id="saveMsg">Pakeitimai neišsaugoti, kol nepaspausi „Išsaugoti“.</span><div class="actions"><button id="cancelBtn">Atšaukti</button><button class="primary" id="saveBtn">Išsaugoti</button></div></div>`;
   }
@@ -1160,6 +1324,7 @@ ${sections}
     if (this._view === 'overview') this._refreshOverview(c, set, fv);
     if (this._view === 'heating') this._refreshHeating(set);
     if (this._view === 'ventilation') this._refreshVent(set);
+    if (this._view === 'labs') this._refreshLabs();
     // rooms + chips (any view that has them)
     root.querySelectorAll('[data-light]').forEach((el) => {
       const sts = el.dataset.light.split(',').map((e) => this._st(e)).filter(Boolean);
@@ -1178,7 +1343,7 @@ ${sections}
       const ws = (r.power || []).map((p) => this._watts(p)).filter(Number.isFinite);
       el.textContent = ws.length ? fv(ws.reduce((a, b) => a + b, 0), 'W') : '—';
     });
-    root.querySelectorAll('[data-motion]').forEach((el) => { const on = this._on(el.dataset.motion); el.classList.toggle('motion', on); el.querySelector('b').textContent = on ? 'yra' : 'ne'; });
+    root.querySelectorAll('[data-motion]').forEach((el) => { const on = this._on(el.dataset.motion); el.classList.toggle('motion', on); el.querySelector('b').textContent = on ? 'aptiktas' : 'nėra'; });
     const boost = root.getElementById('boostChip');
     if (boost) { const on = this._on(this._slot('hrv_boost')); boost.classList.toggle('on', on); boost.querySelector('span').textContent = on ? 'įjungtas' : 'išjungtas'; }
     set('footTime', 'Atnaujinta ' + new Date().toLocaleTimeString('lt-LT'));
@@ -1225,12 +1390,14 @@ ${sections}
     { const th2 = this._watts(this._slot('hp_thermal')); set('tHp', comp ? (Number.isFinite(th2) && th2 > 0 ? `${fv(th2, 'W')} šilumos` : 'veikia') : 'stovi'); }
     const ot = this._num(this._slot('outdoor_temp'));
     const wx = this._st(this._slot('weather'))?.state;
-    set('tLine', [Number.isFinite(ot) ? 'LAUKE ' + nf(ot, 1) + ' °C' : null, wx ? (WEATHER_LT[wx] || wx).toUpperCase() : null, `${c.lightsOn} ŠVIES${c.lightsOn === 1 ? 'A' : 'OS'}`].filter(Boolean).join(' · '));
+    set('tLine', [Number.isFinite(ot) ? 'LAUKE ' + nf(ot, 1) + ' °C' : null, wx ? (WEATHER_LT[wx] || wx).toUpperCase() : null, `${c.lightsOn} ${pl(c.lightsOn, 'ŠVIESA', 'ŠVIESOS', 'ŠVIESŲ').toUpperCase()}`].filter(Boolean).join(' · '));
     // caption
-    let small = 'Vienas naudingas klausimas.', big = 'Kas vyksta namuose?';
-    if (Number.isFinite(c.home) && c.home > 0 && solar > 20) { const pct = Math.min(100, Math.round(solar / c.home * 100)); small = 'Saulė dabar'; big = pct >= 100 ? 'Namai veikia saulės energija.' : `Saulė padengia ${pct} % namų poreikio.`; }
-    else if (solar > 20) { small = 'Saulė dabar'; big = `Elektrinė gamina ${fv(solar, 'W')}.`; }
-    else if (night) { small = 'Naktis'; big = c.lightsOn ? `Dega ${c.lightsOn} ${c.lightsOn === 1 ? 'šviesa' : 'šviesos'}, ${fv(c.lightW, 'W')}.` : 'Namuose ramu. Visos šviesos išjungtos.'; }
+    let big = 'Kas vyksta namuose?';
+    if (Number.isFinite(c.home) && c.home > 0 && solar > 20) { const pct = Math.min(100, Math.round(solar / c.home * 100)); big = pct >= 100 ? 'Namai veikia saulės energija.' : `Saulė padengia ${pct} % namų poreikio.`; }
+    else if (solar > 20) big = `Elektrinė gamina ${fv(solar, 'W')}.`;
+    else if (c.lightsOn) big = `Dega ${c.lightsOn} ${pl(c.lightsOn, 'šviesa', 'šviesos', 'šviesų')}, ${fv(c.lightW, 'W')}.`;
+    else if (night) big = 'Namuose ramu, visos šviesos išjungtos.';
+    else if (this._on(this._slot('hp_compressor'))) big = 'Šilumos siurblys šildo namus.';
     set('capBig', big);
     // notes
     const th = this._watts(this._slot('hp_thermal')), copm = Number.isFinite(this._cop('hp_cop_system_today')) ? this._cop('hp_cop_system_today') : this._cop('hp_cop_system_month');
@@ -1238,6 +1405,7 @@ ${sections}
     const gl = root.getElementById('gridLabel');
     if (gl) gl.textContent = Number.isFinite(c.grid) && c.grid < 0 ? 'Tinklas / eksportas' : 'Tinklas / importas';
     set('lightsOn', `${c.lightsOn} iš ${c.lightsTotal}`);
+    root.querySelectorAll('[data-plabel=prev]').forEach((el) => { el.textContent = 'lyginant su: ' + PREV[this._period]; });
     const today = this._num(this._slot('solar_today')), fc = this._num(this._slot('solar_forecast'));
     set('todayVsFc', `${Number.isFinite(today) ? nf(today, 1) : '—'} / ${Number.isFinite(fc) ? nf(fc, 1) : '—'} kWh`);
     const bar = root.getElementById('fcBar');
@@ -1259,23 +1427,8 @@ ${sections}
     const fill = root.getElementById('tankFill');
     if (fill && Number.isFinite(t)) { const h = Math.max(2, Math.min(60, ((t - 10) / (mx - 10)) * 60)); fill.setAttribute('height', h); fill.setAttribute('y', 190 - h); }
     set('tankMax', Number.isFinite(mx) ? `MAKS. ${nf(mx, 0)} °C` : '');
-    // COP gauge (0…6), falls back to Viessmann SCOP while the monthly COP is still accumulating
-    const cop = this._cop('hp_cop_system_month');
-    const fb = this._num(this._slot('hp_scop'));
-    const v = Number.isFinite(cop) ? cop : fb;
-    const arc = root.getElementById('copArc');
-    if (arc) {
-      const f = Number.isFinite(v) ? Math.max(0, Math.min(1, v / 6)) : 0;
-      arc.style.strokeDashoffset = String(100 - f * 100);
-      arc.style.stroke = !Number.isFinite(v) ? 'var(--line)' : v < 2.5 ? 'var(--orange)' : v < 3.5 ? 'var(--gold)' : 'var(--primary)';
-      const el = root.getElementById('copVal');
-      if (el) { if (Number.isFinite(v)) this._tween(el, v, '', true); else el.textContent = '—'; }
-      const td = this._cop('hp_cop_system_today'), yd = this._cop('hp_cop_system_yesterday'), last = this._cop('hp_cop_system_last'), yr = this._cop('hp_scop_year');
-      const parts = [Number.isFinite(td) ? `šiandien ${nf(td, 1)}` : null, Number.isFinite(yd) ? `vakar ${nf(yd, 1)}` : null, Number.isFinite(last) ? `praėjęs mėn. ${nf(last, 1)}` : null, Number.isFinite(yr) ? `SCOP metų ${nf(yr, 1)}` : null].filter(Boolean);
-      set('copSub', !Number.isFinite(cop)
-        ? (Number.isFinite(fb) ? `kaupiami duomenys · Viessmann SCOP ${nf(fb, 1)}` : 'kaupiami duomenys…')
-        : parts.join(' · ') || 'šio mėnesio vidurkis');
-    }
+    const sup = this._num(this._slot('hp_supply')), ret = this._num(this._slot('hp_return'));
+    set('hDelta', Number.isFinite(sup) && Number.isFinite(ret) ? `ΔT ${nf(sup - ret, 1)} K` : '');
     root.querySelectorAll('[data-cmp]').forEach((row) => {
       const [a, b] = row.dataset.cmp.split('|').map((k) => this._cop(k));
       const now = row.querySelector('.now'), prev = row.querySelector('.prev');
@@ -1309,7 +1462,10 @@ ${sections}
     const hf = (k) => { const v = this._num(this._slot(k)); return Number.isFinite(v) ? ' · ' + nf(v, 0) + ' %' : ''; };
     set('vSupTxt', tf('hrv_supply_temp') + hf('hrv_supply_hum'));
     set('vExhTxt', tf('hrv_exhaust_temp') + hf('hrv_exhaust_hum'));
-    set('vBypass', 'BYPASS ' + this._text(this._slot('hrv_bypass')).toUpperCase());
+    set('vBypass', 'APĖJIMAS ' + this._text(this._slot('hrv_bypass')).toUpperCase());
+    const to = this._num(this._slot('hrv_outdoor')), ts = this._num(this._slot('hrv_supply_temp')), te = this._num(this._slot('hrv_exhaust_temp'));
+    const rec = 0.335 * sf * (ts - to), den = ts + te - 2 * to;
+    set('vRec', Number.isFinite(rec) && rec > 0 ? `≈ ${fmtS(rec, 'W')}${den > 3 ? ' · ' + nf(Math.min(99, ((ts - to) / den) * 100), 0) + ' %' : ''}` : '—');
     set('filterTxt', this._text(this._slot('hrv_filter')));
   }
 
@@ -1339,21 +1495,492 @@ ${sections}
     el._raf = requestAnimationFrame(step);
   }
 
+  /* ------------------------------------------------------------- periods */
+  get _period() {
+    if (!this.__period) { try { this.__period = localStorage.getItem('observatorija-period') || 'today'; } catch { this.__period = 'today'; } }
+    return this.__period;
+  }
+  set _period(v) { this.__period = v; try { localStorage.setItem('observatorija-period', v); } catch { /* private mode */ } }
+  _P() { return periodRange(this._period); }
+  _pLabel(k = this._period) { return (PERIODS.find((x) => x[0] === k) || PERIODS[0])[1]; }
+  _periodBar() {
+    return `<div class="pbar" role="tablist" aria-label="Laikotarpis"><i class="pill"></i>${PERIODS.map(([k, l]) => `<button role="tab" data-period="${k}" aria-pressed="${k === this._period}">${l}</button>`).join('')}</div>`;
+  }
+  _sumHead() {
+    return `<div class="sumhead"><h2>Suvestinė · <span data-plabel="cur">${esc(this._pLabel())}</span></h2><span data-plabel="prev">lyginant su: ${esc(PREV[this._period])}</span></div>`;
+  }
+  _kpiCard(key, label, color = 'sage', d = '', slotKey = '') {
+    const id = slotKey ? this._slot(slotKey) : '';
+    return `<article class="card kpi c-${color} ${d} loading" data-kpi="${key}" ${id ? `data-more="${esc(id)}"` : ''}>${slotKey ? this._edit('slots.' + slotKey) : ''}<div class="label">${esc(label)}</div><div class="kv"><b>—</b><small></small></div><div class="ks"></div></article>`;
+  }
+  _sumRow(key, label, color = 'sage') {
+    return `<div class="row sumrow" data-kpi="${key}" style="--c:var(--${color === 'sage' ? 'primary' : color})"><span>${esc(label)}</span><span class="rv"><span class="ks"></span><b class="kv val"><b>—</b><small></small></b></span></div>`;
+  }
+  _wirePeriod() {
+    const bar = this.shadowRoot.querySelector('.pbar');
+    if (!bar) return;
+    const place = () => {
+      const b = bar.querySelector('[aria-pressed=true]'), pill = bar.querySelector('.pill');
+      if (b && pill) { pill.style.left = b.offsetLeft + 'px'; pill.style.width = b.offsetWidth + 'px'; }
+    };
+    requestAnimationFrame(place);
+    setTimeout(place, 400);
+    bar.querySelectorAll('[data-period]').forEach((b) => b.onclick = () => {
+      if (b.dataset.period === this._period) return;
+      this._period = b.dataset.period;
+      bar.querySelectorAll('[data-period]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      place();
+      b.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      this._onPeriod();
+    });
+  }
+  _onPeriod() {
+    const root = this.shadowRoot;
+    root.querySelectorAll('[data-plabel]').forEach((el) => { el.textContent = el.dataset.plabel === 'prev' ? 'lyginant su: ' + PREV[this._period] : this._pLabel(); });
+    root.querySelectorAll('[data-pshow]').forEach((el) => { el.hidden = !el.dataset.pshow.split(' ').includes(this._period); });
+    root.querySelectorAll('[data-kpi]').forEach((el) => el.classList.add('loading'));
+    this._drawCharts(false);
+    this._fillPeriod();
+  }
+
+  /**
+   * Statistics for a window, aggregated per bucket. Sensors with a state_class come from the recorder's
+   * long-term statistics (kept forever); the rest fall back to the state history (kept ~10 days).
+   * → { [id]: { src, from, change, mean, min, max, rows: [[t, mean]], b: Map(bucket → {change, mean}) } }
+   */
+  async _pfetch(ids, s0, e0, bucket) {
+    ids = [...new Set(ids.filter((id) => id && this._st(id)))];
+    const out = {};
+    if (!ids.length || e0 <= s0) return out;
+    const gran = granOf(s0, e0);
+    const key = [ids.join(','), s0, e0, gran, bucket].join('|');
+    const hit = this._pCache.get(key);
+    const ttl = e0 > Date.now() - 120e3 ? 240e3 : 6 * 3600e3;
+    if (hit && Date.now() - hit.t < ttl) return hit.d;
+    let st = {};
+    try {
+      st = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(s0).toISOString(), end_time: new Date(e0).toISOString(), statistic_ids: ids, period: gran, types: ['change', 'mean', 'min', 'max'] });
+    } catch (e) { st = {}; }
+    const miss = [];
+    for (const id of ids) {
+      const rows = (st[id] || []).map((r) => ({ ...r, t: typeof r.start === 'number' ? r.start : Date.parse(r.start) })).filter((r) => r.t >= s0 - 1 && r.t < e0);
+      const hasData = rows.some((r) => Number.isFinite(r.change) || Number.isFinite(r.mean));
+      if (!hasData) { miss.push(id); continue; }
+      const o = { src: 'stats', from: rows[0].t, change: NaN, mean: NaN, min: NaN, max: NaN, rows: [], b: new Map() };
+      let ch = 0, nc = 0, ms = 0, nm = 0, lo = Infinity, hi = -Infinity;
+      for (const r of rows) {
+        const k = bucketStart(r.t, bucket);
+        const b = o.b.get(k) || { change: 0, nc: 0, ms: 0, nm: 0 };
+        if (Number.isFinite(r.change)) { ch += r.change; nc++; b.change += r.change; b.nc++; }
+        if (Number.isFinite(r.mean)) { ms += r.mean; nm++; b.ms += r.mean; b.nm++; o.rows.push([r.t, r.mean]); }
+        if (Number.isFinite(r.min)) lo = Math.min(lo, r.min);
+        if (Number.isFinite(r.max)) hi = Math.max(hi, r.max);
+        o.b.set(k, b);
+      }
+      if (nc) o.change = ch;
+      if (nm) o.mean = ms / nm;
+      if (lo !== Infinity) o.min = lo;
+      if (hi !== -Infinity) o.max = hi;
+      for (const b of o.b.values()) { b.mean = b.nm ? b.ms / b.nm : NaN; if (!b.nc) b.change = NaN; }
+      out[id] = o;
+    }
+    if (miss.length && s0 > Date.now() - 400 * 864e5) {
+      let hist = {};
+      try { hist = await this._historyRange(miss, s0, e0); } catch { hist = {}; }
+      for (const id of miss) {
+        const pts = (hist[id] || []).map(([t, v]) => [t, parseFloat(v)]).filter(([, v]) => Number.isFinite(v));
+        if (!pts.length) continue;
+        const o = { src: 'history', from: Math.max(pts[0][0], s0), change: 0, mean: NaN, min: Infinity, max: -Infinity, rows: pts, b: new Map() };
+        let wsum = 0, wt = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const [t, v] = pts[i];
+          const a = Math.max(t, s0), z = i + 1 < pts.length ? Math.min(pts[i + 1][0], e0) : Math.min(Date.now(), e0);
+          const dt = Math.max(0, z - a);
+          wsum += v * dt; wt += dt;
+          o.min = Math.min(o.min, v); o.max = Math.max(o.max, v);
+          const k = bucketStart(a, bucket);
+          const b = o.b.get(k) || { change: 0, nc: 0, ws: 0, wt: 0 };
+          b.ws += v * dt; b.wt += dt;
+          if (i && v > pts[i - 1][1]) { o.change += v - pts[i - 1][1]; b.change += v - pts[i - 1][1]; b.nc++; }
+          o.b.set(k, b);
+        }
+        o.mean = wt ? wsum / wt : NaN;
+        for (const b of o.b.values()) b.mean = b.wt ? b.ws / b.wt : NaN;
+        out[id] = o;
+      }
+    }
+    this._pCache.set(key, { t: Date.now(), d: out });
+    return out;
+  }
+
+  async _two(ids, P) {
+    const [cur, prev] = await Promise.all([this._pfetch(ids, P.s, P.e, P.bucket), this._pfetch(ids, P.ps, P.pe, P.bucket)]);
+    return { cur, prev };
+  }
+
+  /** Change of a counter over the period; for "today" a live daily counter wins (no 5-minute lag). */
+  _chg(o, id, P, liveSlot) {
+    if (P && P.k === 'today' && liveSlot) { const v = this._num(this._slot(liveSlot)); if (Number.isFinite(v)) return v; }
+    return o?.[id]?.change ?? NaN;
+  }
+
+  _covNote(o, P) {
+    if (!o || o.from <= P.s + 3600e3) return '';
+    return 'duomenys nuo ' + (P.e - P.s > 2 * 864e5 ? ltD(o.from) : hhmm(new Date(o.from)));
+  }
+
+  _setKpi(key, v, unit, prev, opts = {}) {
+    const el = this.shadowRoot.querySelector(`[data-kpi="${key}"]`);
+    if (!el) return;
+    el.classList.remove('loading');
+    const kv = el.querySelector('.kv'), ks = el.querySelector('.ks');
+    if (Number.isFinite(v)) this._tween(kv, v, unit, false); else this._setText(kv, '—', false);
+    let chip = '';
+    if (Number.isFinite(v) && Number.isFinite(prev) && opts.delta !== false) {
+      const title = esc(PREV[this._period] + ': ' + fmtS(prev, unit));
+      if (opts.diff) {
+        const d = v - prev, dir = Math.abs(d) < 0.15 ? 0 : d > 0 ? 1 : -1;
+        chip = `<span class="dchip" title="${title}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '▶'} ${nf(Math.abs(d), 1)} ${esc(unit)}</span>`;
+      } else if (Math.abs(prev) > 1e-9) {
+        const pct = ((v - prev) / Math.abs(prev)) * 100, dir = Math.abs(pct) < 2 ? 0 : pct > 0 ? 1 : -1;
+        const cls = !opts.better || !dir ? '' : (dir > 0) === (opts.better === 'up') ? 'good' : 'bad';
+        chip = `<span class="dchip ${cls}" title="${title}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '▶'} ${Math.abs(pct) >= 999 ? '>999' : nf(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %</span>`;
+      }
+    }
+    if (ks) ks.innerHTML = chip + (opts.sub ? `<span>${esc(opts.sub)}</span>` : '');
+  }
+
+  _copFor(P, kind, heat, el) {
+    const key = { today: 'today', yesterday: 'yesterday', month: 'month', last_month: 'last' }[P.k];
+    let v = key ? this._cop(`hp_cop_${kind}_${key}`) : NaN;
+    if (!Number.isFinite(v) && P.k === 'year' && kind === 'system') v = this._cop('hp_scop_year');
+    if (!Number.isFinite(v) && heat > 0 && el > 0.3) { const c = heat / el; if (c > 0.5 && c < 9) v = c; }
+    return v;
+  }
+
+  async _fillPeriod() {
+    const v = this._view;
+    if (!['overview', 'heating', 'ventilation'].includes(v)) return;
+    const P = this._P();
+    const tok = this._ptok = (this._ptok || 0) + 1;
+    try {
+      if (v === 'overview') await this._fillOverview(P, tok);
+      if (v === 'heating') await this._fillHeating(P, tok);
+      if (v === 'ventilation') await this._fillVent(P, tok);
+    } catch (e) { console.warn('[observatorija] laikotarpis', e); }
+  }
+
+  async _fillOverview(P, tok) {
+    const s = (k) => this._slot(k);
+    const solarId = s('solar_energy') || s('solar_today');
+    const ids = [solarId, s('hp_today'), s('hp_heat_heating'), s('hp_heat_dhw'), s('outdoor_temp')];
+    const { cur, prev } = await this._two(ids, P);
+    if (tok !== this._ptok) return;
+    const add = (a, b) => (Number.isFinite(a) || Number.isFinite(b) ? (Number.isFinite(a) ? a : 0) + (Number.isFinite(b) ? b : 0) : NaN);
+    let solar = this._chg(cur, solarId, P);
+    if (P.k === 'today') { const l = this._num(s('solar_today')); if (Number.isFinite(l)) solar = l; }
+    const hp = this._chg(cur, s('hp_today'), P, 'hp_today'), hpP = prev[s('hp_today')]?.change;
+    const heat = add(cur[s('hp_heat_heating')]?.change, cur[s('hp_heat_dhw')]?.change);
+    const heatP = add(prev[s('hp_heat_heating')]?.change, prev[s('hp_heat_dhw')]?.change);
+    this._setKpi('o_solar', solar, 'kWh', prev[solarId]?.change);
+    this._setKpi('o_hp', hp, 'kWh', hpP);
+    this._setKpi('o_heat', heat, 'kWh', heatP, { sub: this._covNote(cur[s('hp_heat_heating')], P) });
+    const cop = this._copFor(P, 'system', heat, hp);
+    this._setKpi('o_cop', cop, '', heatP > 0 && hpP > 0.3 ? heatP / hpP : NaN, { better: 'up' });
+    const out = cur[s('outdoor_temp')];
+    this._setKpi('o_out', out?.mean, '°C', prev[s('outdoor_temp')]?.mean, { diff: true, sub: out && Number.isFinite(out.min) ? `${nf(out.min, 1)}…${nf(out.max, 1)}` : '' });
+  }
+
+  async _fillHeating(P, tok) {
+    const s = (k) => this._slot(k);
+    const ids = ['hp_today', 'hp_heating_today', 'hp_dhw_today', 'hp_heat_heating', 'hp_heat_dhw', 'hp_compressor_hours', 'hp_compressor_starts', 'hp_rod_hours', 'hp_outdoor', 'hp_hot_water', 'hp_supply'].map(s);
+    const { cur, prev } = await this._two(ids, P);
+    if (tok !== this._ptok) return;
+    const add = (a, b) => (Number.isFinite(a) || Number.isFinite(b) ? (Number.isFinite(a) ? a : 0) + (Number.isFinite(b) ? b : 0) : NaN);
+    const elH = this._chg(cur, s('hp_heating_today'), P, 'hp_heating_today'), elD = this._chg(cur, s('hp_dhw_today'), P, 'hp_dhw_today');
+    let el = this._chg(cur, s('hp_today'), P, 'hp_today');
+    if (!Number.isFinite(el)) el = add(elH, elD);
+    const elP = Number.isFinite(prev[s('hp_today')]?.change) ? prev[s('hp_today')].change : add(prev[s('hp_heating_today')]?.change, prev[s('hp_dhw_today')]?.change);
+    const hH = cur[s('hp_heat_heating')]?.change, hD = cur[s('hp_heat_dhw')]?.change, heat = add(hH, hD);
+    const heatP = add(prev[s('hp_heat_heating')]?.change, prev[s('hp_heat_dhw')]?.change);
+    const f1 = (v) => (Number.isFinite(v) ? nf(v, 1) : '—');
+    this._setKpi('h_el', el, 'kWh', elP, { sub: Number.isFinite(elH) || Number.isFinite(elD) ? `šildymui ${f1(elH)} · vandeniui ${f1(elD)}` : '' });
+    this._setKpi('h_heat', heat, 'kWh', heatP, { sub: this._covNote(cur[s('hp_heat_heating')], P) || (Number.isFinite(hH) ? `šildymui ${f1(hH)} · vandeniui ${f1(hD)}` : '') });
+    const cop = this._copFor(P, 'system', heat, el), copH = this._copFor(P, 'heating', hH, elH), copD = this._copFor(P, 'dhw', hD, elD);
+    this._setKpi('h_cop', cop, '', heatP > 0 && elP > 0.3 ? heatP / elP : NaN, { better: 'up', sub: `šildymo ${f1(copH)} · vandens ${f1(copD)}` });
+    const hrs = cur[s('hp_compressor_hours')]?.change, starts = cur[s('hp_compressor_starts')]?.change;
+    this._setKpi('h_comp', hrs, 'val.', prev[s('hp_compressor_hours')]?.change, { sub: Number.isFinite(starts) ? `${nf(starts, 0)} ${pl(starts, 'paleidimas', 'paleidimai', 'paleidimų')}${starts > 0 && hrs > 0 ? ' · ciklas ~' + durT((hrs / starts) * 3600e3) : ''}` : '' });
+    this._setKpi('h_rod', cur[s('hp_rod_hours')]?.change, 'val.', prev[s('hp_rod_hours')]?.change, { better: 'down' });
+    const mm = (o) => (o && Number.isFinite(o.min) ? `${nf(o.min, 1)}…${nf(o.max, 1)} °C` : '');
+    this._setKpi('h_out', cur[s('hp_outdoor')]?.mean, '°C', prev[s('hp_outdoor')]?.mean, { diff: true, sub: mm(cur[s('hp_outdoor')]) });
+    this._setKpi('h_dhw', cur[s('hp_hot_water')]?.mean, '°C', prev[s('hp_hot_water')]?.mean, { diff: true, sub: mm(cur[s('hp_hot_water')]) });
+    this._setKpi('h_sup', cur[s('hp_supply')]?.mean, '°C', prev[s('hp_supply')]?.mean, { diff: true, sub: mm(cur[s('hp_supply')]) });
+    // gauge
+    const root = this.shadowRoot, arc = root.getElementById('copArc');
+    if (arc) {
+      const fb = this._num(s('hp_scop')), v = Number.isFinite(cop) ? cop : NaN;
+      const f = Number.isFinite(v) ? Math.max(0, Math.min(1, v / 6)) : 0;
+      arc.style.strokeDashoffset = String(100 - f * 100);
+      arc.style.stroke = !Number.isFinite(v) ? 'var(--line)' : v < 2.5 ? 'var(--orange)' : v < 3.5 ? 'var(--gold)' : 'var(--primary)';
+      const cv = root.getElementById('copVal');
+      if (Number.isFinite(v)) this._tween(cv, v, '', true); else { cv._v = undefined; cv.textContent = '—'; }
+      const sub = root.getElementById('copSub');
+      if (sub) sub.textContent = Number.isFinite(v) ? `šildymo ${f1(copH)} · karšto vandens ${f1(copD)}` : (Number.isFinite(fb) ? `kaupiami duomenys · Viessmann SCOP ${nf(fb, 1)}` : 'kaupiami duomenys…');
+    }
+  }
+
+  async _fillVent(P, tok) {
+    const s = (k) => this._slot(k);
+    const ids = ['hrv_outdoor', 'hrv_supply_temp', 'hrv_exhaust_temp', 'hrv_supply_flow', 'hrv_exhaust_flow', 'hrv_supply_hum', 'hrv_exhaust_hum'].map(s);
+    const { cur, prev } = await this._two(ids, P);
+    if (tok !== this._ptok) return;
+    const m = (o, id) => o[id]?.mean;
+    const mm = (o) => (o && Number.isFinite(o.min) ? `${nf(o.min, 1)}…${nf(o.max, 1)} °C` : '');
+    const calc = (o, from, to) => {
+      const out = m(o, s('hrv_outdoor')), sup = m(o, s('hrv_supply_temp')), exh = m(o, s('hrv_exhaust_temp')), fl = m(o, s('hrv_supply_flow'));
+      const den = sup + exh - 2 * out;
+      const eff = den > 3 && sup > out ? Math.min(99, ((sup - out) / den) * 100) : NaN;
+      const fromT = Math.max(from, o[s('hrv_supply_flow')]?.from ?? from);
+      const hours = Math.max(0, (to - fromT) / 3600e3);
+      const rec = Number.isFinite(fl) && sup > out ? (0.335 * fl * (sup - out) * hours) / 1000 : NaN;
+      return { out, sup, exh, fl, eff, rec };
+    };
+    const a = calc(cur, P.s, Math.min(P.e, Date.now())), b = calc(prev, P.ps, P.pe);
+    this._setKpi('v_out', a.out, '°C', b.out, { diff: true, sub: mm(cur[s('hrv_outdoor')]) });
+    this._setKpi('v_sup', a.sup, '°C', b.sup, { diff: true, sub: mm(cur[s('hrv_supply_temp')]) });
+    this._setKpi('v_exh', a.exh, '°C', b.exh, { diff: true, sub: mm(cur[s('hrv_exhaust_temp')]) });
+    this._setKpi('v_eff', a.eff, '%', b.eff, { better: 'up', sub: 'apytikslis, iš temperatūrų' });
+    this._setKpi('v_rec', a.rec, 'kWh', b.rec, { sub: 'apytiksliai, iš srauto ir ΔT' });
+    this._setKpi('v_flow', a.fl, 'm³/h', b.fl, { sub: Number.isFinite(m(cur, s('hrv_exhaust_flow'))) ? `šalinama ${nf(m(cur, s('hrv_exhaust_flow')), 0)} m³/h` : '' });
+    this._setKpi('v_hum', m(cur, s('hrv_supply_hum')), '%', m(prev, s('hrv_supply_hum')), { diff: true, sub: Number.isFinite(m(cur, s('hrv_exhaust_hum'))) ? `išmetamo ${nf(m(cur, s('hrv_exhaust_hum')), 0)} %` : '' });
+    const o = cur[s('hrv_supply_temp')];
+    const hint = this.shadowRoot.getElementById('vHint');
+    if (hint) {
+      const short = !o || (o.src === 'history' && o.from > P.s + 2 * 3600e3);
+      hint.hidden = !short;
+      hint.textContent = !o ? 'Šiam laikotarpiui rekuperatoriaus duomenų nėra.' : `Rodomi duomenys nuo ${ltD(o.from, 'dt')}: rekuperatoriaus sensoriai neturi „state_class“, todėl Home Assistant nekaupia jų ilgalaikės statistikos (istorija laikoma ~10 dienų). Kaip įjungti – README, skyrius „Ilgalaikė statistika“.`;
+    }
+  }
+
+  /* ----------------------------------------------------------------- labs */
+  _labsData() {
+    const S = this._hass.states, ids = Object.keys(S);
+    const rx = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const find = (re) => ids.find((i) => re.test(i));
+    const guests = [];
+    for (const id of ids) {
+      const m = id.match(/^sensor\.(.+)_cpu_usage$/);
+      if (!m) continue;
+      const p = m[1];
+      if (!S[`sensor.${p}_memory_usage_percentage`] && !S[`sensor.${p}_memory_usage`]) continue;
+      const g = {
+        p, cpu: id, mem: `sensor.${p}_memory_usage_percentage`, memU: `sensor.${p}_memory_usage`, memM: `sensor.${p}_max_memory_usage`,
+        disk: `sensor.${p}_disk_usage`, diskM: `sensor.${p}_max_disk_usage`, cores: `sensor.${p}_max_cpu`,
+        netIn: `sensor.${p}_network_input`, netOut: `sensor.${p}_network_output`,
+        status: find(new RegExp(`^sensor\\.${rx(p)}_status(_\\d+)?$`)) || find(new RegExp(`^binary_sensor\\.${rx(p)}_status(_\\d+)?$`)),
+        bstatus: find(new RegExp(`^binary_sensor\\.${rx(p)}_status(_\\d+)?$`)),
+        uptime: find(new RegExp(`^sensor\\.${rx(p)}_uptime(_\\d+)?$`)),
+        node: !!(S[`sensor.${p}_last_backup`] || S[`binary_sensor.${p}_backup_status`]),
+        lastBackup: S[`sensor.${p}_last_backup`] ? `sensor.${p}_last_backup` : '', backupDur: S[`sensor.${p}_backup_duration`] ? `sensor.${p}_backup_duration` : '', backupOk: S[`binary_sensor.${p}_backup_status`] ? `binary_sensor.${p}_backup_status` : '',
+      };
+      const fn = (g.status && S[g.status]?.attributes?.friendly_name) || S[id].attributes.friendly_name || p;
+      g.name = fn.replace(/\s*(Būsena|Status|CPU naudojimas|CPU usage)$/i, '').trim() || p;
+      guests.push(g);
+    }
+    guests.sort((a, b) => (b.node - a.node) || a.name.localeCompare(b.name));
+    const storage = ids.filter((i) => /^sensor\.storage_.+_storage_usage_percentage$/.test(i)).map((i) => {
+      const p = i.slice('sensor.storage_'.length, -'_storage_usage_percentage'.length);
+      const fn = S[i].attributes.friendly_name || p;
+      return { pct: i, used: `sensor.storage_${p}_used_storage`, total: `sensor.storage_${p}_total_storage`, name: (fn.match(/\(([^)]+)\)/) || [0, p])[1] };
+    });
+    for (const i of ids.filter((x) => /^sensor\..+_used_storage$/.test(x) && !x.startsWith('sensor.storage_'))) {
+      const base = i.slice(0, -'_used_storage'.length);
+      const tot = S[base + '_total_available_storage'] ? base + '_total_available_storage' : S[base + '_total_storage'] ? base + '_total_storage' : '';
+      if (tot) storage.push({ pct: '', used: i, total: tot, name: (S[i].attributes.friendly_name || i).replace(/\s*(Naudota saugykla|Used storage)$/i, '') });
+    }
+    const ent = this._hass.entities || {};
+    const updates = ids.filter((i) => i.startsWith('update.')).map((i) => {
+      const st = S[i], a = st.attributes, fn = a.friendly_name || i, plat = ent[i]?.platform;
+      const cat = /home_assistant_(core|supervisor|operating_system)_update$/.test(i) ? 'Home Assistant'
+        : /_firmware$/.test(i) || /Programinė-techninė įranga$|Firmware$/i.test(fn) ? 'Įrenginių programinė įranga'
+          : plat === 'hassio' || /\sAtnaujinimas$/.test(fn) ? 'Papildiniai'
+            : 'HACS ir integracijos';
+      return { id: i, cat, on: st.state === 'on', name: fn.replace(/\s*(Atnaujinimas|Programinė-techninė įranga|Firmware|Update)$/i, '').trim(), inst: a.installed_version, latest: a.latest_version, busy: !!a.in_progress, canInstall: !!((a.supported_features || 0) & 1), na: st.state === 'unavailable' };
+    }).sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
+    const backup = {
+      last: find(/^sensor\.backup_last_successful_automatic_backup$/), next: find(/^sensor\.backup_next_scheduled_automatic_backup$/),
+      size: find(/^sensor\.backup_.*(dydis|size)$/), state: find(/^sensor\.backup_backup_manager_state$/),
+    };
+    return { guests, storage, updates, backup };
+  }
+
+  _v_labs() {
+    const L = this._labsData();
+    const node = L.guests.find((g) => g.node) || null;
+    const vms = L.guests.filter((g) => g !== node);
+    this._labs = { L, node, vms };
+    const ring = (k, l) => `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="rtrack"/><circle cx="60" cy="60" r="50" class="rarc" id="ring-${k}" pathLength="100" transform="rotate(-90 60 60)"/><text x="60" y="62" text-anchor="middle" class="rt" id="ringv-${k}">—</text><text x="60" y="82" text-anchor="middle" class="rl">${l}</text></svg><small id="rings-${k}"></small></div>`;
+    const top = (k, l, color, d, more = '') => `<article class="card kpi c-${color} ${d}" id="lt-${k}" ${more ? `data-more="${esc(more)}"` : ''}><div class="label">${l}</div><div class="kv"><b>—</b><small></small></div><div class="ks"></div></article>`;
+    const mbar = (k, i, l) => `<div class="mbar"><span>${l}</span><div class="bar"><i data-gbar="${k}" data-g="${i}"></i></div><b data-gv="${k}" data-g="${i}">—</b></div>`;
+    return `
+<div class="labs-top">
+ ${top('node', 'Proxmox', 'sage', 'd1', node?.status)}
+ ${top('guests', 'Virtualios mašinos', 'blue', 'd2')}
+ ${top('upd', 'Atnaujinimai', 'gold', 'd3')}
+ ${top('bak', 'Atsarginė kopija', 'orange', 'd4', L.backup.last)}
+</div>
+${node ? `<article class="card nodecard d2" data-more="${esc(node.cpu)}"><div class="heading"><h2>Mazgas · ${esc(node.name)}</h2><span class="unit" id="nodeUp"></span></div>
+ <div class="node"><div class="rings">${ring('cpu', 'CPU')}${ring('mem', 'Atmintis')}${ring('disk', 'Diskas')}</div>
+  <div class="nodespark"><div class="label">CPU · 24 val.</div><div class="spark big" data-spark-id="${esc(node.cpu)}" data-hours="24" data-color="#5dd5fb"></div>
+  <div class="label">Atmintis · 24 val.</div><div class="spark big" data-spark-id="${esc(node.mem)}" data-hours="24" data-color="#b5c4ff"></div></div></div></article>` : `<article class="card"><div class="empty">Proxmox integracija nerasta. Įdiek „Proxmox VE“ integraciją (HACS) – mazgas, VM ir saugyklos atsiras čia automatiškai.</div></article>`}
+${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2><span id="gCount"></span></div>
+<div class="guests">${vms.map((g, i) => `<article class="card guest d${(i % 6) + 1}" data-more="${esc(g.status || g.cpu)}">
+ <div class="gh"><i class="dot" data-gdot="${i}"></i><h2>${esc(g.name)}</h2><span class="gup" data-gup="${i}"></span></div>
+ ${mbar('cpu', i, 'CPU')}${mbar('mem', i, 'RAM')}${mbar('disk', i, 'Diskas')}
+ <div class="gnet" data-gnet="${i}"></div></article>`).join('')}</div>` : ''}
+<div class="lower-grid">
+ <article class="card"><div class="heading"><h2>Atnaujinimai</h2><span class="unit" id="updCount"></span></div><div id="updList"></div></article>
+ <div class="stack">
+  <article class="card"><h2>Saugyklos</h2><div id="storList">${L.storage.length ? '' : '<div class="empty">Saugyklų sensorių nerasta.</div>'}</div></article>
+  <article class="card"><h2>Atsarginės kopijos</h2><div id="bakList"></div></article>
+ </div>
+</div>`;
+  }
+
+  _wireLabs() {
+    const list = this.shadowRoot.getElementById('updList');
+    if (!list) return;
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-install]');
+      if (!b) return;
+      e.stopPropagation();
+      if (!b.classList.contains('armed')) {
+        b.classList.add('armed'); b.textContent = 'Tikrai?';
+        clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Atnaujinti'; }, 4000);
+        return;
+      }
+      clearTimeout(b._t); b.disabled = true; b.textContent = 'Diegiama…';
+      this._hass.callService('update', 'install', { entity_id: b.dataset.install });
+    });
+    list.addEventListener('click', (e) => { const r = e.target.closest('[data-uinfo]'); if (r && !e.target.closest('button')) this._more(r.dataset.uinfo); });
+  }
+
+  _refreshLabs() {
+    if (!this._labs) return;
+    const root = this.shadowRoot, S = this._hass.states, { L, node, vms } = this._labs;
+    const n = (id) => this._num(id);
+    const top = (k, v, unit, sub, cls = '') => {
+      const el = root.getElementById('lt-' + k);
+      if (!el) return;
+      const kv = el.querySelector('.kv');
+      if (typeof v === 'number') { if (Number.isFinite(v)) this._tween(kv, v, unit, false); else this._setText(kv, '—', false); } else this._setText(kv, v, false);
+      el.querySelector('.ks').innerHTML = sub;
+      el.dataset.state = cls;
+    };
+    const running = (g) => { const st = g.status && S[g.status]; if (!st) return null; return ['running', 'online', 'on'].includes(st.state); };
+    const upt = (g) => { const t = g.uptime && Date.parse(S[g.uptime]?.state); return Number.isFinite(t) && t < Date.now() ? durT(Date.now() - t) : ''; };
+    if (node) {
+      const ok = running(node);
+      top('node', ok === null ? '—' : ok ? 'Veikia' : 'Neprisijungęs', '', node.uptime ? `<span>veikia ${esc(upt(node))}</span>` : '', ok === false ? 'bad' : 'ok');
+      const ring = (k, pct, sub) => {
+        const a = root.getElementById('ring-' + k), t = root.getElementById('ringv-' + k), sm = root.getElementById('rings-' + k);
+        if (!a) return;
+        a.style.strokeDashoffset = String(100 - (Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0));
+        a.style.stroke = pct > 90 ? 'var(--orange)' : pct > 75 ? 'var(--gold)' : 'var(--primary)';
+        t.textContent = Number.isFinite(pct) ? nf(pct, 0) + ' %' : '—';
+        sm.textContent = sub;
+      };
+      const gb = (v) => (Number.isFinite(v) ? nf(v, v < 100 ? 1 : 0) : '—');
+      ring('cpu', n(node.cpu), Number.isFinite(n(node.cores)) ? `${nf(n(node.cores), 0)} ${pl(n(node.cores), 'branduolys', 'branduoliai', 'branduolių')}` : '');
+      const memPct = Number.isFinite(n(node.mem)) ? n(node.mem) : (n(node.memU) / n(node.memM)) * 100;
+      ring('mem', memPct, `${gb(n(node.memU))} iš ${gb(n(node.memM))} GiB`);
+      ring('disk', (n(node.disk) / n(node.diskM)) * 100, `${gb(n(node.disk))} iš ${gb(n(node.diskM))} GiB`);
+      const up = root.getElementById('nodeUp');
+      if (up) up.textContent = node.uptime ? 'veikia ' + upt(node) : '';
+    }
+    let on = 0;
+    vms.forEach((g, i) => {
+      const ok = running(g);
+      if (ok) on++;
+      const dot = root.querySelector(`[data-gdot="${i}"]`);
+      if (dot) { dot.className = 'dot ' + (ok === null ? '' : ok ? 'ok' : 'off'); dot.closest('.guest')?.classList.toggle('stopped', ok === false); }
+      const u = root.querySelector(`[data-gup="${i}"]`);
+      if (u) u.textContent = ok === false ? 'išjungta' : upt(g);
+      const memPct = Number.isFinite(n(g.mem)) ? n(g.mem) : (n(g.memU) / n(g.memM)) * 100;
+      const vals = { cpu: n(g.cpu), mem: memPct, disk: (n(g.disk) / n(g.diskM)) * 100 };
+      for (const k of ['cpu', 'mem', 'disk']) {
+        const bar = root.querySelector(`[data-gbar="${k}"][data-g="${i}"]`), v = root.querySelector(`[data-gv="${k}"][data-g="${i}"]`);
+        const x = ok === false ? NaN : vals[k];
+        if (bar) { bar.style.width = (Number.isFinite(x) ? Math.max(1.5, Math.min(100, x)) : 0) + '%'; bar.style.setProperty('--c', x > 90 ? 'var(--orange)' : x > 75 ? 'var(--gold)' : 'var(--primary)'); }
+        if (v) v.textContent = Number.isFinite(x) ? nf(x, 0) + ' %' : '—';
+      }
+      const net = root.querySelector(`[data-gnet="${i}"]`);
+      if (net) net.textContent = ok !== false && Number.isFinite(n(g.netIn)) ? `↓ ${nf(n(g.netIn), 1)} GiB · ↑ ${nf(n(g.netOut), 1)} GiB` : '';
+    });
+    if (vms.length) {
+      top('guests', `${on}/${vms.length}`, '', '<span>veikia</span>');
+      const gc = root.getElementById('gCount');
+      if (gc) gc.textContent = `${on} iš ${vms.length} veikia`;
+    } else top('guests', '—', '', '');
+    // updates
+    const ups = L.updates.map((u) => ({ ...u, on: S[u.id]?.state === 'on', busy: !!S[u.id]?.attributes?.in_progress, inst: S[u.id]?.attributes?.installed_version, latest: S[u.id]?.attributes?.latest_version }));
+    const pend = ups.filter((u) => u.on);
+    top('upd', pend.length ? `${pend.length}` : 'Viskas', '', pend.length ? `<span>${pl(pend.length, 'laukia įdiegimo', 'laukia įdiegimo', 'laukia įdiegimo')}</span>` : `<span>atnaujinta · ${ups.length} ${pl(ups.length, 'komponentas', 'komponentai', 'komponentų')}</span>`, pend.length ? 'warn' : 'ok');
+    const sig = JSON.stringify(ups.map((u) => [u.id, u.on, u.busy, u.inst, u.latest]));
+    const list = root.getElementById('updList');
+    if (list && list._sig !== sig) {
+      list._sig = sig;
+      const openCats = new Set([...list.querySelectorAll('details[open]')].map((d) => d.dataset.cat));
+      const row = (u) => `<div class="upd ${u.on ? 'pending' : ''}" data-uinfo="${esc(u.id)}"><i class="dot ${u.on ? 'warn' : 'ok'}"></i><div class="un"><b>${esc(u.name)}</b><small>${esc(u.cat)}</small></div><span class="ver">${u.on ? `${esc(u.inst || '?')} → <b>${esc(u.latest || '?')}</b>` : esc(u.inst || '')}</span>${u.on && u.canInstall ? (u.busy ? '<button class="mini" disabled>Diegiama…</button>' : `<button class="mini" data-install="${esc(u.id)}">Atnaujinti</button>`) : ''}</div>`;
+      const cats = [...new Set(ups.filter((u) => !u.on).map((u) => u.cat))];
+      list.innerHTML = (pend.length ? pend.map(row).join('') : '<div class="allgood"><span>✓</span>Viskas atnaujinta</div>')
+        + cats.map((c) => { const xs = ups.filter((u) => !u.on && u.cat === c); return `<details class="grp" data-cat="${esc(c)}" ${openCats.has(c) ? 'open' : ''}><summary><span>${esc(c)}</span><small>${xs.length} · naujausia versija</small></summary>${xs.map(row).join('')}</details>`; }).join('');
+      const uc = root.getElementById('updCount');
+      if (uc) uc.textContent = pend.length ? `${pend.length} ${pl(pend.length, 'laukia', 'laukia', 'laukia')}` : `${ups.length} ${pl(ups.length, 'komponentas', 'komponentai', 'komponentų')}`;
+    }
+    // storage
+    const sl = root.getElementById('storList');
+    if (sl && L.storage.length) {
+      sl.innerHTML = L.storage.map((x) => {
+        const used = n(x.used), tot = n(x.total), pct = Number.isFinite(n(x.pct)) ? n(x.pct) : (used / tot) * 100;
+        const c = pct > 90 ? 'var(--orange)' : pct > 75 ? 'var(--gold)' : 'var(--primary)';
+        return `<div class="row" style="display:block" data-more="${esc(x.pct || x.used)}"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(x.name)}</span><span class="ver">${Number.isFinite(used) ? nf(used, used < 100 ? 1 : 0) : '—'} / ${Number.isFinite(tot) ? nf(tot, tot < 100 ? 1 : 0) : '—'} GiB · <b style="color:${c}">${Number.isFinite(pct) ? nf(pct, 0) + ' %' : '—'}</b></span></div><div class="bar" style="--c:${c}"><i style="width:${Number.isFinite(pct) ? Math.min(100, pct) : 0}%"></i></div></div>`;
+      }).join('');
+      sl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
+    }
+    // backups
+    const bl = root.getElementById('bakList');
+    if (bl) {
+      const ts = (id) => { const t = id && Date.parse(S[id]?.state); return Number.isFinite(t) ? t : NaN; };
+      const rows = [];
+      const last = ts(L.backup.last), next = ts(L.backup.next);
+      if (L.backup.last) rows.push(['Home Assistant', Number.isFinite(last) ? relT(last) : '—', [Number.isFinite(n(L.backup.size)) ? fmtS(n(L.backup.size), 'MiB') : '', Number.isFinite(next) ? 'kita ' + relT(next) : ''].filter(Boolean).join(' · '), Date.now() - last > 2 * 864e5 ? 'warn' : 'ok', L.backup.last]);
+      if (node?.lastBackup) { const t = ts(node.lastBackup); rows.push(['Proxmox', Number.isFinite(t) ? relT(t) : '—', [Number.isFinite(n(node.backupDur)) ? 'truko ' + durT(n(node.backupDur) * 60000) : '', node.backupOk ? (S[node.backupOk]?.state === 'on' ? 'pavyko' : 'nepavyko') : ''].filter(Boolean).join(' · '), node.backupOk && S[node.backupOk]?.state !== 'on' ? 'bad' : Date.now() - t > 8 * 864e5 ? 'warn' : 'ok', node.lastBackup]); }
+      bl.innerHTML = rows.length ? rows.map(([a, b, c, st, id]) => `<div class="upd" data-more="${esc(id)}"><i class="dot ${st}"></i><div class="un"><b>${esc(a)}</b><small>${esc(c)}</small></div><span class="ver"><b>${esc(b)}</b></span></div>`).join('') : '<div class="empty">Atsarginių kopijų sensorių nerasta.</div>';
+      bl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
+      if (Number.isFinite(last)) top('bak', relT(last), '', `<span>Home Assistant${Number.isFinite(next) ? ' · kita ' + relT(next) : ''}</span>`, Date.now() - last > 2 * 864e5 ? 'warn' : 'ok');
+      else top('bak', '—', '', '');
+    }
+  }
+
   /* -------------------------------------------------------------- charts */
-  async _history(ids, hours) {
-    const key = ids.join(',') + '|' + hours;
+  async _history(ids, hours) { return this._historyRange(ids, Date.now() - hours * 3600e3, Date.now()); }
+
+  async _historyRange(ids, s0, e0) {
+    const live = e0 > Date.now() - 120e3;
+    const key = ids.join(',') + '|' + Math.round(s0 / 60e3) + '|' + (live ? 'now' : e0);
     const hit = this._histCache.get(key);
-    if (hit && Date.now() - hit.t < 280000) return hit.data;
+    if (hit && Date.now() - hit.t < (live ? 280000 : 6 * 3600e3)) return hit.data;
     const res = await this._hass.callWS({
       type: 'history/history_during_period',
-      start_time: new Date(Date.now() - hours * 3600e3).toISOString(),
+      start_time: new Date(s0).toISOString(), ...(live ? {} : { end_time: new Date(e0).toISOString() }),
       entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false,
     });
     const data = {};
     for (const id of ids) {
       data[id] = (res[id] || []).map((p) => [((p.lu ?? p.lc) || 0) * 1000, p.s]);
       const cur = this._st(id);
-      if (cur) data[id].push([Date.now(), cur.state]);
+      if (cur && live) data[id].push([Date.now(), cur.state]);
     }
     this._histCache.set(key, { t: Date.now(), data });
     return data;
@@ -1363,32 +1990,128 @@ ${sections}
 
   async _drawCharts(fromTimer) {
     const root = this.shadowRoot;
-    if (fromTimer) this._histCache.clear();
+    if (fromTimer) { this._histCache.clear(); this._pCache.clear(); }
     const s = (k) => this._slot(k);
+    const P = this._P();
     const jobs = [];
     for (const el of root.querySelectorAll('[data-chart]')) {
       const kind = el.dataset.chart;
-      if (kind === 'energy') jobs.push(this._chart(el, [[s('solar_power'), '#f5c56b', 'Saulė'], [s('home_power'), '#ffb38a', 'Namai'], [s('grid_power'), '#5dd5fb', 'Tinklas']], this._rangeOf('energy', 24)));
-      if (kind === 'thermal') jobs.push(this._chart(el, [[s('hp_thermal_heating') || s('hp_thermal'), '#ffb38a', 'Šildymas'], [s('hp_thermal_dhw'), '#b5c4ff', 'Karštas vanduo']], this._rangeOf('thermal', 24), s('hp_compressor')));
-      if (kind === 'heat') jobs.push(this._chart(el, [[s('hp_hot_water'), '#ffb38a', 'Karštas vanduo'], [s('hp_supply'), '#f5c56b', 'Tiekiama'], [s('hp_outdoor'), '#b5c4ff', 'Lauke']], this._rangeOf('heat', 24), s('hp_compressor')));
-      if (kind === 'vent') jobs.push(this._chart(el, [[s('hrv_supply_temp'), '#f5c56b', 'Tiekiamas'], [s('hrv_outdoor'), '#b5c4ff', 'Lauke'], [s('hrv_exhaust_temp'), '#88d1ec', 'Šalinamas']], this._rangeOf('vent', 24)));
+      if (kind === 'energy') jobs.push(this._energyBars(el, P));
+      if (kind === 'hpbars') jobs.push(this._hpBars(el, P));
+      if (kind === 'thermal') jobs.push(this._chart(el, [[s('hp_thermal_heating') || s('hp_thermal'), '#ffb38a', 'Šildymas'], [s('hp_thermal_dhw'), '#b5c4ff', 'Karštas vanduo']], P, s('hp_compressor')));
+      if (kind === 'heat') jobs.push(this._chart(el, [[s('hp_hot_water'), '#ffb38a', 'Karštas vanduo'], [s('hp_supply'), '#f5c56b', 'Tiekimas'], [s('hp_outdoor'), '#b5c4ff', 'Lauke']], P, s('hp_compressor')));
+      if (kind === 'vent') jobs.push(this._chart(el, [[s('hrv_supply_temp'), '#f5c56b', 'Į kambarius'], [s('hrv_outdoor'), '#b5c4ff', 'Lauke'], [s('hrv_exhaust_temp'), '#88d1ec', 'Laukan']], P));
       if (kind === 'hist') jobs.push(this._histView(el));
     }
-    const sparks = [...root.querySelectorAll('[data-spark]')];
+    const sparks = [...root.querySelectorAll('[data-spark],[data-spark-id]')];
     if (sparks.length) jobs.push(this._sparks(sparks));
+    if (fromTimer) jobs.push(this._fillPeriod());
     await Promise.allSettled(jobs);
   }
 
+  _bunit(name, P) {
+    const el = this.shadowRoot.querySelector(`[data-bunit="${name}"]`);
+    if (el) el.textContent = `${this._pLabel()} · kWh per ${{ hour: 'valandą', day: 'dieną', month: 'mėnesį' }[P.bucket]}`;
+  }
+
+  async _energyBars(el, P) {
+    const s = (k) => this._slot(k);
+    const solarId = s('solar_energy') || s('solar_today'), hpId = s('hp_today');
+    this._bunit('energy', P);
+    const d = await this._pfetch([solarId, hpId], P.s, P.e, P.bucket);
+    const ts = bucketList(P.s, P.e, P.bucket);
+    const get = (id) => ts.map((t) => d[id]?.b.get(t)?.change ?? NaN);
+    this._bars(el, P, ts, [{ label: 'Saulė', color: '#f5c56b', vals: get(solarId) }, { label: 'Šilumos siurblys', color: '#b5c4ff', vals: get(hpId) }], { groups: [[0], [1]], unit: 'kWh' });
+  }
+
+  async _hpBars(el, P) {
+    const s = (k) => this._slot(k);
+    this._bunit('hp', P);
+    const ids = [s('hp_heating_today'), s('hp_dhw_today'), s('hp_heat_heating'), s('hp_heat_dhw')];
+    const d = await this._pfetch(ids, P.s, P.e, P.bucket);
+    const ts = bucketList(P.s, P.e, P.bucket);
+    const get = (id) => ts.map((t) => d[id]?.b.get(t)?.change ?? NaN);
+    const hh = get(ids[2]), hd = get(ids[3]);
+    const heat = ts.map((_, i) => (Number.isFinite(hh[i]) || Number.isFinite(hd[i]) ? (hh[i] || 0) + (hd[i] || 0) : NaN));
+    const eh = get(ids[0]), ed = get(ids[1]);
+    this._bars(el, P, ts, [{ label: 'Šildymui', color: '#f5c56b', vals: eh }, { label: 'Karštam vandeniui', color: '#ffb38a', vals: ed }], {
+      groups: [[0, 1]], unit: 'kWh', line: { label: 'Šiluma', color: '#5dd5fb', vals: heat },
+      extra: (i) => { const e = (eh[i] || 0) + (ed[i] || 0); return heat[i] > 0 && e > 0.05 ? `COP ${nf(heat[i] / e, 1)}` : ''; },
+    });
+  }
+
+  /** Bar chart per bucket: groups of stacked series side by side, optional line on top. */
+  _bars(el, P, ts, series, opt = {}) {
+    const W = Math.max(300, Math.round(el.clientWidth || 800)), H = Math.max(160, Math.round(el.clientHeight || 230)), X0 = 40, X1 = W - 8, Y0 = 14, Y1 = H - 26;
+    const groups = opt.groups || [series.map((_, i) => i)];
+    const totals = groups.map((g) => ts.map((_, i) => g.reduce((a, k) => a + (Number.isFinite(series[k].vals[i]) ? Math.max(0, series[k].vals[i]) : 0), 0)));
+    const lineVals = opt.line ? opt.line.vals.filter(Number.isFinite) : [];
+    let mx = Math.max(0, ...totals.flat(), ...lineVals);
+    if (!(mx > 0)) { el.innerHTML = `<div class="empty">Šiam laikotarpiui duomenų nėra.<br><small>Reikia sensorių su ilgalaike statistika (state_class).</small></div>`; return; }
+    const step = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((x) => mx / x <= 4) || 10000;
+    mx = Math.ceil(mx / step) * step;
+    const n = ts.length, slot = (X1 - X0) / n, gw = (slot * 0.74) / groups.length, gap = slot * 0.13;
+    const y = (v) => Y1 - (v / mx) * (Y1 - Y0);
+    let svg = '';
+    for (let v = 0; v <= mx + 1e-9; v += step) svg += `<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="#414659" stroke-opacity="${v ? 0.6 : 1}"/><text x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end">${nf(v, step < 1 ? 1 : 0)}</text>`;
+    const delay = (i) => Math.min(0.9, i * (0.9 / Math.max(n, 1)));
+    groups.forEach((g, gi) => {
+      ts.forEach((_, i) => {
+        let base = 0;
+        for (const k of g) {
+          const v = series[k].vals[i];
+          if (!(v > 0)) continue;
+          const x = X0 + i * slot + gap + gi * gw, h = Math.max(0.8, (v / mx) * (Y1 - Y0));
+          svg += `<rect class="b" x="${x.toFixed(1)}" y="${(y(base) - h).toFixed(1)}" width="${Math.max(1, gw - (groups.length > 1 ? 1.5 : 0)).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, gw / 3).toFixed(1)}" fill="${series[k].color}" style="animation-delay:${delay(i).toFixed(2)}s"/>`;
+          base += v;
+        }
+      });
+    });
+    if (opt.line) {
+      const pts = ts.map((_, i) => [X0 + (i + 0.5) * slot, opt.line.vals[i]]).filter(([, v]) => Number.isFinite(v));
+      if (pts.length > 1) svg += `<polyline class="draw" pathLength="1" points="${pts.map(([x, v]) => `${x.toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${opt.line.color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      svg += pts.map(([x, v]) => `<circle cx="${x.toFixed(1)}" cy="${y(v).toFixed(1)}" r="${n > 40 ? 1.8 : 3}" fill="${opt.line.color}"/>`).join('');
+    }
+    const fmt = (t) => {
+      const d = new Date(t);
+      if (P.bucket === 'hour') return String(d.getHours()).padStart(2, '0');
+      if (P.bucket === 'month') return LT_MON[d.getMonth()];
+      return d.getDate() === 1 || n <= 8 ? ltD(t) : String(d.getDate());
+    };
+    const every = Math.max(1, Math.ceil(n / Math.max(3, Math.floor((X1 - X0) / (P.bucket === 'hour' ? 34 : 52)))));
+    ts.forEach((t, i) => { if (i % every === 0) svg += `<text x="${(X0 + (i + 0.5) * slot).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(fmt(t))}</text>`; });
+    svg += `<rect id="hov" x="0" y="${Y0 - 6}" width="${slot}" height="${Y1 - Y0 + 6}" rx="6" fill="#ffffff" opacity="0" style="pointer-events:none"/>`;
+    svg += `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
+    el.innerHTML = `<svg class="barsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg><div class="tip"></div>`;
+    const sv = el.querySelector('svg'), tip = el.querySelector('.tip'), hov = el.querySelector('#hov');
+    const lbl = (t) => (P.bucket === 'hour' ? `${ltD(t, 'time')}–${hhmm(new Date(bucketNext(t, 'hour')))}` : P.bucket === 'day' ? ltD(t, 'wday') : ltD(t, 'month'));
+    el.querySelector('.hit').addEventListener('pointermove', (e) => {
+      const r = sv.getBoundingClientRect();
+      const i = Math.max(0, Math.min(n - 1, Math.floor((((e.clientX - r.left) / r.width) * W - X0) / slot)));
+      hov.setAttribute('x', X0 + i * slot); hov.setAttribute('opacity', 0.05);
+      const rows = series.map((x) => `<div><span style="color:${x.color}">●</span> ${esc(x.label)}: ${Number.isFinite(x.vals[i]) ? nf(x.vals[i], 2) : '—'} ${esc(opt.unit || '')}</div>`);
+      if (opt.line) rows.push(`<div><span style="color:${opt.line.color}">●</span> ${esc(opt.line.label)}: ${Number.isFinite(opt.line.vals[i]) ? nf(opt.line.vals[i], 2) : '—'} ${esc(opt.unit || '')}</div>`);
+      const ex = opt.extra ? opt.extra(i) : '';
+      tip.innerHTML = `<div style="color:var(--muted)">${esc(lbl(ts[i]))}</div>${rows.join('')}${ex ? `<div style="color:var(--primary)">${esc(ex)}</div>` : ''}`;
+      tip.style.left = (e.clientX - el.getBoundingClientRect().left) + 'px';
+      tip.style.top = (e.clientY - el.getBoundingClientRect().top - 8) + 'px';
+      tip.style.opacity = 1;
+    });
+    el.querySelector('.hit').addEventListener('pointerleave', () => { tip.style.opacity = 0; hov.setAttribute('opacity', 0); });
+  }
+
   async _sparks(els) {
-    const ids = els.map((e) => this._slot(e.dataset.spark)).filter((id) => id && this._st(id));
-    if (!ids.length) return;
-    let hist;
-    try { hist = await this._history([...new Set(ids)], 6); } catch { return; }
+    const idOf = (e) => e.dataset.sparkId || this._slot(e.dataset.spark);
+    const byH = new Map();
+    for (const e of els) { const id = idOf(e); if (!id || !this._st(id)) continue; const h = +(e.dataset.hours || 6); (byH.get(h) || byH.set(h, new Set()).get(h)).add(id); }
+    if (!byH.size) return;
+    const hist = {};
+    for (const [h, set] of byH) { try { hist[h] = await this._history([...set], h); } catch { /* ignore */ } }
     for (const el of els) {
-      const id = this._slot(el.dataset.spark);
-      const pts = (hist[id] || []).map(([t, v]) => [t, parseFloat(v)]).filter(([, v]) => Number.isFinite(v));
+      const id = idOf(el), h = +(el.dataset.hours || 6);
+      const pts = ((hist[h] || {})[id] || []).map(([t, v]) => [t, parseFloat(v)]).filter(([, v]) => Number.isFinite(v));
       if (pts.length < 2) { el.innerHTML = ''; continue; }
-      const t0 = Date.now() - 6 * 3600e3, t1 = Date.now();
+      const t0 = Date.now() - h * 3600e3, t1 = Date.now();
       let mn = Math.min(...pts.map((p) => p[1])), mx = Math.max(...pts.map((p) => p[1]));
       if (mn === mx) { mn -= 1; mx += 1; }
       const d = pts.map(([t, v], i) => `${i ? 'L' : 'M'}${(((Math.max(t, t0) - t0) / (t1 - t0)) * 200).toFixed(1)} ${(30 - ((v - mn) / (mx - mn)) * 28).toFixed(1)}`).join(' ');
@@ -1413,16 +2136,25 @@ ${sections}
     }).join('');
   }
 
-  /** Line chart with optional binary band (e.g. compressor). */
-  async _chart(el, series, hours, bandId) {
+  /** Line chart with optional binary band (e.g. compressor). `range` = hours back from now, or a period. */
+  async _chart(el, series, range, bandId) {
     series = series.filter(([id]) => id && this._st(id));
     const ids = series.map((s) => s[0]);
-    if (bandId && this._st(bandId)) ids.push(bandId);
-    if (!series.length) { el.innerHTML = '<div class="empty">Pasirink sensorius skiltyje „Pritaikyk“.</div>'; return null; }
+    if (!series.length) { el.innerHTML = '<div class="empty">Pasirink sensorius skiltyje „Nustatymai“.</div>'; return null; }
+    const t0 = typeof range === 'number' ? Date.now() - range * 3600e3 : range.s;
+    const t1 = typeof range === 'number' ? Date.now() : Math.min(range.e, Date.now());
+    const hours = (t1 - t0) / 3600e3;
+    const useHist = hours <= 74 && t0 > Date.now() - 9.5 * 864e5;
+    if (useHist && bandId && this._st(bandId)) ids.push(bandId);
     let hist;
-    try { hist = await this._history(ids, hours); } catch (e) { el.innerHTML = `<div class="empty">Istorija nepasiekiama: ${esc(e.message || e.code || e)}</div>`; return null; }
-    const W = 800, H = 230, X0 = 48, X1 = 780, Y0 = 20, Y1 = 194;
-    const t1 = Date.now(), t0 = t1 - hours * 3600e3;
+    try {
+      if (useHist) hist = await this._historyRange(ids, t0, t1);
+      else {
+        const d = await this._pfetch(ids, t0, t1, 'day');
+        hist = Object.fromEntries(ids.map((id) => [id, d[id]?.rows || []]));
+      }
+    } catch (e) { el.innerHTML = `<div class="empty">Istorija nepasiekiama: ${esc(e.message || e.code || e)}</div>`; return null; }
+    const W = Math.max(300, Math.round(el.clientWidth || 800)), H = Math.max(140, Math.round(el.clientHeight || 230)), X0 = 44, X1 = W - 10, Y0 = 18, Y1 = H - 36;
     const unit = this._unit(series[0][0]);
     const isW = unit === 'W' || unit === 'kW';
     const lines = series.map(([id, color, label]) => {
@@ -1472,7 +2204,7 @@ ${sections}
       }
       flush();
     }
-    const fmtT = (t) => new Date(t).toLocaleString('lt-LT', hours > 48 ? { month: 'short', day: 'numeric' } : { hour: '2-digit', minute: '2-digit' });
+    const fmtT = (t) => (hours > 48 ? ltD(t) : hhmm(new Date(t)));
     svg += `<text x="${X0}" y="${H - 4}">${fmtT(t0)}</text><text x="${(X0 + X1) / 2}" y="${H - 4}" text-anchor="middle">${fmtT((t0 + t1) / 2)}</text><text x="${X1}" y="${H - 4}" text-anchor="end">${fmtT(t1)}</text>`;
     svg += `<line id="cross" x1="0" x2="0" y1="${Y0}" y2="${Y1}" stroke="#8b90a5" stroke-dasharray="3 3" opacity="0"/><rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg><div class="tip"></div>`;
@@ -1484,7 +2216,7 @@ ${sections}
       const px = ((e.clientX - r.left) / r.width) * W;
       const t = t0 + ((px - X0) / (X1 - X0)) * (t1 - t0);
       cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('opacity', 1);
-      tip.innerHTML = `<div style="color:var(--muted)">${new Date(t).toLocaleString('lt-LT', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>` + lines.map((l) => { const v = valueAt(l.pts, t); const f = fmtVal(v, isW ? 'W' : this._unit(l.id)); return `<div><span style="color:${l.color}">●</span> ${esc(l.label)}: ${f.n} ${f.u}</div>`; }).join('');
+      tip.innerHTML = `<div style="color:var(--muted)">${hours > 48 ? ltD(t, 'dt') : ltD(t, 'time')}</div>` + lines.map((l) => { const v = valueAt(l.pts, t); const f = fmtVal(v, isW ? 'W' : this._unit(l.id)); return `<div><span style="color:${l.color}">●</span> ${esc(l.label)}: ${f.n} ${f.u}</div>`; }).join('');
       tip.style.left = (e.clientX - el.getBoundingClientRect().left) + 'px';
       tip.style.top = (e.clientY - el.getBoundingClientRect().top - 8) + 'px';
       tip.style.opacity = 1;
