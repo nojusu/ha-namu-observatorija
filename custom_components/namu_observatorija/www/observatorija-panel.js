@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.5.0';
-const VERSION = '0.5.0';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.0';
+const VERSION = '0.6.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -64,6 +64,32 @@ const SLOTS = {
       ['hp_cop_heating_last', 'COP šildymo – praėjęs mėnuo', ['sensor'], ''],
       ['hp_cop_dhw_last', 'COP karšto vandens – praėjęs mėnuo', ['sensor'], ''],
       ['hp_scop_year', 'SCOP šiais metais (skaičiuotas)', ['sensor'], ''],
+    ],
+  },
+  controls: {
+    title: 'Valdymas', eyebrow: 'ŠILDYMAS IR VĖDINIMAS',
+    fields: [
+      ['hp_dhw_heater', 'Boileris (karštas vanduo)', ['water_heater'], 'norima temperatūra'],
+      ['hp_dhw_mode', 'Karšto vandens režimas', ['select'], ''],
+      ['hp_dhw_once', 'Vienkartinis vandens pašildymas', ['button', 'script'], ''],
+      ['hrv_mode', 'Rekuperatoriaus valdymo režimas', ['select'], 'Pultelis / Modbus…'],
+      ['hrv_script_panel', 'Scenarijus: valdyti pulteliu', ['script'], ''],
+      ['hrv_script_step', 'Scenarijus: Modbus žingsnis', ['script'], ''],
+      ['hrv_script_flow', 'Scenarijus: Modbus srautas', ['script'], ''],
+      ['hrv_level', 'Modbus lygis', ['number', 'input_number'], '0–3'],
+      ['hrv_flow_set', 'Modbus srautas', ['number', 'input_number'], 'm³/h'],
+      ['hrv_bypass_mode', 'Apėjimo valdymas', ['select'], ''],
+      ['hrv_boost30', 'Vėdinimas MAX 30 min', ['input_button', 'button', 'script'], ''],
+      ['hrv_timer', 'Boost laikmatis', ['timer'], ''],
+      ['hrv_filter_reset', 'Filtro priminimo nulinimas', ['switch', 'button'], ''],
+    ],
+  },
+  security: {
+    title: 'Apsauga', eyebrow: 'SIGNALIZACIJA',
+    fields: [
+      ['sec_alarm', 'Signalizacija', ['alarm_control_panel'], ''],
+      ['sec_away', 'AWAY režimas', ['input_boolean'], ''],
+      ['sec_garage', 'Garažo vartai', ['switch', 'cover', 'button'], ''],
     ],
   },
   ventilation: {
@@ -150,6 +176,22 @@ const DEFAULTS = {
     hrv_filter: 'sensor.tamburas_katiline_rekupas_filtro_statusas',
     hrv_filter_days: 'sensor.tamburas_katiline_rekupas_filtro_naudojimo_dienos',
     hrv_boost: 'switch.tamburas_katiline_rekupas_bypass_boost_rezimas',
+    hp_dhw_heater: 'water_heater.e3_vitocal_domestic_hot_water',
+    hp_dhw_mode: 'select.e3_vitocal_dhw_operating_mode',
+    hp_dhw_once: 'button.e3_vitocal_activate_one_time_charge',
+    hrv_mode: 'select.tamburas_katiline_rekupas_modbus_valdymo_rezimas',
+    hrv_script_panel: 'script.rekupas_modbus_srautas_duplicate',
+    hrv_script_step: 'script.modbus_srautas_duplicate',
+    hrv_script_flow: 'script.modbus_srautas',
+    hrv_level: 'number.tamburas_katiline_rekupas_modbus_lygis',
+    hrv_flow_set: 'number.tamburas_katiline_rekupas_modbus_srautas',
+    hrv_bypass_mode: 'select.tamburas_katiline_rekupas_bypass_rezimas',
+    hrv_boost30: 'input_button.rekuperatorius_30min',
+    hrv_timer: 'timer.rekuperatoriaus_timeout',
+    hrv_filter_reset: 'switch.tamburas_katiline_rekupas_filtro_perspejimo_reset',
+    sec_alarm: 'alarm_control_panel.namas_mu_namas',
+    sec_away: 'input_boolean.ar_yra_ijungtas_away',
+    sec_garage: 'switch.shellyplus1_e465b842d590',
   },
   pv: [
     { label: 'Vakarai', entity: 'sensor.inverteris_dc_power_pv1' },
@@ -157,24 +199,24 @@ const DEFAULTS = {
   ],
   rooms: [
     // A light may be one entity or a group ['a', 'b'] = several outputs of one fixture, switched together.
-    { name: 'Svetainė', lights: [['light.didelis_kvadratas_1', 'light.didelis_kvadratas_2'], ['light.mazas_kvadratas_1', 'light.mazas_kvadratas_2'], 'light.iejimo_apsvietimas', ['light.svetaines_nisa_1_rgbw_light_0', 'light.svetaines_didzioji_nisa_rgbw_light_0'], 'light.indauja'],
+    { name: 'Svetainė', group: 'light.svetaines_sviesos', lights: [['light.didelis_kvadratas_1', 'light.didelis_kvadratas_2'], ['light.mazas_kvadratas_1', 'light.mazas_kvadratas_2'], 'light.iejimo_apsvietimas', ['light.svetaines_nisa_1_rgbw_light_0', 'light.svetaines_didzioji_nisa_rgbw_light_0'], 'light.indauja'],
       power: ['sensor.mazas_kvadratas_1_power', 'sensor.mazas_kvadratas_2_power', 'sensor.didelis_kvadratas_1_power', 'sensor.didelis_kvadratas_2_power', 'sensor.virtuves_sviesos_light_2_power', 'sensor.svetaines_nisa_1_rgbw_light_0_power', 'sensor.svetaines_didzioji_nisa_rgbw_light_0_power'],
       temperature: '', humidity: '', motion: '', extras: ['media_player.xiaomi_tv_box_adb', 'vacuum.robotukas'] },
-    { name: 'Virtuvė', lights: ['light.rgbw_miegamasis_light_0', 'light.rgbw_miegamasis_light_1', 'light.virtuves_nisa', ['light.virtuves_stalvirsis_light_0', 'light.virtuves_stalvirsis_light_1']],
+    { name: 'Virtuvė', group: 'light.virtuves_sviesos', lights: ['light.rgbw_miegamasis_light_0', 'light.rgbw_miegamasis_light_1', 'light.virtuves_nisa', ['light.virtuves_stalvirsis_light_0', 'light.virtuves_stalvirsis_light_1']],
       power: ['sensor.virtuves_sviesos_light_0_power', 'sensor.virtuves_sviesos_light_1_power', 'sensor.virtuves_nisa_power'],
       temperature: '', humidity: '', motion: '', extras: ['sensor.dukofki_operation_state', 'sensor.indaplove_operation_state'] },
-    { name: 'Vaiko kambarys', lights: ['light.1_miegamojo_nisa', ['light.1_miegamojo_sviesos_light_0', 'light.1_miegamojo_sviesos_light_1']],
+    { name: 'Vaiko kambarys', group: 'light.1miegamojo_sviesos', lights: ['light.1_miegamojo_nisa', ['light.1_miegamojo_sviesos_light_0', 'light.1_miegamojo_sviesos_light_1']],
       power: ['sensor.1_miegamojo_nisa_power', 'sensor.1_miegamojo_sviesos_light_0_power', 'sensor.1_miegamojo_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: '', extras: [] },
-    { name: 'Tėvų miegamasis', lights: ['light.2_miegamojo_nisa', 'light.2_miegamojo_sviesos_light_0', 'light.2_miegamojo_sviesos_light_1', 'light.2_miegamojo_bra_kaire', 'light.2_miegamojo_bra_desine'],
+    { name: 'Tėvų miegamasis', group: 'light.2miegamojo_sviesos', lights: ['light.2_miegamojo_nisa', 'light.2_miegamojo_sviesos_light_0', 'light.2_miegamojo_sviesos_light_1', 'light.2_miegamojo_bra_kaire', 'light.2_miegamojo_bra_desine'],
       power: ['sensor.2_miegamojo_nisa_power', 'sensor.2_miegamojo_sviesos_light_0_power', 'sensor.2_miegamojo_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: '', extras: ['media_player.miegamojo_tv'] },
-    { name: 'Darbo kambarys', lights: ['light.darbo_kambario_nisa', ['light.darbo_kambario_sviesos_light_0', 'light.darbo_kambario_sviesos_light_1']],
+    { name: 'Darbo kambarys', group: 'light.darbo_kambario_sviesos', lights: ['light.darbo_kambario_nisa', ['light.darbo_kambario_sviesos_light_0', 'light.darbo_kambario_sviesos_light_1']],
       power: ['sensor.darbo_kambario_nisa_power', 'sensor.darbo_kambario_sviesos_light_0_power', 'sensor.darbo_kambario_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: '', extras: [] },
-    { name: 'Vonia', lights: [['light.vonios_sviesos_light_0', 'light.vonios_sviesos_light_1'], 'light.vonios_nisa', 'light.vonios_veidrodis'],
+    { name: 'Vonia', group: 'light.vonios_sviesos', switches: ['switch.vonios_grindinis_sildymas'], lights: [['light.vonios_sviesos_light_0', 'light.vonios_sviesos_light_1'], 'light.vonios_nisa', 'light.vonios_veidrodis'],
       power: ['sensor.vonios_sviesos_light_0_power', 'sensor.vonios_sviesos_light_1_power', 'sensor.vonios_nisa_power', 'sensor.vonios_grindinis_sildymas_power'],
-      temperature: 'sensor.vonios_temperatura_ir_dregme_temperature', humidity: 'sensor.vonios_temperatura_ir_dregme_humidity', motion: '', extras: ['switch.vonios_grindinis_sildymas'] },
+      temperature: 'sensor.vonios_temperatura_ir_dregme_temperature', humidity: 'sensor.vonios_temperatura_ir_dregme_humidity', motion: '', extras: [] },
     { name: 'Koridorius', lights: [['light.koridoriaus_sviesos_light_0', 'light.koridoriaus_sviesos_light_1']],
       power: ['sensor.koridoriaus_sviesos_light_0_power', 'sensor.koridoriaus_sviesos_light_1_power'],
       temperature: '', humidity: '', motion: 'binary_sensor.koridoriaus_sviesos_judesys', extras: [] },
@@ -186,6 +228,26 @@ const DEFAULTS = {
       power: ['sensor.sonoff_1001edae17_power_1', 'sensor.sonoff_1001edae17_power_2'],
       temperature: '', humidity: '', motion: '', extras: ['light.terasos_pakalimas', 'light.namo_priekio_pakalimas', 'switch.shellyplus1_e465b842d590', 'camera.priekis_fixed'] },
   ],
+  actions: [
+    { label: 'Žiūrim filmą', entity: 'input_button.ziurim_filma', icon: 'mdi:movie-open-outline' },
+    { label: 'Vėdinimas MAX 30 min', entity: 'input_button.rekuperatorius_30min', icon: 'mdi:fan-plus' },
+    { label: 'Robotukas', entity: 'vacuum.robotukas', icon: 'mdi:robot-vacuum' },
+    { label: 'Garažo vartai', entity: 'switch.shellyplus1_e465b842d590', icon: 'mdi:garage-variant', confirm: true },
+    { label: 'AWAY režimas', entity: 'input_boolean.ar_yra_ijungtas_away', icon: 'mdi:shield-lock-outline' },
+  ],
+  alerts_builtin: true,
+  alerts: [
+    { entity: 'sensor.tamburas_katiline_rekupas_filtro_statusas', op: '=', value: 'Filtras nešvarus', title: 'Rekuperatoriaus filtras nešvarus', sub: 'naudojamas {sensor.tamburas_katiline_rekupas_filtro_naudojimo_dienos}', icon: 'mdi:air-filter', level: 'warn', anim: 'pulse' },
+    { entity: 'input_boolean.ar_veikia_rekupo_boost_vonios', op: '=', value: 'on', title: 'Rekuperatorius pagreitintas', sub: 'dėl didelės drėgmės vonioje', icon: 'mdi:fan', anim: 'spin' },
+    { entity: 'select.tamburas_katiline_rekupas_modbus_valdymo_rezimas', op: '!=', value: 'Pultelis', title: 'Rekuperatorius valdomas ne pulteliu', sub: 'režimas: {state}', icon: 'mdi:fan', anim: 'spin', action: { service: 'script.turn_on', entity: 'script.rekupas_modbus_srautas_duplicate', label: 'Pulteliui' } },
+    { entity: 'timer.rekuperatoriaus_timeout', op: '!=', value: 'idle', title: 'Rekuperatoriaus BOOST', sub: 'liko {timer}', icon: 'mdi:timer-sand', anim: 'flip', action: { service: 'timer.finish', label: 'Baigti' } },
+    { entity: 'select.skalbimo_masina', op: '=', value: 'run', title: 'Vyksta skalbimas', sub: '{sensor.skalbimo_masina_pazanga} · baigs {time:sensor.skalbimo_masina_completion_time}', icon: 'mdi:washing-machine', anim: 'shake', progress: 'sensor.skalbimo_masina_pazanga' },
+    { entity: 'input_boolean.ar_yra_ijungtas_away', op: '=', value: 'on', title: 'Įjungtas AWAY režimas', sub: 'namai saugomi', icon: 'mdi:shield-lock', level: 'info', action: { service: 'input_boolean.turn_off', label: 'Išjungti' } },
+  ],
+  security: {
+    cameras: [],
+    power: ['light.terasos_pakalimas', 'light.namo_priekio_pakalimas'],
+  },
   tiles: [
     { label: 'Proxmox CPU', entity: 'sensor.pve_cpu_usage', color: 'sage' },
     { label: 'Proxmox RAM', entity: 'sensor.pve_memory_usage_percentage', color: 'blue' },
@@ -200,15 +262,16 @@ const VIEWS = [
   ['heating', '◷', 'Šildymas'],
   ['ventilation', '≋', 'Vėdinimas'],
   ['rooms', '▦', 'Kambariai'],
+  ['security', '⛨', 'Apsauga'],
   ['labs', '⚗', 'Labs'],
   ['history', '↗', 'Istorija'],
   ['settings', '＋', 'Nustatymai'],
 ];
-const MDI = { overview: 'mdi:home-outline', plan: 'mdi:floor-plan', heating: 'mdi:heat-pump-outline', ventilation: 'mdi:fan', rooms: 'mdi:sofa-outline', history: 'mdi:chart-timeline-variant', labs: 'mdi:flask-outline', settings: 'mdi:tune-variant' };
+const MDI = { overview: 'mdi:home-outline', plan: 'mdi:floor-plan', heating: 'mdi:heat-pump-outline', ventilation: 'mdi:fan', rooms: 'mdi:sofa-outline', history: 'mdi:chart-timeline-variant', labs: 'mdi:flask-outline', security: 'mdi:shield-home-outline', settings: 'mdi:tune-variant' };
 const TITLES = {
   plan: 'Planas',
   heating: 'Šildymas', ventilation: 'Vėdinimas', rooms: 'Kambariai',
-  history: 'Istorija', settings: 'Nustatymai', labs: 'Labs',
+  history: 'Istorija', settings: 'Nustatymai', labs: 'Labs', security: 'Apsauga',
 };
 const COLORS = { gold: '#f5c56b', orange: '#ffb38a', sage: '#5dd5fb', blue: '#b5c4ff', rose: '#ffb1c8' };
 const WEATHER_LT = {
@@ -291,7 +354,10 @@ function fmtVal(v, unit) {
 function mergeDefaults(stored) {
   const c = clone(DEFAULTS);
   if (!stored || !Object.keys(stored).length) return c;
-  return { ...c, ...stored, slots: { ...c.slots, ...(stored.slots || {}) } };
+  const m = { ...c, ...stored, slots: { ...c.slots, ...(stored.slots || {}) }, security: { ...c.security, ...(stored.security || {}) } };
+  // rooms saved before v0.6 have no group/switches: take them from the defaults by name
+  m.rooms = (m.rooms || []).map((r) => { const d = c.rooms.find((x) => x.name === r.name); return { group: d?.group || '', switches: d?.switches || [], ...r }; });
+  return m;
 }
 
 /* ------------------------------------------------------------------- CSS */
@@ -600,6 +666,153 @@ details.grp .upd{padding-left:12px}
 @media(max-width:870px){.upd{flex-wrap:wrap}.upd .un{flex:1 1 60%}.upd .ver{order:3;width:100%;padding-left:21px;white-space:normal}}
 @media(max-width:1150px){.labs-top{grid-template-columns:repeat(2,1fr)}.nodecard .node{grid-template-columns:1fr}}
 @media(max-width:870px){.rings{justify-content:space-between}.ring{width:30%}.ring svg{width:100%;height:auto}.kpis{grid-template-columns:1fr 1fr}.kpi .kv{font-size:24px}.pbar{display:flex}.pbar button{padding:7px 12px;font-size:12px}}
+
+/* ---- notifications ---- */
+.icon-btn.bell{position:relative}
+.icon-btn.bell i{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:var(--primary);color:var(--on-primary);font:600 10px/18px 'Google Sans',Roboto,sans-serif;font-style:normal;padding:0 5px;animation:pop .4s cubic-bezier(.2,.7,.2,1.4)}
+.icon-btn.bell i.warn{background:var(--gold);color:#241a00}.icon-btn.bell i.bad{background:var(--orange);color:#2b1200;animation:pop .4s,blink 1.2s infinite}
+@keyframes pop{from{transform:scale(0)}}
+.notes{width:320px;flex:none;padding:28px 18px 18px 0;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin}
+.notes .nh{display:flex;align-items:center;gap:10px;margin:6px 4px 16px}
+.notes .nh h2{margin:0;font-size:16px;flex:1}
+.notes .nh>span{min-width:22px;height:22px;border-radius:11px;background:var(--panel-hi);color:var(--muted);font-size:11px;display:grid;place-items:center;padding:0 6px}
+.notes .nh>span:empty{display:none}
+.nclose{display:none}
+#notesList{display:grid;gap:10px}
+.note-card{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:20px;padding:12px 12px 12px 12px;cursor:pointer;position:relative;overflow:hidden;animation:slidein .5s cubic-bezier(.2,.7,.2,1) both;transition:background .25s,transform .25s}
+.note-card:hover{background:var(--panel-hi);transform:translateX(-2px)}
+.note-card:before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+.note-card.lvl-warn:before{background:var(--gold)}.note-card.lvl-bad:before{background:var(--orange)}
+.note-card.lvl-bad{background:color-mix(in srgb,var(--orange) 14%,var(--panel))}
+@keyframes slidein{from{opacity:0;transform:translateX(24px)}}
+.ni{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--panel-hi);color:var(--primary)}
+.lvl-warn .ni{color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel-hi))}.lvl-bad .ni{color:var(--orange);background:color-mix(in srgb,var(--orange) 18%,var(--panel-hi))}
+.ni ha-icon{--mdc-icon-size:22px}.gl{font-size:15px}
+.a-spin .ni ha-icon,.a-spin .ni .gl{animation:spin 1.6s linear infinite;display:inline-block}
+.a-pulse .ni{animation:npulse 1.8s ease-in-out infinite}
+@keyframes npulse{50%{box-shadow:0 0 0 8px transparent,0 0 18px currentColor}0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 40%,transparent)}}
+.a-shake .ni ha-icon,.a-shake .ni .gl{animation:shake .5s ease-in-out infinite;display:inline-block}
+@keyframes shake{25%{transform:translate(-1px,1px) rotate(-3deg)}75%{transform:translate(1px,-1px) rotate(3deg)}}
+.a-flip .ni ha-icon,.a-flip .ni .gl{animation:flip 2.4s ease-in-out infinite;display:inline-block}
+@keyframes flip{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+.nb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nb b{font-weight:500;font-size:13px;line-height:1.3}
+.nb small{font-size:12px;color:var(--muted)}
+.nprog{height:4px;border-radius:2px;background:var(--panel-hi);margin-top:6px;overflow:hidden}.nprog i{display:block;height:100%;width:0;background:var(--primary);border-radius:2px;transition:width 1s linear}
+.lvl-warn .nprog i{background:var(--gold)}
+.note-card .mini{flex:none}
+.calm{display:flex;flex-direction:column;align-items:center;gap:4px;padding:30px 10px;color:var(--muted);text-align:center;background:var(--panel);border-radius:20px}
+.calm span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#9ee6b0 16%,transparent);color:#9ee6b0;margin-bottom:6px}
+.calm b{font-weight:500;color:var(--text)}.calm small{font-size:12px}
+.nscrim{display:none}
+@media(min-width:1500px){.icon-btn.bell{display:none}}
+.toasts{position:fixed;top:14px;right:14px;z-index:20;display:grid;gap:10px;width:min(360px,calc(100vw - 28px))}
+.note-card.toast{box-shadow:0 16px 40px -12px #000c;background:var(--panel-hi)}
+.note-card.toast.out{opacity:0;transform:translateX(30px);transition:all .4s}
+.note-card .nx{border:0;background:transparent;color:var(--muted);padding:4px 6px;flex:none}
+@media(max-width:1499px){
+ .notes{position:fixed;top:0;right:0;bottom:0;height:auto;z-index:15;background:var(--bg);padding:20px 16px;transform:translateX(105%);transition:transform .45s cubic-bezier(.2,.7,.2,1);box-shadow:-20px 0 50px -20px #000a;width:min(360px,92vw)}
+ .notes.open{transform:none}
+ .nclose{display:inline-grid}
+ .nscrim{display:block;position:fixed;inset:0;background:#0008;z-index:14;opacity:0;pointer-events:none;transition:opacity .35s}
+ .nscrim.on{opacity:1;pointer-events:auto}
+}
+/* ---- controls ---- */
+.ctlgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.ctl h2{margin-bottom:10px}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);font-size:13px;flex-wrap:wrap}
+.crow:last-child{border-bottom:0}
+.crow>span{color:var(--muted)}.crow>span b{color:var(--text);font-weight:500}
+.seg{display:inline-flex;position:relative;background:var(--panel-hi);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{position:relative;z-index:1;border:0;background:transparent;border-radius:999px;padding:7px 14px;font-size:12px;color:var(--muted);transition:color .3s}
+.seg button:hover{background:transparent;color:var(--text)}
+.seg button.on{color:var(--on-primary-c)}
+.segpill{position:absolute;border-radius:999px;background:var(--primary-c);transition:all .4s cubic-bezier(.2,.7,.2,1);opacity:0}
+.step{display:inline-flex;align-items:center;gap:6px;background:var(--panel-hi);border-radius:999px;padding:3px}
+.step button{width:34px;height:34px;border-radius:50%;padding:0;border:0;background:var(--panel);font-size:18px;line-height:1}
+.step b{min-width:72px;text-align:center;font-weight:500;font-size:15px;transition:color .3s}
+.step.dirty b{color:var(--gold)}
+.rng{display:flex;align-items:center;gap:10px;flex:1;max-width:340px}
+.rng b{min-width:34px;text-align:right;font-weight:500}.rng small{color:var(--muted);font-size:11px;min-width:30px}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:6px;border-radius:3px;background:var(--panel-hi);border:0;padding:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 20%,transparent);transition:transform .2s}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--primary);border:0}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+.pillbtn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:9px 16px;background:var(--primary-c);color:var(--on-primary-c);font-size:13px;transition:transform .2s,background .3s}
+.pillbtn:hover{transform:translateY(-1px);background:var(--primary-c)}
+.pillbtn.ghost{background:var(--panel-hi);color:var(--text)}
+.pillbtn.armed,.qa.armed,.sectile.armed{background:var(--gold)!important;color:#241a00!important}
+.pillbtn.done,.qa.done{animation:done .9s}
+@keyframes done{30%{transform:scale(.94)}60%{transform:scale(1.04)}}
+.pillbtn ha-icon{--mdc-icon-size:18px}
+/* quick actions */
+.qacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.qa,.sectile{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:22px;padding:12px 16px 12px 12px;background:var(--panel);transition:background .3s,transform .25s,box-shadow .3s;animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+.qa:hover,.sectile:hover{background:var(--panel-hi);transform:translateY(-2px)}
+.qa:disabled{opacity:.4}
+.qi{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--panel-hi);flex:none;transition:background .3s,color .3s}
+.qa.on .qi,.sectile.on .qi{background:var(--primary);color:var(--on-primary);box-shadow:0 0 18px -4px var(--primary)}
+.ql{display:flex;flex-direction:column;min-width:0}.ql b{font-weight:500;font-size:13px}.ql small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* room slider */
+.rslider{--p:0%;position:relative;height:44px;border-radius:14px;background:var(--panel-hi);margin:2px 0 14px;overflow:hidden;cursor:ew-resize;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:12px;color:var(--muted);touch-action:none;user-select:none}
+.rslider .rfill{position:absolute;inset:0 auto 0 0;width:var(--p);background:linear-gradient(90deg,color-mix(in srgb,#ffd58a 30%,var(--panel-hi)),color-mix(in srgb,#ffd58a 55%,var(--panel-hi)));transition:width .5s cubic-bezier(.2,.7,.2,1);border-radius:14px 0 0 14px}
+.rslider.drag .rfill{transition:none}
+.rslider span,.rslider b{position:relative;display:flex;align-items:center;gap:6px}.rslider b{color:var(--text);font-weight:500}
+.rslider.on span{color:var(--text)}
+.rslider ha-icon{--mdc-icon-size:16px}
+.chip.sw{border:1px dashed color-mix(in srgb,var(--outline) 50%,transparent)}
+/* security */
+.secgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+.alarm{display:flex;gap:24px;align-items:center;padding:24px 28px}
+.ashield{width:150px;flex:none}.ashield svg{width:100%;display:block}
+.aring{fill:none;stroke:var(--panel-hi);stroke-width:6}
+.aring.a2{stroke:var(--a,#9ee6b0);stroke-dasharray:4 10;transform-origin:70px 70px;animation:spin 18s linear infinite;opacity:.6}
+.ash{fill:color-mix(in srgb,var(--a,#9ee6b0) 16%,var(--panel-hi));stroke:var(--a,#9ee6b0);stroke-width:2.5;transition:all .6s}
+.alock{fill:none;stroke:var(--a,#9ee6b0);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.alarm{--a:var(--outline)}
+.alarm[data-state^=armed]{--a:#9ee6b0}.alarm[data-state=disarmed]{--a:var(--outline)}.alarm[data-state=arming],.alarm[data-state=pending],.alarm[data-state=disarming]{--a:var(--gold)}
+.alarm[data-state=triggered]{--a:var(--orange);background:color-mix(in srgb,var(--orange) 14%,var(--panel))}
+.alarm[data-state=triggered] .ashield{animation:npulse 1s infinite;border-radius:50%;color:var(--orange)}
+.alarm[data-state^=armed] .ash{filter:drop-shadow(0 0 12px #9ee6b0)}
+.alarm[data-state=disarmed] .aring.a2{animation:none;opacity:.2}
+.ainfo{flex:1;min-width:0}.ainfo h2{font-size:26px;font-weight:400;margin:6px 0 2px}.ainfo>small{color:var(--muted);font-size:12px}
+.aact{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.aact button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:9px 14px;background:var(--panel-hi);font-size:13px;transition:background .3s,color .3s}
+.aact button.cur{background:var(--primary-c);color:var(--on-primary-c)}
+.aact button.dis.cur{background:var(--panel-hi);color:var(--muted)}
+.aact button.sel{outline:2px solid var(--gold);outline-offset:2px}
+.aact ha-icon{--mdc-icon-size:18px}
+.keypad{margin-top:14px;max-width:260px;animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
+.kpd{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:8px}.kpd b{font-size:22px;letter-spacing:4px;color:var(--text);min-height:24px}
+.kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpg button{height:48px;border-radius:16px;border:0;background:var(--panel-hi);font-size:18px}
+.kpg .kok{background:var(--primary);color:var(--on-primary);font-size:14px}.kpg .kx{font-size:14px;color:var(--muted)}
+.sectiles{display:grid;gap:12px;align-content:start}
+.cams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cam{padding:0;overflow:hidden}
+.cam.alert{box-shadow:0 0 0 2px var(--gold),0 0 28px -6px var(--gold)}
+.camimg{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#191b25,#272a34);cursor:pointer;overflow:hidden}
+.camimg img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .6s}
+.camimg img.ok{opacity:1}
+.camimg:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0006 0,transparent 30%,transparent 65%,#000a);pointer-events:none}
+.live{position:absolute;top:12px;left:12px;z-index:1;display:flex;align-items:center;gap:6px;font:600 10px/1 'Google Sans',Roboto,sans-serif;letter-spacing:1px;padding:6px 9px;border-radius:999px;background:#0007;color:#fff;backdrop-filter:blur(6px)}
+.live i{width:7px;height:7px;border-radius:50%;background:#9ee6b0}.live.rec i{background:#ff6b6b;animation:blink 1.4s infinite}
+.camname{position:absolute;left:14px;bottom:12px;z-index:1;color:#fff;font-weight:500;font-size:15px;text-shadow:0 1px 6px #000}
+.camtags{position:absolute;top:12px;right:12px;z-index:1;display:flex;gap:6px}
+.ctag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:5px 9px;border-radius:999px;background:var(--gold);color:#241a00;animation:pop .4s}
+.ctag ha-icon{--mdc-icon-size:14px}
+.camfoot{display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap}
+.mini-chip{font-size:11px;padding:5px 10px}
+.camlast{margin-left:auto;font-size:11px;color:var(--outline)}
+.snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.snap{border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--panel);text-align:left;animation:rise .55s cubic-bezier(.2,.7,.2,1) both;transition:transform .25s}
+.snap:hover{transform:translateY(-3px);background:var(--panel)}
+.snap img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--panel-hi)}
+.snap span{display:flex;flex-direction:column;padding:8px 12px 10px}.snap b{font-weight:500;font-size:13px;text-transform:capitalize}.snap small{font-size:11px;color:var(--muted)}
+.alertrow{grid-template-columns:1.4fr .8fr .9fr 1.3fr 1.6fr .9fr auto}
+@media(max-width:1150px){.secgrid,.ctlgrid{grid-template-columns:1fr}.alertrow{grid-template-columns:1fr 1fr}}
+@media(max-width:870px){.cams{grid-template-columns:1fr}.alarm{flex-direction:column;align-items:stretch;text-align:center}.ashield{width:120px;margin:0 auto}.aact{justify-content:center}.keypad{margin:14px auto 0}.qacts{grid-template-columns:1fr 1fr}.qa{padding:10px}.qi{width:36px;height:36px}
+ nav{display:flex!important;overflow-x:auto;scrollbar-width:none;gap:2px}nav::-webkit-scrollbar{display:none}nav button{flex:0 0 64px}}
 ${ISO_CSS}
 `;
 
@@ -798,12 +1011,15 @@ class NamuObservatorijaPanel extends HTMLElement {
  </aside>
  <main>
   <header><div class="ht"><button class="menu" id="menu" aria-label="Meniu">☰</button><h1>${esc(title)}</h1></div>
-   <div class="mode"><span id="clock"></span>${admin && v !== 'settings' ? `<button id="editBtn" class="icon-btn ${this._editing ? 'on' : ''}" title="${this._editing ? 'Baigti redaguoti' : 'Redaguoti'}">${this._editing ? '✓' : '✎'}</button>` : ''}</div></header>
+   <div class="mode"><span id="clock"></span><button id="bell" class="icon-btn bell" title="Pranešimai" aria-label="Pranešimai">${this._ic('mdi:bell-outline', '◔')}<i id="bellN" hidden></i></button>${admin && v !== 'settings' ? `<button id="editBtn" class="icon-btn ${this._editing ? 'on' : ''}" title="${this._editing ? 'Baigti redaguoti' : 'Redaguoti'}">${this._editing ? '✓' : '✎'}</button>` : ''}</div></header>
   ${this._loadError ? `<div class="card" style="border-color:#ffb38a;margin-bottom:20px">Nepavyko nuskaityti išsaugotos konfigūracijos (${esc(this._loadError)}). Rodomi numatytieji nustatymai.</div>` : ''}
   <section id="view">${this['_v_' + v] ? this['_v_' + v]() : ''}</section>
   <footer><span id="footTime"></span><span>v${VERSION}</span></footer>
  </main>
-</div>`;
+ <aside class="notes ${this._notesOpen ? 'open' : ''}" id="notes" aria-label="Pranešimai"><div class="nh"><h2>Pranešimai</h2><span id="notesCount"></span><button class="icon-btn nclose" id="notesClose" aria-label="Uždaryti">✕</button></div><div id="notesList"></div></aside>
+ <div class="nscrim" id="nscrim"></div>
+</div>
+<div class="toasts" id="toasts"></div>`;
     this._wire();
     this._clock();
     this._refresh(true);
@@ -832,7 +1048,10 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (this._view === 'plan') this._mountPlan();
     if (this._view === 'history') this._wireHistory();
     if (this._view === 'labs') this._wireLabs();
+    if (this._view === 'security') this._wireSecurity();
     this._wirePeriod();
+    this._wireNotes();
+    this._wireControls();
   }
 
   _go(v) { if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); this._view = v; this._render(); this.shadowRoot.querySelector('main')?.scrollIntoView?.({ block: 'start' }); }
@@ -860,6 +1079,8 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (c) c.textContent = new Date().toLocaleString('lt-LT', { weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const conn = this.shadowRoot?.getElementById('conn');
     if (conn) conn.classList.toggle('bad', this._hass.connected === false);
+    this._tickNotes();
+    if (this._view === 'security' && !document.hidden) { this._camTick = (this._camTick || 0) + 1; if (this._camTick % 3 === 0) this._camImages(); }
   }
 
   /* ------------------------------------------------- reusable fragments */
@@ -905,6 +1126,7 @@ class NamuObservatorijaPanel extends HTMLElement {
   ${s('battery') ? `<div class="row" data-more="${esc(s('battery'))}" style="cursor:pointer"><span>${esc(this._name(s('battery')))}</span><b data-ent="${esc(s('battery'))}" class="val"><b>—</b><small></small></b></div>` : ''}
 </article>
 </div>
+${(this.config.actions || []).length ? `<div class="sumhead"><h2>Greiti veiksmai</h2></div><div class="qacts">${this.config.actions.map((a, i) => `<button class="qa d${(i % 6) + 1}" data-qa="${i}" ${this._st(a.entity) ? '' : 'disabled'}><span class="qi">${this._ic(a.icon || 'mdi:gesture-tap', '●')}</span><span class="ql"><b>${esc(a.label || this._name(a.entity))}</b><small data-qas="${i}"></small></span></button>`).join('')}</div>` : ''}
 ${tiles ? `<div class="tiles">${tiles}</div>` : ''}`;
   }
 
@@ -997,6 +1219,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  ${this._stat('Vandens srautas', 'hp_flow', 'sage', '', 'd3')}
  ${this._stat('Sistemos slėgis', 'hp_pressure', 'rose', '', 'd4')}
 </div>
+${this._heatCtl()}
 ${this._sumHead()}
 <div class="kpis">
  ${this._kpiCard('h_el', 'Suvartota elektros', 'gold', 'd1', 'hp_today')}
@@ -1061,6 +1284,7 @@ ${this._sumHead()}
  ${this._stat('Tiekiamo oro drėgmė', 'hrv_supply_hum', 'blue', '', 'd3')}
  ${this._stat('Filtras', 'hrv_filter_days', 'rose', '<span id="filterTxt"></span>', 'd4')}
 </div>
+${this._ventCtl()}
 ${this._sumHead()}
 <div class="kpis">
  ${this._kpiCard('v_out', 'Lauke vidutiniškai', 'blue', 'd1', 'hrv_outdoor')}
@@ -1088,10 +1312,12 @@ ${this._sumHead()}
   _v_rooms() {
     const rooms = this.config.rooms.map((r, i) => {
       const chips = (r.lights || []).map((l) => `<button class="chip" data-toggle="${esc(ents(l).join(','))}" data-light="${esc(ents(l).join(','))}"><i></i><span>${esc(this._lightName(l, r.name))}</span>${ents(l).length > 1 ? `<small style="color:var(--muted)">×${ents(l).length}</small>` : ''}</button>`).join('');
-      const extras = (r.extras || []).map((x) => `<button class="chip extra" data-more="${esc(x)}" data-extra="${esc(x)}"><span>${esc(this._short(x, r.name))}</span><small style="color:var(--muted)" data-xs="${esc(x)}"></small></button>`).join('');
+      const sws = (r.switches || []).map((x) => `<button class="chip sw" data-toggle="${esc(x)}" data-light="${esc(x)}"><i></i><span>${esc(this._short(x, r.name))}</span></button>`).join('');
+      const extras = (r.extras || []).filter((x) => !(r.switches || []).includes(x)).map((x) => `<button class="chip extra" data-more="${esc(x)}" data-extra="${esc(x)}"><span>${esc(this._short(x, r.name))}</span><small style="color:var(--muted)" data-xs="${esc(x)}"></small></button>`).join('');
       return `<article class="card room d${(i % 6) + 1}">${this._edit('rooms')}<h2>${esc(r.name)}</h2>
  <div class="meta"><span>Šviesos <b data-roomcount="${i}">—</b></span><span>Galia <b data-roompower="${i}">—</b></span>${r.temperature ? `<span>Temp. <b data-ent="${esc(r.temperature)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.humidity ? `<span>Drėgmė <b data-ent="${esc(r.humidity)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.motion ? `<span data-motion="${esc(r.motion)}">Judesys <b>—</b></span>` : ''}</div>
- <div class="chips">${chips || '<span class="note" style="margin:0">Šviesų nepriskirta.</span>'}${extras}</div>
+ ${r.group && this._st(r.group) ? `<div class="rslider" data-rslider="${esc(r.group)}" role="slider" aria-label="${esc(r.name)} ryškumas" tabindex="0"><i class="rfill"></i><span>${this._ic('mdi:brightness-6', '☼')} Ryškumas</span><b>—</b></div>` : ''}
+ <div class="chips">${chips || '<span class="note" style="margin:0">Šviesų nepriskirta.</span>'}${sws}${extras}</div>
  <div class="room-foot"><span></span>${(r.lights || []).length ? `<button class="icon-btn" data-roomoff="${i}" title="Išjungti visas šviesas">⏻</button>` : ''}</div></article>`;
     }).join('');
     return `<div class="rooms">${rooms}</div>`;
@@ -1170,7 +1396,8 @@ ${this._sumHead()}
  <div class="top"><input data-path="rooms.${i}.name" value="${esc(r.name)}"><button data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button data-down="${i}" ${i === d.rooms.length - 1 ? 'disabled' : ''}>↓</button><span style="flex:1"></span><button data-del="rooms" data-i="${i}">Šalinti kambarį</button></div>
  <div class="field" style="margin-top:12px"><span>Šviesos (bakstelėjus įjungia/išjungia). Kelios vieno šviestuvo išvestys – įvesk per kablelį, jos bus valdomos kartu.</span>${list(`rooms.${i}.lights`, ['light', 'switch'])}</div>
  <div class="field" style="margin-top:12px"><span>Galios sensoriai (sumuojami, W)</span>${list(`rooms.${i}.power`, ['sensor'])}</div>
- <div class="grid2">${field(`rooms.${i}.temperature`, 'Temperatūra', ['sensor'])}${field(`rooms.${i}.humidity`, 'Drėgmė', ['sensor'])}${field(`rooms.${i}.motion`, 'Judesio daviklis', ['binary_sensor'])}</div>
+ <div class="field" style="margin-top:12px"><span>Jungikliai (bakstelėjus įjungia/išjungia, pvz. grindinis šildymas)</span>${list(`rooms.${i}.switches`, ['light', 'switch'])}</div>
+ <div class="grid2">${field(`rooms.${i}.group`, 'Kambario šviesų grupė (ryškumo slankikliui)', ['light'])}${field(`rooms.${i}.temperature`, 'Temperatūra', ['sensor'])}${field(`rooms.${i}.humidity`, 'Drėgmė', ['sensor'])}${field(`rooms.${i}.motion`, 'Judesio daviklis', ['binary_sensor'])}</div>
  <div class="field" style="margin-top:12px"><span>Kiti įrenginiai (bakstelėjus atsidaro informacija)</span>${list(`rooms.${i}.extras`, ['any'])}</div>
 </div>`).join('');
     const tiles = (d.tiles || []).map((t, i) => `<div class="tilerow"><input data-path="tiles.${i}.label" value="${esc(t.label)}" placeholder="Pavadinimas"><input data-path="tiles.${i}.entity" list="dl-any" value="${esc(t.entity)}"><select data-path="tiles.${i}.color">${Object.keys(COLORS).map((c) => `<option ${t.color === c ? 'selected' : ''}>${c}</option>`).join('')}</select><button data-del="tiles" data-i="${i}">Šalinti</button></div>`).join('');
@@ -1187,6 +1414,13 @@ ${sections}
  ${rooms}</article>
 <article class="card" data-field="tiles"><div class="eyebrow">PAPILDOMOS PLYTELĖS</div><h2>Bet kas, ką nori matyti apžvalgoje</h2>
  ${tiles}<button data-new="tiles" style="margin-top:12px;font-size:11px">+ Plytelė</button></article>
+<article class="card" data-field="alerts"><div class="eyebrow">PRANEŠIMAI</div><h2>Kada rodyti pranešimą</h2>
+ <p style="font-size:13px">Pranešimas rodomas, kai objekto būsena atitinka sąlygą. Antrinėje eilutėje galima naudoti {state}, {sensor.x}, {time:sensor.x}.</p>
+ ${(d.alerts || []).map((a, i) => `<div class="tilerow alertrow"><input data-path="alerts.${i}.entity" list="dl-any" value="${esc(a.entity)}" placeholder="objektas"><select data-path="alerts.${i}.op">${[['=', 'lygu'], ['!=', 'nelygu'], ['>', 'daugiau nei'], ['<', 'mažiau nei']].map(([v, l]) => `<option value="${v}" ${a.op === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input data-path="alerts.${i}.value" value="${esc(a.value)}" placeholder="reikšmė"><input data-path="alerts.${i}.title" value="${esc(a.title)}" placeholder="Pavadinimas"><input data-path="alerts.${i}.sub" value="${esc(a.sub || '')}" placeholder="Antrinė eilutė"><select data-path="alerts.${i}.level">${[['info', 'informacija'], ['warn', 'dėmesio'], ['bad', 'svarbu']].map(([v, l]) => `<option value="${v}" ${(a.level || 'info') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button data-del="alerts" data-i="${i}">Šalinti</button></div>`).join('')}
+ <div class="actions" style="margin-top:12px"><button data-new="alerts">+ Pranešimas</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="builtinAlerts" ${d.alerts_builtin !== false ? 'checked' : ''} style="width:auto"> Automatiniai (signalizacija, žmogus kameroje, atnaujinimai, atsarginės kopijos)</label></div></article>
+<article class="card" data-field="actions"><div class="eyebrow">GREITI VEIKSMAI</div><h2>Mygtukai apžvalgoje</h2>
+ ${(d.actions || []).map((a, i) => `<div class="tilerow"><input data-path="actions.${i}.label" value="${esc(a.label)}" placeholder="Pavadinimas"><input data-path="actions.${i}.entity" list="dl-any" value="${esc(a.entity)}" placeholder="objektas"><input data-path="actions.${i}.icon" value="${esc(a.icon || '')}" placeholder="mdi:…"><button data-del="actions" data-i="${i}">Šalinti</button></div>`).join('')}
+ <button data-new="actions" style="margin-top:12px;font-size:11px">+ Veiksmas</button></article>
 <article class="card"><div class="eyebrow">ATSARGINĖ KOPIJA</div><h2>Eksportas ir atkūrimas</h2>
  <div class="actions"><button id="exportBtn">Eksportuoti JSON</button><label class="button" style="font-size:11px;padding:7px 10px">Importuoti JSON<input type="file" id="importBtn" accept=".json" hidden></label><button id="resetBtn">Atkurti numatytuosius</button></div></article>
 </div>
@@ -1246,7 +1480,7 @@ ${sections}
     root.querySelectorAll('[data-new]').forEach((b) => b.onclick = () => {
       const k = b.dataset.new;
       d[k] ||= [];
-      d[k].push(k === 'rooms' ? { name: 'Naujas kambarys', lights: [], power: [], temperature: '', humidity: '', motion: '', extras: [] } : k === 'pv' ? { label: 'Styga', entity: '' } : { label: '', entity: '', color: 'sage' });
+      d[k].push(k === 'rooms' ? { name: 'Naujas kambarys', group: '', lights: [], switches: [], power: [], temperature: '', humidity: '', motion: '', extras: [] } : k === 'pv' ? { label: 'Styga', entity: '' } : k === 'alerts' ? { entity: '', op: '=', value: 'on', title: '', icon: 'mdi:bell-outline', level: 'info' } : k === 'actions' ? { label: '', entity: '', icon: 'mdi:gesture-tap' } : { label: '', entity: '', color: 'sage' });
       rerender();
     });
     root.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { const i = +b.dataset.up; [d.rooms[i - 1], d.rooms[i]] = [d.rooms[i], d.rooms[i - 1]]; rerender(); });
@@ -1256,6 +1490,8 @@ ${sections}
       if (!rooms.length) { msg('Nepavyko nuskaityti zonų (reikia naujesnės HA versijos).'); return; }
       d.rooms = rooms; rerender();
     };
+    const bi = root.getElementById('builtinAlerts');
+    if (bi) bi.onchange = () => { d.alerts_builtin = bi.checked; msg('Yra neišsaugotų pakeitimų.'); };
     root.getElementById('cancelBtn').onclick = () => { this._draft = null; this._go('overview'); };
     root.getElementById('resetBtn').onclick = () => { this._draft = clone(DEFAULTS); rerender(); };
     root.getElementById('exportBtn').onclick = () => {
@@ -1325,6 +1561,9 @@ ${sections}
     if (this._view === 'heating') this._refreshHeating(set);
     if (this._view === 'ventilation') this._refreshVent(set);
     if (this._view === 'labs') this._refreshLabs();
+    if (this._view === 'security') this._refreshSecurity();
+    this._refreshControls();
+    this._renderNotes();
     // rooms + chips (any view that has them)
     root.querySelectorAll('[data-light]').forEach((el) => {
       const sts = el.dataset.light.split(',').map((e) => this._st(e)).filter(Boolean);
@@ -1759,6 +1998,426 @@ ${sections}
       const short = !o || (o.src === 'history' && o.from > P.s + 2 * 3600e3);
       hint.hidden = !short;
       hint.textContent = !o ? 'Šiam laikotarpiui rekuperatoriaus duomenų nėra.' : `Rodomi duomenys nuo ${ltD(o.from, 'dt')}: rekuperatoriaus sensoriai neturi „state_class“, todėl Home Assistant nekaupia jų ilgalaikės statistikos (istorija laikoma ~10 dienų). Kaip įjungti – README, skyrius „Ilgalaikė statistika“.`;
+    }
+  }
+
+  /* -------------------------------------------------------------- icons */
+  _ic(mdi, fb = '•') { return customElements.get('ha-icon') ? `<ha-icon icon="${esc(mdi)}"></ha-icon>` : `<span class="gl">${esc(fb)}</span>`; }
+
+  /** Call "domain.service" (or the domain's default) for an entity. */
+  _call(svc, entity, data = {}) {
+    const [d, sv] = svc.includes('.') ? svc.split('.') : [entity.split('.')[0], svc];
+    return this._hass.callService(d, sv, { entity_id: entity, ...data });
+  }
+  /** Default action for an entity: press buttons, run scripts, toggle switches, start/dock vacuums. */
+  _act(entity) {
+    const st = this._st(entity); if (!st) return;
+    const dom = entity.split('.')[0];
+    if (dom === 'input_button' || dom === 'button') return this._call('press', entity);
+    if (dom === 'script' || dom === 'scene') return this._call('turn_on', entity);
+    if (dom === 'vacuum') return this._call(['cleaning', 'returning'].includes(st.state) ? 'return_to_base' : 'start', entity);
+    if (dom === 'cover') return this._call('toggle', entity);
+    if (dom === 'lock') return this._call(st.state === 'locked' ? 'unlock' : 'lock', entity);
+    if (['switch', 'light', 'input_boolean', 'fan', 'automation'].includes(dom)) return this._call('toggle', entity);
+    this._more(entity);
+  }
+  /** Two-step confirm on a button: first tap arms ("Tikrai?"), second runs. */
+  _confirm(btn, run, label) {
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      const t = btn.querySelector('.cl') || btn; btn._old = t.textContent; t.textContent = label || 'Tikrai?';
+      clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('armed'); t.textContent = btn._old; }, 3500);
+      return;
+    }
+    clearTimeout(btn._t); btn.classList.remove('armed'); const t = btn.querySelector('.cl') || btn; t.textContent = btn._old; run();
+  }
+
+  /* ---------------------------------------------------------- notifications */
+  _fmtTpl(tpl, ent) {
+    const S = this._hass.states;
+    return String(tpl).replace(/\{(time:|rel:)?(timer|state|[a-z_]+\.[a-z0-9_]+)\}/g, (m, kind, id) => {
+      if (id === 'timer') return `<span data-tleft="${esc(ent)}">${esc(this._timerLeft(ent))}</span>`;
+      const eid = id === 'state' ? ent : id, st = S[eid];
+      if (!st) return '—';
+      const t = Date.parse(st.state);
+      if (kind === 'time:') return Number.isFinite(t) ? hhmm(new Date(t)) : '—';
+      if (kind === 'rel:') return Number.isFinite(t) ? relT(t) : '—';
+      const v = parseFloat(st.state);
+      return esc(Number.isFinite(v) && !/^\d{4}-\d\d-/.test(st.state) ? fmtS(v, st.attributes.unit_of_measurement || '') : this._text(eid));
+    });
+  }
+  _timerLeft(id) {
+    const st = this._st(id); if (!st) return '';
+    let ms;
+    if (st.state === 'active' && st.attributes.finishes_at) ms = Date.parse(st.attributes.finishes_at) - Date.now();
+    else { const [h, m, sec] = String(st.attributes.remaining || '0:0:0').split(':').map(Number); ms = ((h * 60 + m) * 60 + sec) * 1000; }
+    if (!Number.isFinite(ms)) return '';
+    const t = Math.max(0, Math.round(ms / 1000));
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }
+  _timerFrac(id) {
+    const st = this._st(id); if (!st || st.state !== 'active') return NaN;
+    const [h, m, sec] = String(st.attributes.duration || '0:0:0').split(':').map(Number);
+    const dur = ((h * 60 + m) * 60 + sec) * 1000, left = Date.parse(st.attributes.finishes_at) - Date.now();
+    return dur > 0 ? Math.max(0, Math.min(1, 1 - left / dur)) : NaN;
+  }
+
+  _alerts() {
+    const S = this._hass.states, out = [];
+    (this.config.alerts || []).forEach((a, i) => {
+      const st = a.entity && S[a.entity];
+      if (!st || ['unavailable', 'unknown'].includes(st.state)) return;
+      const v = st.state, n = parseFloat(v), nx = parseFloat(a.value);
+      const hit = a.op === '!=' ? v !== String(a.value) : a.op === '>' ? n > nx : a.op === '<' ? n < nx : v === String(a.value);
+      if (!hit) return;
+      out.push({ id: 'u' + i, title: a.title || this._name(a.entity), sub: a.sub ? this._fmtTpl(a.sub, a.entity) : '', icon: a.icon || 'mdi:bell-outline', level: a.level || 'info', anim: a.anim || '', action: a.action, entity: a.entity, more: a.entity, timer: a.entity.startsWith('timer.') ? a.entity : '', progress: a.progress || '', since: Date.parse(st.last_changed) });
+    });
+    if (this.config.alerts_builtin !== false) {
+      const al = S[this._slot('sec_alarm')];
+      if (al && ['triggered', 'pending', 'arming'].includes(al.state)) out.push({ id: 'alarm', title: al.state === 'triggered' ? 'Suveikė signalizacija!' : al.state === 'arming' ? 'Signalizacija įjungiama' : 'Signalizacija laukia kodo', sub: relT(Date.parse(al.last_changed)), icon: 'mdi:alarm-light', level: al.state === 'triggered' ? 'bad' : 'warn', anim: 'pulse', go: 'security', since: Date.parse(al.last_changed) });
+      for (const c of this._cameras()) {
+        for (const [k, l] of [['person', 'žmogus'], ['car', 'automobilis']]) {
+          const b = S[c[k]];
+          if (b && b.state === 'on') out.push({ id: k + c.entity, title: `${c.name}: ${l}`, sub: 'aptikta ' + relT(Date.parse(b.last_changed)), icon: k === 'person' ? 'mdi:walk' : 'mdi:car', level: k === 'person' ? 'warn' : 'info', anim: 'pulse', go: 'security', since: Date.parse(b.last_changed) });
+        }
+      }
+      const g = S[this._slot('sec_garage')];
+      if (g && ['on', 'open', 'opening'].includes(g.state)) out.push({ id: 'garage', title: 'Garažo vartai atidaryti', sub: relT(Date.parse(g.last_changed)), icon: 'mdi:garage-open-variant', level: 'warn', more: g.entity_id, since: Date.parse(g.last_changed) });
+      const up = Object.keys(S).filter((k) => k.startsWith('update.') && S[k].state === 'on');
+      if (up.length) out.push({ id: 'upd', title: `${up.length} ${pl(up.length, 'naujas atnaujinimas', 'nauji atnaujinimai', 'naujų atnaujinimų')}`, sub: up.slice(0, 2).map((k) => (S[k].attributes.friendly_name || k).replace(/\s*(Atnaujinimas|Programinė-techninė įranga)$/, '')).join(', ') + (up.length > 2 ? '…' : ''), icon: 'mdi:package-up', level: 'info', go: 'labs', since: Math.max(...up.map((k) => Date.parse(S[k].last_changed) || 0)) });
+      const b = S['sensor.backup_last_successful_automatic_backup'];
+      if (b) { const t = Date.parse(b.state); if (Number.isFinite(t) && Date.now() - t > 3 * 864e5) out.push({ id: 'bak', title: 'Seniai daryta atsarginė kopija', sub: 'paskutinė ' + relT(t), icon: 'mdi:backup-restore', level: 'warn', go: 'labs', since: t }); }
+      for (const k of Object.keys(S)) {
+        if (!/^sensor\..+_memory_usage_percentage$/.test(k)) continue;
+        const v = parseFloat(S[k].state);
+        if (v >= 92) out.push({ id: 'mem' + k, title: `${(S[k].attributes.friendly_name || k).replace(/\s*Atminties naudojimo procentas$/i, '')}: atmintis ${nf(v, 0)} %`, sub: 'beveik pilna', icon: 'mdi:memory', level: 'warn', go: 'labs', since: Date.parse(S[k].last_changed) });
+      }
+    }
+    const rank = { bad: 0, warn: 1, info: 2 };
+    return out.sort((a, b) => (rank[a.level] - rank[b.level]) || ((b.since || 0) - (a.since || 0)));
+  }
+
+  _noteHtml(a, toast = false) {
+    return `<div class="note-card lvl-${a.level} ${a.anim ? 'a-' + a.anim : ''} ${toast ? 'toast' : ''}" data-nid="${esc(a.id)}">
+ <div class="ni">${this._ic(a.icon, a.level === 'bad' ? '!' : '●')}</div>
+ <div class="nb"><b>${esc(a.title)}</b>${a.sub ? `<small>${a.sub}</small>` : ''}${a.timer || a.progress ? `<div class="nprog"><i data-ntimer="${esc(a.timer)}" data-nprog="${esc(a.progress)}"></i></div>` : ''}</div>
+ ${a.action && !toast ? `<button class="mini" data-nact="${esc(a.id)}">${esc(a.action.label || 'Vykdyti')}</button>` : ''}${toast ? '<button class="nx" aria-label="Uždaryti">✕</button>' : ''}</div>`;
+  }
+
+  _renderNotes() {
+    const root = this.shadowRoot, list = root?.getElementById('notesList');
+    if (!list) return;
+    const al = this._alerts();
+    this._alertList = al;
+    const sig = JSON.stringify(al.map((a) => [a.id, a.title, a.sub.replace(/data-tleft="[^"]*">[^<]*/, '')]));
+    const bn = root.getElementById('bellN'), nc = root.getElementById('notesCount');
+    if (bn) { bn.hidden = !al.length; bn.textContent = al.length; bn.className = al.some((a) => a.level === 'bad') ? 'bad' : al.some((a) => a.level === 'warn') ? 'warn' : ''; }
+    if (nc) nc.textContent = al.length ? String(al.length) : '';
+    if (list._sig !== sig) {
+      list._sig = sig;
+      list.innerHTML = al.length ? al.map((a) => this._noteHtml(a)).join('') : `<div class="calm"><span>${this._ic('mdi:check', '✓')}</span><b>Viskas ramu</b><small>Naujų pranešimų nėra.</small></div>`;
+      // toasts for new alerts when the rail is not visible
+      const seen = this._seenAlerts;
+      this._seenAlerts = new Set(al.map((a) => a.id));
+      if (seen && !matchMedia('(min-width: 1500px)').matches && !this._notesOpen) {
+        const tw = root.getElementById('toasts');
+        for (const a of al) {
+          if (seen.has(a.id) || !tw) continue;
+          const d = document.createElement('div'); d.innerHTML = this._noteHtml(a, true); const el = d.firstElementChild;
+          tw.append(el);
+          el.querySelector('.nx').onclick = (e) => { e.stopPropagation(); el.remove(); };
+          el.onclick = () => { el.remove(); this._openAlert(a); };
+          setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 7000);
+        }
+      }
+    }
+    this._tickNotes();
+  }
+
+  _tickNotes() {
+    const root = this.shadowRoot; if (!root) return;
+    root.querySelectorAll('[data-tleft]').forEach((el) => { el.textContent = this._timerLeft(el.dataset.tleft); });
+    root.querySelectorAll('[data-ntimer],[data-nprog]').forEach((el) => {
+      let f = NaN;
+      if (el.dataset.ntimer) f = this._timerFrac(el.dataset.ntimer);
+      else if (el.dataset.nprog) f = this._num(el.dataset.nprog) / 100;
+      el.style.width = (Number.isFinite(f) ? Math.max(2, Math.min(100, f * 100)) : 0) + '%';
+    });
+  }
+
+  _openAlert(a) { if (a.go) this._go(a.go); else if (a.more) this._more(a.more); }
+
+  _wireNotes() {
+    const root = this.shadowRoot;
+    const open = (v) => { this._notesOpen = v; root.getElementById('notes')?.classList.toggle('open', v); root.getElementById('nscrim')?.classList.toggle('on', v); };
+    const bell = root.getElementById('bell');
+    if (bell) bell.onclick = () => { if (matchMedia('(min-width: 1500px)').matches) root.getElementById('notes')?.scrollIntoView({ behavior: 'smooth' }); else open(!this._notesOpen); };
+    root.getElementById('notesClose')?.addEventListener('click', () => open(false));
+    root.getElementById('nscrim')?.addEventListener('click', () => open(false));
+    root.getElementById('notesList')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-nact]');
+      const card = e.target.closest('[data-nid]');
+      const a = (this._alertList || []).find((x) => x.id === (b?.dataset.nact || card?.dataset.nid));
+      if (!a) return;
+      if (b) { e.stopPropagation(); const ac = a.action; this._call(ac.service, ac.entity || a.entity, ac.data || {}); b.disabled = true; b.textContent = '…'; return; }
+      open(false); this._openAlert(a);
+    });
+  }
+
+  /* ------------------------------------------------------------- controls */
+  _seg(key, entity, opts, label) {
+    if (!entity || !this._st(entity)) return '';
+    return `<div class="crow"><span>${esc(label)}</span><div class="seg" data-segk="${esc(key)}" data-segent="${esc(entity)}">${opts.map(([v, l]) => `<button data-v="${esc(v)}">${esc(l)}</button>`).join('')}<i class="segpill"></i></div></div>`;
+  }
+  _heatCtl() {
+    const s = (k) => this._slot(k), cl = this._st(s('hp_climate')), wh = this._st(s('hp_dhw_heater')), dm = this._st(s('hp_dhw_mode'));
+    if (!cl && !wh) return '';
+    const HV = { off: 'Išjungta', auto: 'Automatiškai', heat: 'Šildymas', cool: 'Vėsinimas', heat_cool: 'Šild./vės.', dry: 'Sausinimas', fan_only: 'Ventiliacija' };
+    const PR = { comfort: 'Komfortas', home: 'Namie', sleep: 'Miegas', eco: 'Eko', away: 'Išvykęs', boost: 'Intensyvus', none: 'Joks' };
+    const DM = { efficient: 'Taupus', comfort: 'Komfortas', off: 'Išjungta', eco: 'Eko', performance: 'Galingas', 'efficient-with-min-comfort': 'Taupus+' };
+    return `<div class="ctlgrid">
+<article class="card ctl d1">${this._edit('slots.hp_climate')}<h2>Šildymo valdymas</h2>
+ ${cl ? this._seg('hvac', s('hp_climate'), (cl.attributes.hvac_modes || []).map((m) => [m, HV[m] || m]), 'Režimas') : ''}
+ ${cl && (cl.attributes.preset_modes || []).length ? this._seg('preset', s('hp_climate'), cl.attributes.preset_modes.map((m) => [m, PR[m] || m]), 'Programa') : ''}
+ ${cl && cl.attributes.temperature != null ? `<div class="crow"><span>Norima temperatūra</span><div class="step" data-step="climate" data-stepent="${esc(s('hp_climate'))}" data-d="0.5"><button data-dd="-1">−</button><b>—</b><button data-dd="1">+</button></div></div>` : ''}
+</article>
+<article class="card ctl d2">${this._edit('slots.hp_dhw_heater')}<h2>Karštas vanduo</h2>
+ ${wh ? `<div class="crow"><span>Norima temperatūra</span><div class="step" data-step="water" data-stepent="${esc(s('hp_dhw_heater'))}" data-d="1"><button data-dd="-1">−</button><b>—</b><button data-dd="1">+</button></div></div>` : ''}
+ ${dm ? this._seg('dhwmode', s('hp_dhw_mode'), (dm.attributes.options || []).map((m) => [m, DM[m] || m]), 'Režimas') : ''}
+ ${this._st(s('hp_dhw_once')) ? `<div class="crow"><span>Reikia karšto vandens dabar?</span><button class="pillbtn" data-press="${esc(s('hp_dhw_once'))}">${this._ic('mdi:water-boiler', '♨')}<span class="cl">Pašildyti dabar</span></button></div>` : ''}
+</article></div>`;
+  }
+  _ventCtl() {
+    const s = (k) => this._slot(k), md = this._st(s('hrv_mode')), bp = this._st(s('hrv_bypass_mode'));
+    if (!md && !bp && !this._st(s('hrv_flow_set'))) return '';
+    const scripts = [['Pultelis', s('hrv_script_panel')], ['Modbus Žingsnis', s('hrv_script_step')], ['Modbus Srautas', s('hrv_script_flow')]];
+    const range = (key, id, label, unit) => { const st = this._st(id); if (!st) return ''; const a = st.attributes; return `<div class="crow"><span>${esc(label)}</span><div class="rng"><input type="range" data-range-ent="${esc(id)}" min="${a.min ?? 0}" max="${a.max ?? 100}" step="${a.step ?? 1}" value="${esc(st.state)}"><b data-rngv="${esc(id)}">${esc(st.state)}</b><small>${esc(unit)}</small></div></div>`; };
+    return `<div class="ctlgrid">
+<article class="card ctl d1">${this._edit('slots.hrv_mode')}<h2>Rekuperatoriaus valdymas</h2>
+ ${md ? `<div class="crow"><span>Kas valdo</span><div class="seg" data-segk="hrvmode" data-segent="${esc(s('hrv_mode'))}">${scripts.map(([v, sc]) => `<button data-v="${esc(v)}" data-script="${esc(sc)}">${esc({ Pultelis: 'Pultelis', 'Modbus Žingsnis': 'Žingsnis', 'Modbus Srautas': 'Srautas' }[v])}</button>`).join('')}<i class="segpill"></i></div></div>` : ''}
+ ${range('lvl', s('hrv_level'), 'Lygis (žingsnis)', '')}
+ ${range('flow', s('hrv_flow_set'), 'Srautas', 'm³/h')}
+ ${bp ? `<div class="crow"><span>Apėjimas</span><div class="seg" data-segk="bypass" data-segent="${esc(s('hrv_bypass_mode'))}">${(bp.attributes.options || []).map((o) => `<button data-v="${esc(o)}">${esc(o)}</button>`).join('')}<i class="segpill"></i></div></div>` : ''}
+</article>
+<article class="card ctl d2"><h2>Veiksmai</h2>
+ ${this._st(s('hrv_boost30')) ? `<div class="crow"><span>Išvėdinti greitai</span><button class="pillbtn" data-press="${esc(s('hrv_boost30'))}">${this._ic('mdi:fan-plus', '✦')}<span class="cl">MAX 30 min</span></button></div>` : ''}
+ ${this._st(s('hrv_timer')) ? `<div class="crow" id="boostRow"><span>Boost <b id="boostLeft"></b></span><button class="pillbtn ghost" id="boostStop">${this._ic('mdi:stop', '■')}<span class="cl">Baigti</span></button></div>` : ''}
+ ${this._st(s('hrv_filter_reset')) ? `<div class="crow"><span>Pakeitei filtrą?</span><button class="pillbtn ghost" data-confirm-act="${esc(s('hrv_filter_reset'))}">${this._ic('mdi:air-filter', '↺')}<span class="cl">Nulinti priminimą</span></button></div>` : ''}
+</article></div>`;
+  }
+
+  _wireControls() {
+    const root = this.shadowRoot;
+    root.querySelectorAll('[data-segk]').forEach((seg) => seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-v]'); if (!b) return;
+      const ent = seg.dataset.segent, k = seg.dataset.segk, v = b.dataset.v;
+      seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); this._placePill(seg);
+      if (k === 'hvac') this._call('climate.set_hvac_mode', ent, { hvac_mode: v });
+      else if (k === 'preset') this._call('climate.set_preset_mode', ent, { preset_mode: v });
+      else if (k === 'hrvmode' && b.dataset.script && this._st(b.dataset.script)) this._call('script.turn_on', b.dataset.script);
+      else this._call('select.select_option', ent, { option: v });
+    }));
+    root.querySelectorAll('[data-step]').forEach((st) => st.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-dd]'); if (!b) return;
+      const ent = st.dataset.stepent, a = this._st(ent)?.attributes || {};
+      const cur = st._v ?? a.temperature;
+      const nv = Math.max(a.min_temp ?? -50, Math.min(a.max_temp ?? 100, Math.round((cur + (+b.dataset.dd) * (+st.dataset.d)) * 10) / 10));
+      st._v = nv; st.querySelector('b').textContent = nf(nv, st.dataset.d < 1 ? 1 : 0) + ' °C'; st.classList.add('dirty');
+      clearTimeout(st._t);
+      st._t = setTimeout(() => { this._call(st.dataset.step === 'water' ? 'water_heater.set_temperature' : 'climate.set_temperature', ent, { temperature: nv }); st.classList.remove('dirty'); setTimeout(() => { st._v = undefined; }, 4000); }, 900);
+    }));
+    root.querySelectorAll('[data-range-ent]').forEach((r) => {
+      const out = root.querySelector(`[data-rngv="${r.dataset.rangeEnt}"]`);
+      r.addEventListener('input', () => { out.textContent = r.value; r._busy = true; });
+      r.addEventListener('change', () => { this._call('number.set_value', r.dataset.rangeEnt, { value: +r.value }); setTimeout(() => { r._busy = false; }, 3000); });
+    });
+    root.querySelectorAll('[data-press]').forEach((b) => b.onclick = () => { this._act(b.dataset.press); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1200); });
+    root.querySelectorAll('[data-confirm-act]').forEach((b) => b.onclick = () => this._confirm(b, () => this._call('turn_on', b.dataset.confirmAct)));
+    const stop = root.getElementById('boostStop');
+    if (stop) stop.onclick = () => this._call('timer.finish', this._slot('hrv_timer'));
+    root.querySelectorAll('[data-qa]').forEach((b) => b.onclick = () => {
+      const a = this.config.actions[+b.dataset.qa];
+      if (a.confirm) this._confirm(b, () => this._act(a.entity), 'Tikrai?'); else { this._act(a.entity); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1200); }
+    });
+    root.querySelectorAll('[data-rslider]').forEach((el) => {
+      const ent = el.dataset.rslider;
+      const setV = (x) => { const r = el.getBoundingClientRect(); const pct = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 100); el._pct = pct; el.style.setProperty('--p', pct + '%'); el.querySelector('b').textContent = pct ? pct + ' %' : 'išjungta'; };
+      let down = false, moved = false, x0 = 0;
+      el.addEventListener('pointerdown', (e) => { down = true; moved = false; x0 = e.clientX; el.setPointerCapture(e.pointerId); el.classList.add('drag'); });
+      el.addEventListener('pointermove', (e) => { if (!down) return; if (Math.abs(e.clientX - x0) > 4) moved = true; if (moved) setV(e.clientX); });
+      el.addEventListener('pointerup', (e) => {
+        if (!down) return; down = false; el.classList.remove('drag');
+        if (!moved) setV(e.clientX);
+        el._hold = Date.now();
+        if (el._pct > 0) this._hass.callService('light', 'turn_on', { entity_id: ent, brightness_pct: el._pct }); else this._hass.callService('light', 'turn_off', { entity_id: ent });
+      });
+      el.addEventListener('keydown', (e) => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const cur = el._pct ?? 0; const nv = Math.max(0, Math.min(100, cur + (e.key === 'ArrowRight' ? 10 : -10))); el._pct = nv; el.style.setProperty('--p', nv + '%'); el._hold = Date.now(); this._hass.callService('light', nv ? 'turn_on' : 'turn_off', nv ? { entity_id: ent, brightness_pct: nv } : { entity_id: ent }); });
+    });
+    requestAnimationFrame(() => root.querySelectorAll('[data-segk]').forEach((sg) => this._placePill(sg)));
+  }
+  _placePill(seg) {
+    const b = seg.querySelector('button.on'), p = seg.querySelector('.segpill');
+    if (!p) return;
+    if (!b) { p.style.opacity = 0; return; }
+    p.style.opacity = 1; p.style.left = b.offsetLeft + 'px'; p.style.width = b.offsetWidth + 'px'; p.style.top = b.offsetTop + 'px'; p.style.height = b.offsetHeight + 'px';
+  }
+  _refreshControls() {
+    const root = this.shadowRoot; if (!root) return;
+    root.querySelectorAll('[data-segk]').forEach((seg) => {
+      const st = this._st(seg.dataset.segent); if (!st) return;
+      const k = seg.dataset.segk;
+      const cur = k === 'preset' ? st.attributes.preset_mode : st.state;
+      let changed = false;
+      seg.querySelectorAll('button[data-v]').forEach((b) => { const on = b.dataset.v === cur; if (b.classList.contains('on') !== on) changed = true; b.classList.toggle('on', on); });
+      if (changed) this._placePill(seg);
+    });
+    root.querySelectorAll('[data-step]').forEach((st) => {
+      if (st._v !== undefined) return;
+      const a = this._st(st.dataset.stepent)?.attributes || {};
+      st.querySelector('b').textContent = a.temperature != null ? nf(+a.temperature, st.dataset.d < 1 ? 1 : 0) + ' °C' : '—';
+    });
+    root.querySelectorAll('[data-range-ent]').forEach((r) => { if (r._busy) return; const st = this._st(r.dataset.rangeEnt); if (st && r.value !== st.state) { r.value = st.state; const o = root.querySelector(`[data-rngv="${r.dataset.rangeEnt}"]`); if (o) o.textContent = nf(+st.state, 0); } });
+    const br = root.getElementById('boostRow');
+    if (br) { const t = this._st(this._slot('hrv_timer')); const on = t && t.state !== 'idle'; br.hidden = !on; const bl = root.getElementById('boostLeft'); if (bl) bl.innerHTML = on ? `· liko <span data-tleft="${esc(this._slot('hrv_timer'))}">${this._timerLeft(this._slot('hrv_timer'))}</span>` : ''; }
+    root.querySelectorAll('[data-qa]').forEach((b) => {
+      const a = this.config.actions[+b.dataset.qa]; const st = this._st(a.entity);
+      const sm = b.querySelector('[data-qas]');
+      if (!st) { if (sm) sm.textContent = 'nerasta'; return; }
+      const dom = a.entity.split('.')[0];
+      const on = ['on', 'open', 'opening', 'cleaning', 'unlocked'].includes(st.state);
+      b.classList.toggle('on', on);
+      if (sm && !b.classList.contains('armed')) sm.textContent = ['input_button', 'button'].includes(dom) ? (Date.parse(st.state) ? 'paspausta ' + relT(Date.parse(st.state)) : '') : dom === 'vacuum' ? this._text(a.entity) + (st.state === 'docked' ? ' · bakstelk – valyti' : ['cleaning', 'returning'].includes(st.state) ? ' · bakstelk – į stotelę' : '') : this._text(a.entity);
+    });
+    root.querySelectorAll('[data-rslider]').forEach((el) => {
+      if (el.classList.contains('drag') || Date.now() - (el._hold || 0) < 2500) return;
+      const st = this._st(el.dataset.rslider); if (!st) return;
+      const pct = st.state === 'on' ? Math.max(1, Math.round(((st.attributes.brightness ?? 255) / 255) * 100)) : 0;
+      el._pct = pct; el.style.setProperty('--p', pct + '%'); el.classList.toggle('on', pct > 0);
+      el.querySelector('b').textContent = pct ? pct + ' %' : 'išjungta';
+    });
+  }
+
+  /* ------------------------------------------------------------- security */
+  _cameras() {
+    const S = this._hass.states;
+    const list = (this.config.security?.cameras || []).length ? this.config.security.cameras.map((c) => (typeof c === 'string' ? { entity: c } : c)) : Object.keys(S).filter((k) => k.startsWith('camera.')).sort().map((entity) => ({ entity }));
+    return list.filter((c) => S[c.entity]).map((c) => {
+      const o = c.entity.slice(7);
+      const has = (x) => (S[x] ? x : '');
+      return { ...c, name: c.name || this._name(c.entity), obj: o, person: has(`binary_sensor.${o}_person_occupancy`), car: has(`binary_sensor.${o}_car_occupancy`), dog: has(`binary_sensor.${o}_dog_occupancy`), detect: has(`switch.${o}_detect`), rec: has(`switch.${o}_recordings`), count: has(`sensor.${o}_all_active_count`) };
+    });
+  }
+
+  _v_security() {
+    const s = (k) => this._slot(k), al = this._st(s('sec_alarm'));
+    const cams = this._cameras();
+    this._cams = cams;
+    const feat = al?.attributes?.supported_features || 0;
+    const arm = [['arm_away', 'Išvykstu', 'mdi:shield-lock', 2], ['arm_home', 'Namie', 'mdi:shield-home', 1], ['arm_night', 'Naktis', 'mdi:shield-moon', 4]].filter((a) => feat & a[3]);
+    const tile = (id, label, icon, confirm) => (this._st(id) ? `<button class="sectile" data-sectile="${esc(id)}" ${confirm ? 'data-confirm="1"' : ''}><span class="qi">${this._ic(icon, '●')}</span><span class="ql"><b class="cl">${esc(label)}</b><small data-xs="${esc(id)}"></small></span></button>` : '');
+    return `
+<div class="secgrid">
+ ${al ? `<article class="card alarm d1" id="alarmCard" data-state="${esc(al.state)}">${this._edit('slots.sec_alarm')}
+  <div class="ashield"><svg viewBox="0 0 140 140"><circle class="aring a1" cx="70" cy="70" r="60"/><circle class="aring a2" cx="70" cy="70" r="60"/><path class="ash" d="M70 26 L104 40 V66 C104 90 89 106 70 114 C51 106 36 90 36 66 V40Z"/><path class="alock" d="M58 68 h24 v18 h-24z M62 68 v-6 a8 8 0 0 1 16 0 v6" /></svg></div>
+  <div class="ainfo"><div class="label">Signalizacija</div><h2 id="aState">—</h2><small id="aSince"></small>
+   <div class="aact">${arm.map(([svc, l, ic]) => `<button data-arm="${svc}">${this._ic(ic, '◆')}<span>${l}</span></button>`).join('')}<button data-arm="disarm" class="dis">${this._ic('mdi:shield-off-outline', '◇')}<span>Išjungti</span></button></div>
+   <div class="keypad" id="keypad" hidden><div class="kpd"><span id="kpTitle">Įvesk kodą</span><b id="kpDots"></b></div><div class="kpg">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="x" class="kx">✕</button><button data-k="0">0</button><button data-k="ok" class="kok">OK</button></div></div>
+  </div></article>` : `<article class="card alarm"><div class="empty">Signalizacija nepasirinkta – Nustatymai → Apsauga.</div></article>`}
+ <div class="sectiles">
+  ${tile(s('sec_away'), 'AWAY režimas', 'mdi:home-export-outline')}
+  ${tile(s('sec_garage'), 'Garažo vartai', 'mdi:garage-variant', true)}
+  ${(this.config.security?.power || []).map((id) => tile(id, this._name(id), 'mdi:power-socket-eu', true)).join('')}
+ </div>
+</div>
+<div class="sumhead"><h2>Kameros</h2><span id="camSum"></span></div>
+<div class="cams">${cams.map((c, i) => `<article class="card cam d${(i % 6) + 1}" data-camcard="${i}">
+ <div class="camimg" data-more="${esc(c.entity)}"><img data-camimg="${esc(c.entity)}" alt="${esc(c.name)}"><span class="live" data-camlive="${i}"><i></i>LIVE</span><div class="camtags" data-camtags="${i}"></div><div class="camname">${esc(c.name)}</div></div>
+ <div class="camfoot">${c.detect ? `<button class="chip mini-chip" data-toggle="${esc(c.detect)}" data-light="${esc(c.detect)}"><i></i><span>Aptikimas</span></button>` : ''}${c.rec ? `<button class="chip mini-chip" data-toggle="${esc(c.rec)}" data-light="${esc(c.rec)}"><i></i><span>Įrašymas</span></button>` : ''}<span class="camlast" data-camlast="${i}"></span></div></article>`).join('') || '<div class="empty">Kamerų nerasta.</div>'}</div>
+<div class="sumhead"><h2>Paskutiniai aptikimai</h2><span id="snapSum"></span></div>
+<div class="snaps" id="snaps"></div>`;
+  }
+
+  _wireSecurity() {
+    const root = this.shadowRoot;
+    root.querySelectorAll('[data-sectile]').forEach((b) => b.onclick = () => { const id = b.dataset.sectile; if (b.dataset.confirm) this._confirm(b, () => this._act(id)); else this._act(id); });
+    const al = this._slot('sec_alarm'), kp = root.getElementById('keypad');
+    let pending = null, code = '';
+    const dots = () => { root.getElementById('kpDots').textContent = '•'.repeat(code.length) || ' '; };
+    const run = (svc, c) => this._hass.callService('alarm_control_panel', svc, { entity_id: al, ...(c ? { code: c } : {}) }).catch((e) => { root.getElementById('aSince').textContent = 'Nepavyko: ' + (e.message || e.code); });
+    root.querySelectorAll('[data-arm]').forEach((b) => b.onclick = () => {
+      const st = this._st(al), svc = b.dataset.arm, a = st?.attributes || {};
+      const needs = a.code_format && (svc === 'disarm' || a.code_arm_required !== false);
+      if (!needs) { run(svc); return; }
+      pending = svc; code = ''; dots(); kp.hidden = false;
+      root.getElementById('kpTitle').textContent = svc === 'disarm' ? 'Kodas išjungimui' : 'Kodas įjungimui';
+      root.querySelectorAll('[data-arm]').forEach((x) => x.classList.toggle('sel', x === b));
+    });
+    kp?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-k]'); if (!b) return;
+      const k = b.dataset.k;
+      if (k === 'x') { if (code) code = code.slice(0, -1); else { kp.hidden = true; pending = null; root.querySelectorAll('[data-arm]').forEach((x) => x.classList.remove('sel')); } }
+      else if (k === 'ok') { if (pending && code) { run(pending, code); kp.hidden = true; pending = null; code = ''; root.querySelectorAll('[data-arm]').forEach((x) => x.classList.remove('sel')); } }
+      else if (code.length < 12) code += k;
+      dots();
+    });
+    this._camImages();
+  }
+
+  _camImages() {
+    const root = this.shadowRoot;
+    root.querySelectorAll('img[data-camimg]').forEach((img) => {
+      const st = this._st(img.dataset.camimg); const pic = st?.attributes?.entity_picture;
+      if (!pic || img._loading) return;
+      img._loading = true;
+      const pre = new Image();
+      pre.onload = () => { img.src = pre.src; img._loading = false; img.classList.add('ok'); };
+      pre.onerror = () => { img._loading = false; img.classList.remove('ok'); };
+      pre.src = pic + (pic.includes('?') ? '&' : '?') + '_=' + Date.now();
+    });
+  }
+
+  _refreshSecurity() {
+    const root = this.shadowRoot, S = this._hass.states;
+    const al = this._st(this._slot('sec_alarm'));
+    const card = root.getElementById('alarmCard');
+    if (al && card) {
+      const L = { disarmed: 'Išjungta', armed_away: 'Įjungta · išvykus', armed_home: 'Įjungta · namie', armed_night: 'Įjungta · naktis', armed_vacation: 'Įjungta · atostogos', armed_custom_bypass: 'Įjungta', arming: 'Įjungiama…', disarming: 'Išjungiama…', pending: 'Laukia kodo…', triggered: 'SUVEIKĖ!', unavailable: 'Nepasiekiama' };
+      card.dataset.state = al.state;
+      root.getElementById('aState').textContent = L[al.state] || al.state;
+      root.getElementById('aSince').textContent = (al.state.startsWith('armed') ? 'įjungta ' : al.state === 'disarmed' ? 'išjungta ' : '') + relT(Date.parse(al.last_changed));
+      root.querySelectorAll('[data-arm]').forEach((b) => b.classList.toggle('cur', b.dataset.arm.replace('arm_', 'armed_') === al.state || (b.dataset.arm === 'disarm' && al.state === 'disarmed')));
+    }
+    root.querySelectorAll('[data-sectile]').forEach((b) => { const st = S[b.dataset.sectile]; b.classList.toggle('on', !!st && ['on', 'open', 'opening'].includes(st.state)); });
+    let people = 0;
+    (this._cams || []).forEach((c, i) => {
+      const st = S[c.entity];
+      const lv = root.querySelector(`[data-camlive="${i}"]`);
+      if (lv) { lv.classList.toggle('rec', st?.state === 'recording'); lv.lastChild.textContent = st?.state === 'recording' ? 'REC' : st?.state === 'unavailable' ? 'NEPASIEKIAMA' : 'LIVE'; }
+      const tags = [];
+      for (const [k, l, ic] of [['person', 'žmogus', 'mdi:walk'], ['car', 'automobilis', 'mdi:car'], ['dog', 'šuo', 'mdi:dog']]) { const b = S[c[k]]; if (b && b.state === 'on') { tags.push(`<span class="ctag ${k}">${this._ic(ic, '•')}${l}</span>`); if (k === 'person') people++; } }
+      const tg = root.querySelector(`[data-camtags="${i}"]`); if (tg) tg.innerHTML = tags.join('');
+      root.querySelector(`[data-camcard="${i}"]`)?.classList.toggle('alert', tags.length > 0);
+      const last = [c.person, c.car, c.dog].map((x) => S[x]).filter(Boolean).map((b) => Date.parse(b.last_changed)).filter(Number.isFinite);
+      const lc = root.querySelector(`[data-camlast="${i}"]`); if (lc) lc.textContent = last.length ? 'judesys ' + relT(Math.max(...last)) : '';
+    });
+    const cs = root.getElementById('camSum');
+    if (cs) cs.textContent = (this._cams || []).length ? `${this._cams.length} ${pl(this._cams.length, 'kamera', 'kameros', 'kamerų')}${people ? ` · ${people} su žmonėmis` : ''}` : '';
+    // recent detections (Frigate image entities)
+    const snaps = root.getElementById('snaps');
+    if (snaps) {
+      const objs = new Set((this._cams || []).map((c) => c.obj));
+      const lbl = { person: 'žmogus', car: 'automobilis', dog: 'šuo', cat: 'katė', bicycle: 'dviratis', motorcycle: 'motociklas' };
+      const imgs = Object.keys(S).filter((k) => k.startsWith('image.') && [...objs].some((o) => k.startsWith(`image.${o}_`))).map((k) => {
+        const o = [...objs].find((x) => k.startsWith(`image.${x}_`)); const what = k.slice(`image.${o}_`.length);
+        return { id: k, t: Date.parse(S[k].state), pic: S[k].attributes.entity_picture, cam: (this._cams.find((c) => c.obj === o) || {}).name, what: lbl[what] || what };
+      }).filter((x) => Number.isFinite(x.t) && x.pic).sort((a, b) => b.t - a.t).slice(0, 6);
+      const sig = imgs.map((x) => x.id + x.t).join();
+      if (snaps._sig !== sig) {
+        snaps._sig = sig;
+        snaps.innerHTML = imgs.length ? imgs.map((x, i) => `<button class="snap d${(i % 6) + 1}" data-more="${esc(x.id)}"><img src="${esc(x.pic)}" alt="" loading="lazy"><span><b>${esc(x.what)}</b><small>${esc(x.cam || '')} · ${esc(relT(x.t))}</small></span></button>`).join('') : '<div class="empty">Aptikimų dar nėra.</div>';
+        snaps.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
+      }
+      const ss = root.getElementById('snapSum'); if (ss) ss.textContent = imgs.length ? 'naujausias ' + relT(imgs[0].t) : '';
     }
   }
 

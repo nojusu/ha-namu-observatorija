@@ -57,6 +57,13 @@ Arba geriau – tiesiai Modbus sensorių aprašyme (`state_class: measurement`).
 Proxmox mazgas, virtualios mašinos ir konteineriai, saugyklos, atnaujinimai (su mygtuku „Atnaujinti“) ir atsarginės kopijos.
 Viskas randama automatiškai: Proxmox VE integracijos sensoriai (`*_cpu_usage`, `*_memory_usage_percentage`…), visi `update.*` ir HA backup sensoriai.
 
+## Apsauga ir pranešimai
+- **Apsauga**: signalizacija (įjungimas išvykus / namie / naktį, kodo klaviatūra), AWAY režimas, garažo vartai, kamerų rozetės,
+  kameros (kadras atsinaujina kas 3 s, bakstelėjus – tiesioginis vaizdas), Frigate aptikimai ir paskutinių aptikimų nuotraukos.
+- **Pranešimai**: plačiame ekrane – juosta dešinėje, siauresniame – varpelis ir iššokantys pranešimai.
+  Taisykles (objektas, sąlyga, tekstas) keisk Nustatymuose → Pranešimai. Automatiniai: signalizacija, žmogus kameroje,
+  atidaryti garažo vartai, atnaujinimai, sena atsarginė kopija, beveik pilna VM atmintis.
+
 ## Atnaujinimas
 Pakeisk `www/observatorija-panel.js` ir `manifest.json`/`const.py` versiją, tada perkrauk HA.
 
