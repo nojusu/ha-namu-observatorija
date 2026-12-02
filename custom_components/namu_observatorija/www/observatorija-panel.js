@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.6';
-const VERSION = '0.6.6';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.6.7';
+const VERSION = '0.6.7';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -417,6 +417,8 @@ header p{margin:0;font-size:13px}
 .energy-card p{font-size:10px;line-height:1.6;margin:0}
 .spark{height:34px;margin-top:auto;padding-top:8px}
 .spark svg{width:100%;height:100%;display:block;overflow:visible}
+.spark svg.reveal{animation:reveal 1.4s cubic-bezier(.4,0,.2,1) both}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .c-gold{border-top:2px solid var(--gold)}.c-orange{border-top:2px solid var(--orange)}.c-sage{border-top:2px solid var(--sage)}.c-blue{border-top:2px solid var(--blue)}.c-rose{border-top:2px solid var(--rose)}
 .lower-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;margin-top:20px}
 .heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:10px}
@@ -2836,7 +2838,7 @@ ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2
       let mn = Math.min(...pts.map((p) => p[1])), mx = Math.max(...pts.map((p) => p[1]));
       if (mn === mx) { mn -= 1; mx += 1; }
       const d = pts.map(([t, v], i) => `${i ? 'L' : 'M'}${(((Math.max(t, t0) - t0) / (t1 - t0)) * 200).toFixed(1)} ${(30 - ((v - mn) / (mx - mn)) * 28).toFixed(1)}`).join(' ');
-      el.innerHTML = `<svg viewBox="0 0 200 32" preserveAspectRatio="none"><path d="${d} L200 32 L0 32Z" fill="${el.dataset.color}" opacity=".08"/><path class="draw" pathLength="1" d="${d}" fill="none" stroke="${el.dataset.color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+      el.innerHTML = `<svg class="reveal" viewBox="0 0 200 32" preserveAspectRatio="none"><path d="${d} L200 32 L0 32Z" fill="${el.dataset.color}" opacity=".08"/><path d="${d}" fill="none" stroke="${el.dataset.color}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
     }
   }
 
