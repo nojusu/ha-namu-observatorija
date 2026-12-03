@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.13';
-const VERSION = '0.8.13';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.14';
+const VERSION = '0.8.14';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -730,7 +730,7 @@ details.grp .upd{padding-left:12px}
 .note-card.toast.out{opacity:0;transform:translateX(30px);transition:all .4s}
 .note-card .nx{border:0;background:transparent;color:var(--muted);padding:4px 6px;flex:none}
 @media(max-width:1499px){
- .notes{position:fixed;top:0;right:0;bottom:0;height:auto;z-index:15;background:var(--bg);padding:20px;box-sizing:border-box;transform:translateX(105%);transition:transform .45s cubic-bezier(.2,.7,.2,1);box-shadow:-20px 0 50px -20px #000a;width:min(360px,92vw)}
+ .notes{position:fixed;top:0;right:0;bottom:0;height:auto;z-index:15;background:var(--bg);padding:max(64px,calc(env(safe-area-inset-top,0px) + 24px)) 20px calc(100px + env(safe-area-inset-bottom,0px));box-sizing:border-box;transform:translateX(105%);transition:transform .45s cubic-bezier(.2,.7,.2,1);box-shadow:-20px 0 50px -20px #000a;width:min(360px,92vw)}
  .notes.open{transform:none}
  .nclose{display:inline-grid}
  .nscrim{display:block;position:fixed;inset:0;background:#0008;z-index:14;opacity:0;pointer-events:none;transition:opacity .35s}
