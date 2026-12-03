@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.11';
-const VERSION = '0.8.11';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.12';
+const VERSION = '0.8.12';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -388,7 +388,7 @@ nav button[aria-current=page]{background:#004e61;border-color:#414659;color:#b7e
 .pulse{width:7px;height:7px;border-radius:50%;background:var(--sage);margin-top:6px;flex:none;box-shadow:0 0 0 0 rgba(93,213,251,.6);animation:pulse 2.4s infinite}
 .pulse.bad{background:var(--orange);animation:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(93,213,251,.55)}70%{box-shadow:0 0 0 9px rgba(93,213,251,0)}100%{box-shadow:0 0 0 0 rgba(93,213,251,0)}}
-main{flex:1;min-width:0;padding:36px 38px 22px;max-width:2200px}
+main{flex:1;min-width:0;padding:36px 38px 22px;max-width:2200px;overflow-x:clip}
 header{display:flex;justify-content:space-between;align-items:center;gap:25px;margin-bottom:27px}
 .menu{display:none;background:transparent;border:0;font-size:22px;padding:4px 10px 4px 0;color:var(--muted)}
 .eyebrow{font:10px/1.6 ui-monospace,monospace;letter-spacing:2px;color:var(--primary)}
@@ -568,8 +568,8 @@ footer{margin-top:18px;font:11px 'Google Sans',Roboto,sans-serif;color:var(--out
 .meta{font:12px 'Google Sans',Roboto,sans-serif}
 .room-foot{margin-top:12px}
 select,input{border-radius:12px}
-#view{animation:viewIn .5s cubic-bezier(.2,.7,.2,1) both}
-@keyframes viewIn{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+#view{animation:viewIn .45s ease both}
+@keyframes viewIn{from{opacity:0}}
 .card{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 .bar{background:var(--panel-hi);height:6px;border-radius:3px}
@@ -942,7 +942,8 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 .kpis>.kpi:hover{background:color-mix(in srgb,var(--panel-hi) 60%,transparent)}
 .kpis{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 /* motion that answers an action */
-.vt main{pointer-events:none}
+#view.enter{animation:viewin .34s cubic-bezier(.2,.7,.2,1) both}
+@keyframes viewin{from{opacity:0;transform:translateX(calc(var(--dir,1) * 22px))}}
 .chip,.qa,.pillbtn,.sectile,.seg button,.aact button{transition:transform .18s cubic-bezier(.2,.7,.2,1),background .3s,color .3s}
 .chip:active,.qa:active,.pillbtn:active,.sectile:active,.aact button:active,.kpg button:active{transform:scale(.95)}
 .chip.on i{animation:lampOn .5s cubic-bezier(.2,.7,.2,1.6)}
@@ -1302,12 +1303,13 @@ class NamuObservatorijaPanel extends HTMLElement {
   _go(v) {
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
     const order = VIEWS.map((x) => x[0]), dir = order.indexOf(v) >= order.indexOf(this._view) ? 1 : -1;
-    const swap = () => { this._view = v; this._render(); this._toTop(); };
-    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && this._view !== v) {
-      document.documentElement.style.setProperty('--obs-dir', dir);
-      this.classList.add('vt');
-      document.startViewTransition(swap).finished.finally(() => this.classList.remove('vt'));
-    } else swap();
+    // Only the content slides in. A document-level view transition snapshots the whole HA window, and on phones the
+    // browser bar resizing between the two snapshots made the entire dashboard jump up and down.
+    const same = this._view === v;
+    this._toTop();
+    this._view = v; this._render();
+    const sec = this.shadowRoot.getElementById('view');
+    if (sec && !same && !matchMedia('(prefers-reduced-motion: reduce)').matches) { sec.style.setProperty('--dir', dir); sec.classList.add('enter'); sec.addEventListener('animationend', () => sec.classList.remove('enter'), { once: true }); }
   }
   _more(id) { if (!id) return; this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
   _toggle(idList) {
