@@ -129,6 +129,8 @@ svg.plan.dragging{cursor:grabbing}
 .motion .mlbl{fill:var(--fp-muted);font:italic 19px Georgia,'Times New Roman',serif}
 .motion.on .mlbl{fill:#f3dc9c}
 .motion .fpr{fill:#c8a865;opacity:.1}
+.motion .mhit{fill:transparent}
+.sel.motion .mhit{stroke:var(--fp-accent,#5dd5fb);stroke-width:2;stroke-dasharray:6 6;vector-effect:non-scaling-stroke}
 .motion.on .fpr{animation:mstep 3.6s infinite both;fill:#f0d28a;filter:url(#ink)}
 @keyframes mstep{0%{opacity:0}8%{opacity:.95}45%{opacity:.75}75%{opacity:0}100%{opacity:0}}
 .device .dbox{fill:#191b25;stroke:#6b7189;stroke-width:1.2;vector-effect:non-scaling-stroke}
@@ -335,7 +337,7 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
           const x = -150 + i * 40, y = i % 2 ? 11 : -11;
           prints += `<g class="fpr" style="animation-delay:${(i * 0.32).toFixed(2)}s" transform="translate(${x} ${y}) rotate(90)"><ellipse cx="0" cy="-4" rx="5.5" ry="9"/><ellipse cx="0" cy="9" rx="4" ry="4.5"/></g>`;
         }
-        return `<g ${base}><title>${fpEsc(this._st(it.entity)?.attributes.friendly_name || it.entity)}</title><g transform="rotate(${it.rot || 0})">${prints}</g><circle class="ring" r="26"/><path class="eye" d="M-14 0 Q0 -12 14 0 Q0 12 -14 0Z"/><circle class="eye" r="4.5"/><text class="mlbl" y="52" text-anchor="middle">ramu</text></g>`;
+        return `<g ${base}><title>${fpEsc(this._st(it.entity)?.attributes.friendly_name || it.entity)}</title><g transform="rotate(${it.rot || 0})">${prints}<rect class="mhit" x="-170" y="-30" width="320" height="60" rx="30"/></g></g>`;
       }
       if (kind === 'temp' || kind === 'hum') {
         return `<g ${base}><rect class="card" x="-78" y="-34" width="156" height="68" rx="14"/><path class="thermo" d="M-56 -18 v24 a8 8 0 1 0 8 0 v-24 a4 4 0 0 0 -8 0Z"/><circle class="bulb" cx="-52" cy="12" r="5"/><rect class="bar" x="-54" y="-4" width="4" height="14" rx="2"/><text class="big" x="-34" y="4">—</text><text class="small" x="-34" y="26"></text>${it.label ? `<text class="small" x="70" y="-14" text-anchor="end">${fpEsc(it.label)}</text>` : ''}</g>`;
@@ -391,7 +393,8 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
       const s = this._st(g.dataset.sensor);
       const on = s?.state === 'on';
       g.classList.toggle('on', on);
-      g.querySelector('.mlbl').textContent = !s ? '—' : on ? 'kažkas vaikšto…' : 'ramu · ' + this._ago(s.last_changed);
+      const t = g.querySelector('title');
+      if (t) t.textContent = `${s?.attributes.friendly_name || g.dataset.sensor}: ${!s ? '—' : on ? 'judesys' : 'ramu · ' + this._ago(s.last_changed)}`;
     });
     root.querySelectorAll('[data-skind="temp"],[data-skind="hum"]').forEach((g) => {
       const s = this._st(g.dataset.sensor);

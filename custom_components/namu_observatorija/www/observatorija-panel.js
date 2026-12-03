@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.7.1';
-const VERSION = '0.7.1';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.7.2';
+const VERSION = '0.7.2';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -2151,8 +2151,7 @@ ${sections}
     });
     if (this.config.alerts_builtin !== false) {
       const al = S[this._slot('sec_alarm')];
-      const AL = { armed_away: 'išvykus', armed_home: 'namie', armed_night: 'naktis', armed_vacation: 'atostogos', armed_custom_bypass: 'pasirinktinai' };
-      if (al && AL[al.state]) out.push({ id: 'alarmon', title: `Signalizacija įjungta · ${AL[al.state]}`, sub: 'nuo ' + (Date.now() - Date.parse(al.last_changed) > 864e5 ? ltD(Date.parse(al.last_changed), 'dt') : hhmm(new Date(al.last_changed))), icon: 'mdi:shield-lock', level: 'info', go: 'security', since: Date.parse(al.last_changed) });
+      if (al && al.state.startsWith('armed')) out.push({ id: 'alarmon', title: 'Saugoma', sub: 'signalizacija įjungta nuo ' + (Date.now() - Date.parse(al.last_changed) > 864e5 ? ltD(Date.parse(al.last_changed), 'dt') : hhmm(new Date(al.last_changed))), icon: 'mdi:shield-lock', level: 'info', go: 'security', since: Date.parse(al.last_changed) });
       if (al && al.state === 'unavailable') out.push({ id: 'alarmna', title: 'Signalizacija nepasiekiama', sub: 'patikrink Protegus ryšį', icon: 'mdi:shield-alert-outline', level: 'warn', go: 'security', since: Date.parse(al.last_changed) });
       if (al && ['triggered', 'pending', 'arming'].includes(al.state)) out.push({ id: 'alarm', title: al.state === 'triggered' ? 'Suveikė signalizacija!' : al.state === 'arming' ? 'Signalizacija įjungiama' : 'Signalizacija laukia kodo', sub: relT(Date.parse(al.last_changed)), icon: 'mdi:alarm-light', level: al.state === 'triggered' ? 'bad' : 'warn', anim: 'pulse', go: 'security', since: Date.parse(al.last_changed) });
       for (const c of this._cameras()) {
@@ -2476,7 +2475,7 @@ ${sections}
     const al = this._st(this._slot('sec_alarm'));
     const card = root.getElementById('alarmCard');
     if (al && card) {
-      const L = { disarmed: 'Išjungta', armed_away: 'Įjungta · išvykus', armed_home: 'Įjungta · namie', armed_night: 'Įjungta · naktis', armed_vacation: 'Įjungta · atostogos', armed_custom_bypass: 'Įjungta', arming: 'Įjungiama…', disarming: 'Išjungiama…', pending: 'Laukia kodo…', triggered: 'SUVEIKĖ!', unavailable: 'Nepasiekiama' };
+      const L = { disarmed: 'Išjungta', armed_away: 'Saugoma', armed_home: 'Saugoma', armed_night: 'Saugoma', armed_vacation: 'Saugoma', armed_custom_bypass: 'Saugoma', arming: 'Įjungiama…', disarming: 'Išjungiama…', pending: 'Laukia kodo…', triggered: 'SUVEIKĖ!', unavailable: 'Nepasiekiama' };
       card.dataset.state = al.state;
       root.getElementById('aState').textContent = L[al.state] || al.state;
       root.getElementById('aSince').textContent = (al.state.startsWith('armed') ? 'įjungta ' : al.state === 'disarmed' ? 'išjungta ' : '') + relT(Date.parse(al.last_changed));
