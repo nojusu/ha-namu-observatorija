@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.10';
-const VERSION = '0.8.10';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.11';
+const VERSION = '0.8.11';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -3034,7 +3034,7 @@ ${this._v_tools()}`;
   <article class="card"><h2>Šilumos siurblio COP</h2>
    ${row('Perskaičiuoti COP', 'Perskaičiuoja paketo jutiklius ir statistiką', `<button class="mini" data-tool="cop" ${copIds.length ? '' : 'disabled'}>Perskaičiuoti</button>`)}
    ${row('Atnaujinti ViCare duomenis', 'Paprašo Viessmann naujausių elektros ir temperatūrų reikšmių', '<button class="mini" data-tool="vicare">Atnaujinti</button>')}
-   ${hasMeters ? row('Sulyginti mėnesio elektrą su Viessmann', 'Elektros mėnesio skaitiklius nustato pagal Viessmann „šį mėnesį“', '<button class="mini" data-tool="calib" data-confirm="1">Sulyginti</button>') : ''}
+   ${hasMeters ? row('Sulyginti mėnesio elektrą su Viessmann', 'Šildymo elektros ir šilumos mėnesio bei metų skaitiklius sulygina nuo mėnesio pradžios', '<button class="mini" data-tool="calib" data-confirm="1">Sulyginti</button>') : ''}
    <p class="hint" id="toolMsg" hidden></p></article>
   <article class="card"><h2>Home Assistant</h2>
    ${row('Tikrinti konfigūraciją', 'Patikrina YAML prieš perkraunant', '<button class="mini" data-tool="check">Tikrinti</button>')}
@@ -3065,15 +3065,18 @@ ${this._v_tools()}`;
         msg('toolMsg', 'ViCare duomenų užklausa išsiųsta. Viessmann kartais atsako po kelių minučių.');
         done('Išsiųsta');
       } else if (kind === 'calib') {
-        const pairs = [['sensor.vitocal_el_heating_month', 'sensor.e3_vitocal_heating_electricity_consumption_this_month'], ['sensor.vitocal_el_dhw_month', 'sensor.e3_vitocal_dhw_electricity_consumption_this_month']];
+        // Heating heat was calibrated from the 1st of the month, so the heating electricity month meter must start there too.
+        // The package was installed this month, so its year meters equal the month ones.
+        // Hot water heat is only counted since the package was installed – its electricity meters are left as they are.
+        const vEl = this._num('sensor.e3_vitocal_heating_electricity_consumption_this_month'), vHeat = this._num('sensor.vitocal_heat_heating_month');
+        const sets = [['sensor.vitocal_el_heating_month', vEl], ['sensor.vitocal_el_heating_year', vEl], ['sensor.vitocal_heat_heating_year', vHeat]];
         const out = [];
-        for (const [m, src] of pairs) {
-          const v = this._num(src);
+        for (const [m, v] of sets) {
           if (!this._st(m) || !Number.isFinite(v)) continue;
           await this._hass.callService('utility_meter', 'calibrate', { value: String(v) }, { entity_id: m });
           out.push(`${this._name(m)}: ${nf(v, 1)} kWh`);
         }
-        msg('toolMsg', out.length ? 'Sulyginta – ' + out.join(', ') + '. COP persiskaičiuos per kelias sekundes.' : 'Nėra ką sulyginti.');
+        msg('toolMsg', out.length ? 'Sulyginta – ' + out.join(', ') + '. Karšto vandens skaitikliai nekeisti (šiluma skaičiuojama tik nuo paketo įdiegimo).' : 'Nėra ką sulyginti.');
         this._copStat = null; setTimeout(() => this._tool('cop', btn), 3000);
         done('Atlikta');
       } else if (kind === 'check') {
