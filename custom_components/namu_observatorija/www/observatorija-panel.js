@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.2';
-const VERSION = '0.8.2';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.3';
+const VERSION = '0.8.3';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -255,11 +255,12 @@ const DEFAULTS = {
 const VIEWS = [
   ['overview', '⌂', 'Apžvalga'],
   ['energy', 'ϟ', 'Energija'],
+  ['rooms', '▦', 'Kambariai'],
+  ['security', '⛨', 'Apsauga'],
   ['plan', '◫', 'Planas'],
   ['heating', '◷', 'Šildymas'],
   ['ventilation', '≋', 'Vėdinimas'],
-  ['rooms', '▦', 'Kambariai'],
-  ['security', '⛨', 'Apsauga'],
+  // pinned to the bottom of the sidebar
   ['labs', '⚗', 'Labs'],
   ['history', '↗', 'Istorija'],
   ['settings', '＋', 'Nustatymai'],
@@ -944,6 +945,12 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 @keyframes breathe2{50%{box-shadow:0 0 26px -2px var(--primary)}}
 @media(prefers-reduced-motion:reduce){.sky .stars,.sky .glow{animation:none!important;transition:none!important}.qa.on .qi,.sectile.on .qi{animation:none}}
 @media(max-width:870px){.kpis{grid-template-columns:1fr 1fr}.sky .glow{width:110vmax;height:110vmax;left:calc(var(--sx,50%) - 55vmax);top:calc(var(--sy,0%) - 55vmax)}}
+ aside:not(.notes){overflow:hidden}
+nav{display:flex;flex-direction:column;flex:1;min-height:0}
+.navgap{flex:1;min-height:16px;display:block}
+.navgap+button{position:relative}
+.navgap+button:before{content:'';position:absolute;left:16px;right:16px;top:-6px;height:1px;background:color-mix(in srgb,var(--line) 50%,transparent)}
+@media(max-width:870px){nav{flex-direction:row}.navgap{flex:none;min-height:0;width:1px;align-self:stretch;margin:6px 4px;background:color-mix(in srgb,var(--line) 70%,transparent)}.navgap+button:before{display:none}}
 ${ISO_CSS}
 `;
 
@@ -1158,7 +1165,7 @@ class NamuObservatorijaPanel extends HTMLElement {
 <div class="wrap ${this._editing ? 'editing' : ''}">
  <aside>
   <div class="brand"><i class="pulse" id="conn"></i>Observatorija</div>
-  <nav aria-label="Skydelis">${VIEWS.map(([k, ic, l]) => (k === 'settings' && !admin) ? '' : `<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}>${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${ic}</b>`}<span>${l}</span></button>`).join('')}</nav>
+  <nav aria-label="Skydelis">${VIEWS.map(([k, ic, l]) => (k === 'settings' && !admin) ? '' : `${k === 'labs' ? '<i class="navgap" aria-hidden="true"></i>' : ''}<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}>${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${ic}</b>`}<span>${l}</span></button>`).join('')}</nav>
  </aside>
  <main>
   <header><div class="ht"><button class="menu" id="menu" aria-label="Meniu">☰</button><h1>${esc(title)}</h1></div>
