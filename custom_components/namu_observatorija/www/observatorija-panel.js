@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.7.2';
-const VERSION = '0.7.2';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.0';
+const VERSION = '0.8.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -607,7 +607,7 @@ select,input{border-radius:12px}
 .sumhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:28px 4px 12px;flex-wrap:wrap}
 .sumhead h2{font-size:18px;margin:0}.sumhead>span{font-size:12px;color:var(--outline)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.lower-grid>.chart-card{display:flex;flex-direction:column}.lower-grid>.chart-card>.chart{flex:1;min-height:205px}
+.lower-grid>.chart-card{display:flex;flex-direction:column}.lower-grid>.chart-card>.chart{flex:1;min-height:205px;max-height:300px}
 .kpi{padding:16px 18px;min-height:122px;display:flex;flex-direction:column;cursor:default}
 .kpi[data-more]{cursor:pointer}
 .kpi .kv{font-size:30px;letter-spacing:-1px;line-height:1.15;margin:10px 0 6px;white-space:nowrap;transition:opacity .4s}
@@ -887,6 +887,62 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .edh b{font-weight:500}.edh small{color:var(--outline);font-size:11px;min-width:32px;text-align:right}
 @media(max-width:1150px){.egrid{grid-template-columns:1fr}}
 @media(max-width:870px){.egs{grid-template-columns:repeat(3,1fr);gap:4px}.eg small{display:none}.gval.sm{font-size:34px}}
+
+/* =================== look: quieter chrome, one living sky =================== */
+:host{font-family:'Roboto Flex','Google Sans',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-optical-sizing:auto;--num:'Roboto Flex','Google Sans',Roboto,sans-serif;--r-hero:30px;--r-card:22px;--r-in:12px}
+.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:
+ radial-gradient(120% 70% at var(--sx,50%) calc(var(--sy,0%) - 10%), color-mix(in srgb,#ffb38a calc(var(--golden,0)*26%),transparent), transparent 60%),
+ linear-gradient(180deg, color-mix(in srgb,#1b2a4a calc(var(--day,0)*55%),var(--bg)) 0%, var(--bg) 62%);transition:background 4s}
+.sky .glow{position:absolute;width:70vmax;height:70vmax;left:calc(var(--sx,50%) - 35vmax);top:calc(var(--sy,0%) - 35vmax);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,#f5c56b calc(var(--day,0)*12% + var(--golden,0)*14%),transparent),transparent);transition:left 6s,top 6s;filter:blur(10px)}
+.sky .stars{position:absolute;inset:-50% 0 0 0;opacity:calc(var(--night,0)*.9);transition:opacity 5s;background-repeat:repeat}
+.sky .s1{background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 80px,#dfe6ff,transparent),radial-gradient(1.4px 1.4px at 250px 160px,#fff,transparent),radial-gradient(1px 1px at 330px 40px,#cfd8ff,transparent),radial-gradient(1px 1px at 90px 210px,#fff,transparent);background-size:380px 260px;animation:twinkle 7s ease-in-out infinite alternate}
+.sky .s2{background-image:radial-gradient(1px 1px at 60px 120px,#fff,transparent),radial-gradient(1.6px 1.6px at 300px 230px,#fff8e8,transparent),radial-gradient(1px 1px at 190px 20px,#dfe6ff,transparent);background-size:520px 340px;animation:twinkle 11s ease-in-out infinite alternate-reverse,drift 240s linear infinite}
+@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+@keyframes drift{to{transform:translateY(50%)}}
+:host{background:transparent}
+.wrap{background:transparent}
+main,aside:not(.notes){background:transparent}
+/* type: readouts in a narrow, light cut; labels plain sentence case */
+.reading,.kpi .kv,.gval,.big,.rt,.ainfo h2,.ev,.labs-top .kv,.qa b{font-family:var(--num);font-variant-numeric:tabular-nums}
+.reading,.kpi .kv,.labs-top .kv{font-variation-settings:'wdth' 72,'wght' 330,'opsz' 96;letter-spacing:-.5px}
+.gval{font-variation-settings:'wdth' 70,'wght' 300}
+h1{font-variation-settings:'wdth' 88,'wght' 480,'opsz' 72;letter-spacing:-.6px}
+h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
+.label{font-size:13px;font-weight:450;color:var(--muted);text-transform:none;letter-spacing:0}
+.c-gold .label:before,.c-orange .label:before,.c-sage .label:before,.c-blue .label:before,.c-rose .label:before{display:none}
+.sumrow>span:first-child:before{display:none}
+.unit,.ver,.meta,.mode,.field small,.msg,footer,.tip,table,.edition,.eyebrow{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:0}
+.unit{font-size:12px;color:var(--outline)}
+.chart text{font:11px var(--num);font-variant-numeric:tabular-nums}
+.diagram text{font-family:var(--num);letter-spacing:0}
+.diagram text.lbl{font-size:12px;letter-spacing:0;fill:var(--muted)}
+.diagram text.big{font-variation-settings:'wdth' 75,'wght' 380}
+.eyebrow{display:none}
+.ngroup{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--muted)}
+.live{letter-spacing:0;font-weight:500;font-size:11px}
+/* hierarchy through radius and surface instead of identical boxes */
+.card{border-radius:var(--r-card)}
+.scene,.diagram,.alarm,.eflow{border-radius:var(--r-hero)}
+.chip,.pbar,.seg,.pillbtn{border-radius:999px}
+.mbar .bar,.bar,.rslider{border-radius:var(--r-in)}
+/* KPI ledger: one surface, hairline columns – reads as a single report, not eight tiles */
+.kpis{gap:0;background:var(--panel);border-radius:var(--r-card);overflow:hidden}
+.kpis>.kpi{background:transparent;border-radius:0;box-shadow:none;animation:none;border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);margin:-1px 0 0 -1px}
+.kpis>.kpi:hover{background:color-mix(in srgb,var(--panel-hi) 60%,transparent)}
+.kpis{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+/* motion that answers an action */
+.vt main{pointer-events:none}
+.chip,.qa,.pillbtn,.sectile,.seg button,.aact button{transition:transform .18s cubic-bezier(.2,.7,.2,1),background .3s,color .3s}
+.chip:active,.qa:active,.pillbtn:active,.sectile:active,.aact button:active,.kpg button:active{transform:scale(.95)}
+.chip.on i{animation:lampOn .5s cubic-bezier(.2,.7,.2,1.6)}
+@keyframes lampOn{from{transform:scale(.3)}}
+.reading b,.kv b{display:inline-block;transition:transform .35s}
+.card:hover{transform:none}
+/* live things breathe – only while they are actually running */
+.qa.on .qi,.sectile.on .qi{animation:breathe2 3.2s ease-in-out infinite}
+@keyframes breathe2{50%{box-shadow:0 0 26px -2px var(--primary)}}
+@media(prefers-reduced-motion:reduce){.sky .stars,.sky .glow{animation:none!important;transition:none!important}.qa.on .qi,.sectile.on .qi{animation:none}}
+@media(max-width:870px){.kpis{grid-template-columns:1fr 1fr}.sky .glow{width:110vmax;height:110vmax;left:calc(var(--sx,50%) - 55vmax);top:calc(var(--sy,0%) - 55vmax)}}
 ${ISO_CSS}
 `;
 
@@ -960,21 +1016,40 @@ const SCENE = `
 </g>
 <path id="fHp" class="flow off" d="M846 440 C 843 434 841 430 840 422" stroke="#ffb38a"/>
 <!-- labels -->
-<g font-family="ui-monospace,monospace" letter-spacing="2">
- <text x="60" y="62" fill="#c1c5dd" font-size="11" letter-spacing="3">NAMAI / GYVAI</text>
- <text id="tLine" x="60" y="86" fill="#c1c5dd" font-size="9" opacity=".75">—</text>
- <text x="560" y="152" fill="#c1c5dd" font-size="9">SAULĖ</text>
+<g font-family="'Roboto Flex','Google Sans',Roboto,sans-serif" letter-spacing="0" class="isolbl">
+ <text x="60" y="62" fill="#e1e1ef" font-size="15" letter-spacing="0" font-weight="500">Namai dabar</text>
+ <text id="tLine" x="60" y="86" fill="#c1c5dd" font-size="12" opacity=".75">—</text>
+ <text x="560" y="152" fill="#c1c5dd" font-size="12">Saulė</text>
  <text id="tSolar" x="560" y="172" fill="#f0e2bd" font-size="17" letter-spacing="0">—</text>
- <text x="990" y="232" fill="#c1c5dd" font-size="9" text-anchor="end">TINKLAS</text>
+ <text x="990" y="232" fill="#c1c5dd" font-size="12" text-anchor="end">Tinklas</text>
  <text id="tGrid" x="990" y="252" fill="#e1e1ef" font-size="15" letter-spacing="0" text-anchor="end">—</text>
- <text x="990" y="498" fill="#c1c5dd" font-size="9" text-anchor="end">ŠILUMOS SIURBLYS</text>
+ <text x="990" y="498" fill="#c1c5dd" font-size="12" text-anchor="end">Šilumos siurblys</text>
  <text id="tHp" x="990" y="516" fill="#e1e1ef" font-size="13" letter-spacing="0" text-anchor="end">—</text>
- <text x="410" y="535" fill="#c1c5dd" font-size="9">NAMAI</text>
+ <text x="410" y="535" fill="#c1c5dd" font-size="12">Namai</text>
  <text id="tHome" x="470" y="535" fill="#e1e1ef" font-size="13" letter-spacing="0">—</text>
 </g>
 </svg>`;
 
 /* --------------------------------------------------------------- element */
+/** Document-level bits a shadow root cannot hold: the variable font and the view-transition animation. */
+function ensureDocAssets() {
+  if (document.getElementById('obs-doc-assets')) return;
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap';
+  document.head.append(l);
+  const st = document.createElement('style');
+  st.id = 'obs-doc-assets';
+  st.textContent = `
+::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+::view-transition-old(root){animation-name:obs-out}
+::view-transition-new(root){animation-name:obs-in}
+@keyframes obs-out{to{opacity:0;transform:translateX(calc(var(--obs-dir,1) * -28px))}}
+@keyframes obs-in{from{opacity:0;transform:translateX(calc(var(--obs-dir,1) * 28px))}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}`;
+  document.head.append(st);
+}
+
 class NamuObservatorijaPanel extends HTMLElement {
   constructor() {
     super();
@@ -1020,7 +1095,8 @@ class NamuObservatorijaPanel extends HTMLElement {
     clearInterval(this._timer); clearInterval(this._chartTimer); this._timer = null;
     if (this._onHash) window.removeEventListener('hashchange', this._onHash);
   }
-  connectedCallback() { if (this.config) { this._start(); this._render(); } }
+  connectedCallback() {
+    ensureDocAssets(); if (this.config) { this._start(); this._render(); } }
 
   /* --------------------------------------------------------- state utils */
   _st(id) { return id ? this._hass.states[id] : undefined; }
@@ -1093,7 +1169,8 @@ class NamuObservatorijaPanel extends HTMLElement {
  <aside class="notes ${this._notesOpen ? 'open' : ''}" id="notes" aria-label="Pranešimai"><div class="nh"><h2>Pranešimai</h2><span id="notesCount"></span><button class="icon-btn nclose" id="notesClose" aria-label="Uždaryti">✕</button></div><div id="notesList"></div></aside>
  <div class="nscrim" id="nscrim"></div>
 </div>
-<div class="toasts" id="toasts"></div>`;
+<div class="toasts" id="toasts"></div>
+<div class="sky" id="sky" aria-hidden="true"><i class="glow"></i><i class="stars s1"></i><i class="stars s2"></i></div>`;
     this._wire();
     if (innerWidth <= 870) requestAnimationFrame(() => this.shadowRoot.querySelector('nav [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
     this._clock();
@@ -1129,7 +1206,16 @@ class NamuObservatorijaPanel extends HTMLElement {
     this._wireControls();
   }
 
-  _go(v) { if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); this._view = v; this._render(); this.shadowRoot.querySelector('main')?.scrollIntoView?.({ block: 'start' }); }
+  _go(v) {
+    if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+    const order = VIEWS.map((x) => x[0]), dir = order.indexOf(v) >= order.indexOf(this._view) ? 1 : -1;
+    const swap = () => { this._view = v; this._render(); this.shadowRoot.querySelector('main')?.scrollIntoView?.({ block: 'start' }); };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && this._view !== v) {
+      document.documentElement.style.setProperty('--obs-dir', dir);
+      this.classList.add('vt');
+      document.startViewTransition(swap).finished.finally(() => this.classList.remove('vt'));
+    } else swap();
+  }
   _more(id) { if (!id) return; this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
   _toggle(idList) {
     const ids = String(idList).split(',').filter((e) => this._st(e));
@@ -1155,6 +1241,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     const conn = this.shadowRoot?.getElementById('conn');
     if (conn) conn.classList.toggle('bad', this._hass.connected === false);
     this._tickNotes();
+    this._sky();
     if (this._view === 'security' && !document.hidden) { this._camTick = (this._camTick || 0) + 1; if (this._camTick % 3 === 0) this._camImages(); }
   }
 
@@ -1269,22 +1356,22 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <circle cx="120" cy="130" r="50" fill="#191b25" stroke="#414659"/>
  <g id="hFan" class="spin" style="transform-origin:120px 130px;--dur:.8s"><path d="M120 130 L120 88 M120 130 L156 151 M120 130 L84 151" stroke="#5dd5fb" stroke-width="5" stroke-linecap="round"/></g>
  <circle cx="120" cy="130" r="6" fill="#5dd5fb"/>
- <text x="40" y="40" class="lbl">LAUKO BLOKAS</text>
- <text x="40" y="232" class="lbl" id="hCompTxt">KOMPRESORIUS —</text>
+ <text x="40" y="40" class="lbl">Lauko blokas</text>
+ <text x="40" y="232" class="lbl" id="hCompTxt">Kompresorius</text>
  <path d="M200 95 H560" stroke="#3a2a24" stroke-width="10" stroke-linecap="round"/>
  <path d="M560 165 H200" stroke="#26304a" stroke-width="10" stroke-linecap="round"/>
  <path id="hSup" class="flow off" d="M200 95 H560" stroke="#ffb38a" stroke-width="4"/>
  <path id="hRet" class="flow off" d="M560 165 H200" stroke="#b5c4ff" stroke-width="4"/>
- <text x="250" y="80" class="lbl">TIEKIMAS</text><text x="350" y="80" class="big" data-ent="${esc(s('hp_supply'))}" data-plain="1">—</text>
- <text x="250" y="195" class="lbl">GRĮŽIMAS</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
+ <text x="250" y="80" class="lbl">Tiekimas</text><text x="350" y="80" class="big" data-ent="${esc(s('hp_supply'))}" data-plain="1">—</text>
+ <text x="250" y="195" class="lbl">Grįžimas</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
  <text x="460" y="138" class="lbl" text-anchor="middle" id="hDelta"></text>
  <rect x="560" y="55" width="200" height="150" rx="8" fill="#272a34" stroke="#414659"/>
- <text x="580" y="82" class="lbl">NAMAS · GRINDINIS</text>
+ <text x="580" y="82" class="lbl">Grindinis šildymas</text>
  <text x="760" y="40" class="big" text-anchor="end" data-ent="${esc(s('hp_thermal'))}" data-plain="1"></text>
  <path d="M585 110 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
  <rect x="585" y="128" width="40" height="64" rx="5" fill="#191b25" stroke="#414659"/>
  <rect id="tankFill" x="587" y="190" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:all 1.5s"/>
- <text x="640" y="150" class="lbl">KARŠTAS VANDUO</text>
+ <text x="640" y="150" class="lbl">Karštas vanduo</text>
  <text x="640" y="178" class="big" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
  <text x="640" y="196" class="lbl" id="tankMax"></text>
 </svg></article>
@@ -1346,12 +1433,12 @@ ${this._sumHead()}
  <path d="M372 150 H428 M400 122 V178" stroke="#414659"/>
  <g transform="translate(600 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanS" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#f5c56b" stroke-width="3" stroke-linecap="round"/></g></g>
  <g transform="translate(200 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanE" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#ffb38a" stroke-width="3" stroke-linecap="round"/></g></g>
- <text x="40" y="22" class="lbl">LAUKO ORAS</text><text x="40" y="56" class="big" data-ent="${esc(s('hrv_outdoor'))}" data-plain="1">—</text>
- <text x="760" y="22" class="lbl" text-anchor="end">IŠ KAMBARIŲ</text><text x="760" y="56" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
- <text x="760" y="256" class="lbl" text-anchor="end">Į KAMBARIUS</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
- <text x="40" y="256" class="lbl">LAUKAN</text><text x="40" y="292" class="big" id="vExhTxt">—</text>
+ <text x="40" y="22" class="lbl">Lauko oras</text><text x="40" y="56" class="big" data-ent="${esc(s('hrv_outdoor'))}" data-plain="1">—</text>
+ <text x="760" y="22" class="lbl" text-anchor="end">Iš kambarių</text><text x="760" y="56" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
+ <text x="760" y="256" class="lbl" text-anchor="end">Į kambarius</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
+ <text x="40" y="256" class="lbl">Laukan</text><text x="40" y="292" class="big" id="vExhTxt">—</text>
  <text x="400" y="232" class="lbl" text-anchor="middle" id="vBypass">APĖJIMAS —</text>
- <text x="400" y="22" class="lbl" text-anchor="middle">ATGAUNAMA ŠILUMOS</text><text x="400" y="56" class="big" text-anchor="middle" id="vRec">—</text>
+ <text x="400" y="22" class="lbl" text-anchor="middle">Atgaunama šilumos</text><text x="400" y="56" class="big" text-anchor="middle" id="vRec">—</text>
 </svg></article>
 <div class="four" style="margin-top:20px">
  ${this._stat('Tiekiamas srautas', 'hrv_supply_flow', 'gold', '', 'd1')}
@@ -1705,7 +1792,8 @@ ${sections}
     { const th2 = this._watts(this._slot('hp_thermal')); set('tHp', comp ? (Number.isFinite(th2) && th2 > 0 ? `${fv(th2, 'W')} šilumos` : 'veikia') : 'stovi'); }
     const ot = this._num(this._slot('outdoor_temp'));
     const wx = this._st(this._slot('weather'))?.state;
-    set('tLine', [Number.isFinite(ot) ? 'LAUKE ' + nf(ot, 1) + ' °C' : null, wx ? (WEATHER_LT[wx] || wx).toUpperCase() : null, `${c.lightsOn} ${pl(c.lightsOn, 'ŠVIESA', 'ŠVIESOS', 'ŠVIESŲ').toUpperCase()}`].filter(Boolean).join(' · '));
+    const wxt = wx ? (WEATHER_LT[wx] || wx) : '';
+    set('tLine', [Number.isFinite(ot) ? `Lauke ${nf(ot, 1)} °C${wxt ? ', ' + wxt : ''}` : wxt ? wxt.charAt(0).toUpperCase() + wxt.slice(1) : null, c.lightsOn ? `dega ${c.lightsOn} ${pl(c.lightsOn, 'šviesa', 'šviesos', 'šviesų')}` : 'šviesos išjungtos'].filter(Boolean).join(', '));
     // caption
     let big = 'Kas vyksta namuose?';
     if (Number.isFinite(c.home) && c.home > 0 && solar > 20) { const pct = Math.min(100, Math.round(solar / c.home * 100)); big = pct >= 100 ? 'Namai veikia saulės energija.' : `Saulė padengia ${pct} % namų poreikio.`; }
@@ -1737,11 +1825,11 @@ ${sections}
     root.getElementById('hFan')?.classList.toggle('on', comp);
     root.getElementById('hSup')?.classList.toggle('off', !circ);
     root.getElementById('hRet')?.classList.toggle('off', !circ);
-    set('hCompTxt', 'KOMPRESORIUS ' + (comp ? 'VEIKIA' : 'STOVI'));
+    set('hCompTxt', 'Kompresorius ' + (comp ? 'veikia' : 'stovi'));
     const t = this._num(this._slot('hp_hot_water')), mx = this._num(this._slot('hp_hot_water_max')) || 60;
     const fill = root.getElementById('tankFill');
     if (fill && Number.isFinite(t)) { const h = Math.max(2, Math.min(60, ((t - 10) / (mx - 10)) * 60)); fill.setAttribute('height', h); fill.setAttribute('y', 190 - h); }
-    set('tankMax', Number.isFinite(mx) ? `MAKS. ${nf(mx, 0)} °C` : '');
+    set('tankMax', Number.isFinite(mx) ? `iki ${nf(mx, 0)} °C` : '');
     const sup = this._num(this._slot('hp_supply')), ret = this._num(this._slot('hp_return'));
     set('hDelta', Number.isFinite(sup) && Number.isFinite(ret) ? `ΔT ${nf(sup - ret, 1)} K` : '');
     root.querySelectorAll('[data-cmp]').forEach((row) => {
@@ -1777,7 +1865,7 @@ ${sections}
     const hf = (k) => { const v = this._num(this._slot(k)); return Number.isFinite(v) ? ' · ' + nf(v, 0) + ' %' : ''; };
     set('vSupTxt', tf('hrv_supply_temp') + hf('hrv_supply_hum'));
     set('vExhTxt', tf('hrv_exhaust_temp') + hf('hrv_exhaust_hum'));
-    set('vBypass', 'APĖJIMAS ' + this._text(this._slot('hrv_bypass')).toUpperCase());
+    set('vBypass', 'Apėjimas ' + this._text(this._slot('hrv_bypass')));
     const to = this._num(this._slot('hrv_outdoor')), ts = this._num(this._slot('hrv_supply_temp')), te = this._num(this._slot('hrv_exhaust_temp'));
     const rec = 0.335 * sf * (ts - to), den = ts + te - 2 * to;
     set('vRec', Number.isFinite(rec) && rec > 0 ? `≈ ${fmtS(rec, 'W')}${den > 3 ? ' · ' + nf(Math.min(99, ((ts - to) / den) * 100), 0) + ' %' : ''}` : '—');
@@ -2076,6 +2164,29 @@ ${sections}
       hint.hidden = !short;
       hint.textContent = !o ? 'Šiam laikotarpiui rekuperatoriaus duomenų nėra.' : `Rodomi duomenys nuo ${ltD(o.from, 'dt')}: rekuperatoriaus sensoriai neturi „state_class“, todėl Home Assistant nekaupia jų ilgalaikės statistikos (istorija laikoma ~10 dienų). Kaip įjungti – README, skyrius „Ilgalaikė statistika“.`;
     }
+  }
+
+  /* ---------------------------------------------------------------- sky */
+  /** The panel background follows the real sky: night with stars, blue hour, daylight, warm low sun. */
+  _sky() {
+    const el = this.shadowRoot?.getElementById('sky');
+    if (!el) return;
+    const sun = this._hass?.states['sun.sun'];
+    let elev = parseFloat(sun?.attributes?.elevation), az = parseFloat(sun?.attributes?.azimuth);
+    if (!Number.isFinite(elev)) { const h = new Date().getHours() + new Date().getMinutes() / 60; elev = 40 * Math.sin(((h - 6) / 12) * Math.PI) - 8; az = (h / 24) * 360; }
+    const key = Math.round(elev * 2) + '|' + Math.round(az / 3);
+    if (el._k === key) return;
+    el._k = key;
+    const night = Math.max(0, Math.min(1, (-elev - 2) / 10));        // 0 above −2°, 1 below −12°
+    const day = Math.max(0, Math.min(1, (elev + 2) / 22));           // 0 at −2°, 1 above 20°
+    const golden = Math.max(0, 1 - Math.abs(elev - 2) / 9);          // peaks around sunrise/sunset
+    el.style.setProperty('--night', night.toFixed(2));
+    el.style.setProperty('--day', day.toFixed(2));
+    el.style.setProperty('--golden', golden.toFixed(2));
+    // the glow sits where the sun is: east on the left, west on the right
+    const x = Number.isFinite(az) ? Math.max(-10, Math.min(110, ((az - 90) / 180) * 100)) : 50;
+    el.style.setProperty('--sx', x.toFixed(1) + '%');
+    el.style.setProperty('--sy', (Math.max(-20, 30 - elev * 1.2)).toFixed(1) + '%');
   }
 
   /* -------------------------------------------------------------- icons */
@@ -2425,7 +2536,7 @@ ${sections}
 </div>
 <div class="sumhead"><h2>Kameros</h2><span id="camSum"></span></div>
 <div class="cams">${cams.map((c, i) => `<article class="card cam d${(i % 6) + 1}" data-camcard="${i}">
- <div class="camimg" data-more="${esc(c.entity)}"><img data-camimg="${esc(c.entity)}" alt="${esc(c.name)}"><span class="live" data-camlive="${i}"><i></i>LIVE</span><div class="camtags" data-camtags="${i}"></div><div class="camname">${esc(c.name)}</div></div>
+ <div class="camimg" data-more="${esc(c.entity)}"><img data-camimg="${esc(c.entity)}" alt="${esc(c.name)}"><span class="live" data-camlive="${i}"><i></i>Gyvai</span><div class="camtags" data-camtags="${i}"></div><div class="camname">${esc(c.name)}</div></div>
  <div class="camfoot">${c.detect ? `<button class="chip mini-chip" data-toggle="${esc(c.detect)}" data-light="${esc(c.detect)}"><i></i><span>Aptikimas</span></button>` : ''}${c.rec ? `<button class="chip mini-chip" data-toggle="${esc(c.rec)}" data-light="${esc(c.rec)}"><i></i><span>Įrašymas</span></button>` : ''}<span class="camlast" data-camlast="${i}"></span></div></article>`).join('') || '<div class="empty">Kamerų nerasta.</div>'}</div>
 <div class="sumhead"><h2>Paskutiniai aptikimai</h2><span id="snapSum"></span></div>
 <div class="snaps" id="snaps"></div>`;
@@ -2486,7 +2597,7 @@ ${sections}
     (this._cams || []).forEach((c, i) => {
       const st = S[c.entity];
       const lv = root.querySelector(`[data-camlive="${i}"]`);
-      if (lv) { lv.classList.toggle('rec', st?.state === 'recording'); lv.lastChild.textContent = st?.state === 'recording' ? 'REC' : st?.state === 'unavailable' ? 'NEPASIEKIAMA' : 'LIVE'; }
+      if (lv) { lv.classList.toggle('rec', st?.state === 'recording'); lv.lastChild.textContent = st?.state === 'recording' ? 'Įrašo' : st?.state === 'unavailable' ? 'Nepasiekiama' : 'Gyvai'; }
       const tags = [];
       for (const [k, l, ic] of [['person', 'žmogus', 'mdi:walk'], ['car', 'automobilis', 'mdi:car'], ['dog', 'šuo', 'mdi:dog']]) { const b = S[c[k]]; if (b && b.state === 'on') { tags.push(`<span class="ctag ${k}">${this._ic(ic, '•')}${l}</span>`); if (k === 'person') people++; } }
       const tg = root.querySelector(`[data-camtags="${i}"]`); if (tg) tg.innerHTML = tags.join('');
