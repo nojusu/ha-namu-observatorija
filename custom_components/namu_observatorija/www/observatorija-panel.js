@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.1';
-const VERSION = '0.8.1';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.2';
+const VERSION = '0.8.2';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -2054,6 +2054,13 @@ ${sections}
     if (ks) ks.innerHTML = chip + (opts.sub ? `<span>${esc(opts.sub)}</span>` : '');
   }
 
+  /** COP for the period; for today/yesterday ViCare's electricity counters lag, so use the month while they are implausible. */
+  _copShown(P, kind, heat, el) {
+    const v = this._copFor(P, kind, heat, el);
+    if (Number.isFinite(v) || !['today', 'yesterday', 'week'].includes(P.k)) return { v, fb: false };
+    const m = this._cop(`hp_cop_${kind}_month`);
+    return { v: m, fb: Number.isFinite(m) };
+  }
   _copFor(P, kind, heat, el) {
     const key = { today: 'today', yesterday: 'yesterday', month: 'month', last_month: 'last' }[P.k];
     let v = key ? this._cop(`hp_cop_${kind}_${key}`) : NaN;
@@ -2090,8 +2097,8 @@ ${sections}
     this._setKpi('o_solar', solar, 'kWh', prev[solarId]?.change);
     this._setKpi('o_hp', hp, 'kWh', hpP);
     this._setKpi('o_heat', heat, 'kWh', heatP, { sub: this._covNote(cur[s('hp_heat_heating')], P) });
-    const cop = this._copFor(P, 'system', heat, hp);
-    this._setKpi('o_cop', cop, '', heatP > 0 && hpP > 0.3 ? heatP / hpP : NaN, { better: 'up' });
+    const c = this._copShown(P, 'system', heat, hp);
+    this._setKpi('o_cop', c.v, '', c.fb ? NaN : heatP > 0 && hpP > 0.3 ? heatP / hpP : NaN, { better: 'up', sub: c.fb ? 'šio mėnesio' : '' });
     const out = cur[s('outdoor_temp')];
     this._setKpi('o_out', out?.mean, '°C', prev[s('outdoor_temp')]?.mean, { diff: true, sub: out && Number.isFinite(out.min) ? `${nf(out.min, 1)}…${nf(out.max, 1)}` : '' });
   }
@@ -2111,8 +2118,9 @@ ${sections}
     const f1 = (v) => (Number.isFinite(v) ? nf(v, 1) : '—');
     this._setKpi('h_el', el, 'kWh', elP, { sub: Number.isFinite(elH) || Number.isFinite(elD) ? `šildymui ${f1(elH)} · vandeniui ${f1(elD)}` : '' });
     this._setKpi('h_heat', heat, 'kWh', heatP, { sub: this._covNote(cur[s('hp_heat_heating')], P) || (Number.isFinite(hH) ? `šildymui ${f1(hH)} · vandeniui ${f1(hD)}` : '') });
-    const cop = this._copFor(P, 'system', heat, el), copH = this._copFor(P, 'heating', hH, elH), copD = this._copFor(P, 'dhw', hD, elD);
-    this._setKpi('h_cop', cop, '', heatP > 0 && elP > 0.3 ? heatP / elP : NaN, { better: 'up', sub: `šildymo ${f1(copH)} · vandens ${f1(copD)}` });
+    const cS = this._copShown(P, 'system', heat, el), cH = this._copShown(P, 'heating', hH, elH), cD = this._copShown(P, 'dhw', hD, elD);
+    const cop = cS.v, copH = cH.v, copD = cD.v, fb = cS.fb;
+    this._setKpi('h_cop', cop, '', fb ? NaN : heatP > 0 && elP > 0.3 ? heatP / elP : NaN, { better: 'up', sub: (fb ? 'šio mėnesio: ' : '') + `šildymo ${f1(copH)}, vandens ${f1(copD)}` });
     const hrs = cur[s('hp_compressor_hours')]?.change, starts = cur[s('hp_compressor_starts')]?.change;
     this._setKpi('h_comp', hrs, 'val.', prev[s('hp_compressor_hours')]?.change, { sub: Number.isFinite(starts) ? `${nf(starts, 0)} ${pl(starts, 'paleidimas', 'paleidimai', 'paleidimų')}${starts > 0 && hrs > 0 ? ' · ciklas ~' + durT((hrs / starts) * 3600e3) : ''}` : '' });
     this._setKpi('h_rod', cur[s('hp_rod_hours')]?.change, 'val.', prev[s('hp_rod_hours')]?.change, { better: 'down' });
@@ -2130,7 +2138,7 @@ ${sections}
       const cv = root.getElementById('copVal');
       if (Number.isFinite(v)) this._tween(cv, v, '', true); else { cv._v = undefined; cv.textContent = '—'; }
       const sub = root.getElementById('copSub');
-      if (sub) sub.textContent = Number.isFinite(v) ? `šildymo ${f1(copH)} · karšto vandens ${f1(copD)}` : (Number.isFinite(fb) ? `kaupiami duomenys · Viessmann SCOP ${nf(fb, 1)}` : 'kaupiami duomenys…');
+      if (sub) sub.textContent = Number.isFinite(v) ? `${fb ? 'šio mėnesio · ' : ''}šildymo ${f1(copH)}, karšto vandens ${f1(copD)}` : (Number.isFinite(fb) ? `kaupiami duomenys · Viessmann SCOP ${nf(fb, 1)}` : 'kaupiami duomenys…');
     }
   }
 
