@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.5';
-const VERSION = '0.8.5';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.6';
+const VERSION = '0.8.6';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -2002,6 +2002,16 @@ ${sections}
     try {
       st = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(s0).toISOString(), end_time: new Date(e0).toISOString(), statistic_ids: ids, period: gran, types: ['change', 'mean', 'min', 'max'] });
     } catch (e) { st = {}; }
+    // imported (external) statistics such as ESO have hourly rows only – no 5-minute table
+    if (gran === '5minute') {
+      const empty = ids.filter((id) => !(st[id] || []).some((r) => Number.isFinite(r.change) || Number.isFinite(r.mean)));
+      if (empty.length) {
+        try {
+          const h = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(s0).toISOString(), end_time: new Date(e0).toISOString(), statistic_ids: empty, period: 'hour', types: ['change', 'mean', 'min', 'max'] });
+          for (const id of empty) if (h[id]?.length) st[id] = h[id];
+        } catch { /* keep what we have */ }
+      }
+    }
     const miss = [];
     for (const id of ids.filter((x) => !x.includes(':') || st[x])) {
       const rows = (st[id] || []).map((r) => ({ ...r, t: typeof r.start === 'number' ? r.start : Date.parse(r.start) })).filter((r) => r.t >= s0 - 1 && r.t < e0);
