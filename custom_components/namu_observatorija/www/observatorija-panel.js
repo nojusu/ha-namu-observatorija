@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.8';
-const VERSION = '0.8.8';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.9';
+const VERSION = '0.8.9';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -664,6 +664,11 @@ select,input{border-radius:12px}
 .upd.pending{background:color-mix(in srgb,var(--gold) 7%,transparent)}
 button.mini{font-size:12px;padding:6px 12px;border:0;background:var(--primary-c);color:var(--on-primary-c)}
 button.mini.armed{background:var(--gold);color:#1d1f29}
+button.mini:disabled{opacity:.55}
+button.mini.ghost{background:transparent;color:var(--primary);margin-top:8px}
+.upd.tool{cursor:default}.upd.tool:hover{background:transparent}
+.tools .hint{margin:10px 4px 0}.tools .hint.bad{color:var(--orange)}
+.tools .stack{display:grid;gap:20px;align-content:start}
 .allgood{display:flex;align-items:center;gap:10px;padding:14px 4px;color:var(--muted)}.allgood span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#9ee6b0 20%,transparent);color:#9ee6b0}
 details.grp{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
 details.grp summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px;cursor:pointer;list-style:none;font-size:13px}
@@ -2989,7 +2994,95 @@ ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2
   <article class="card"><h2>Saugyklos</h2><div id="storList">${L.storage.length ? '' : '<div class="empty">Saugyklų sensorių nerasta.</div>'}</div></article>
   <article class="card"><h2>Atsarginės kopijos</h2><div id="bakList"></div></article>
  </div>
+</div>
+${this._v_tools()}`;
+  }
+
+  /** Restart-type buttons of devices (Shelly, ESPHome, UniFi, Proxmox …). */
+  _restartButtons() {
+    const S = this._hass.states, dev = this._hass.devices || {}, ent = this._hass.entities || {}, areas = this._hass.areas || {};
+    return Object.keys(S).filter((i) => i.startsWith('button.') && (S[i].attributes.device_class === 'restart' || /_(restart|reboot|perkrauti|perkrovimas)(_\d+)?$/.test(i)))
+      .map((i) => {
+        const e = ent[i], d = e?.device_id && dev[e.device_id], area = (e?.area_id && areas[e.area_id]?.name) || (d?.area_id && areas[d.area_id]?.name) || '';
+        const name = (d && (d.name_by_user || d.name)) || (S[i].attributes.friendly_name || i).replace(/\s*(Restart|Reboot|Perkrauti|Perkrovimas)$/i, '');
+        return { id: i, name, sub: [area, e?.platform].filter(Boolean).join(' · '), na: S[i].state === 'unavailable' };
+      })
+      .sort((x, y) => x.name.localeCompare(y.name, 'lt'));
+  }
+
+  _v_tools() {
+    const s = (k) => this._slot(k);
+    const copIds = Object.keys(this.config.slots || {}).filter((k) => /^hp_(cop|scop)_/.test(k)).map(s).filter((i) => this._st(i));
+    const hasMeters = !!(this._st('sensor.vitocal_el_heating_month') && this._st('sensor.e3_vitocal_heating_electricity_consumption_this_month'));
+    const btns = this._restartButtons();
+    const row = (title, sub, btn) => `<div class="upd tool"><div class="un"><b>${title}</b><small>${sub}</small></div>${btn}</div>`;
+    return `<div class="sumhead"><h2>Įrankiai</h2></div>
+<div class="lower-grid tools">
+ <div class="stack">
+  <article class="card"><h2>Šilumos siurblio COP</h2>
+   ${row('Perskaičiuoti COP', 'Perskaičiuoja paketo jutiklius ir statistiką', `<button class="mini" data-tool="cop" ${copIds.length ? '' : 'disabled'}>Perskaičiuoti</button>`)}
+   ${row('Atnaujinti ViCare duomenis', 'Paprašo Viessmann naujausių elektros ir temperatūrų reikšmių', '<button class="mini" data-tool="vicare">Atnaujinti</button>')}
+   ${hasMeters ? row('Sulyginti mėnesio elektrą su Viessmann', 'Elektros mėnesio skaitiklius nustato pagal Viessmann „šį mėnesį“', '<button class="mini" data-tool="calib" data-confirm="1">Sulyginti</button>') : ''}
+   <p class="hint" id="toolMsg" hidden></p></article>
+  <article class="card"><h2>Home Assistant</h2>
+   ${row('Tikrinti konfigūraciją', 'Patikrina YAML prieš perkraunant', '<button class="mini" data-tool="check">Tikrinti</button>')}
+   ${row('Perkrauti YAML', 'Šablonai, automatizacijos, skriptai – be pilno perkrovimo', '<button class="mini" data-tool="reload" data-confirm="1">Perkrauti</button>')}
+   ${row('Perkrauti Home Assistant', 'Pilnas perkrovimas, apie minutę nepasiekiama', '<button class="mini" data-tool="restart" data-confirm="1">Perkrauti</button>')}
+   <p class="hint" id="haMsg" hidden></p></article>
+ </div>
+ <article class="card"><div class="heading"><h2>Įrenginių perkrovimas</h2><span class="unit">${btns.length || ''}</span></div>
+  <div id="rbList">${btns.length ? btns.map((b, i) => `<div class="upd ${i >= 10 ? 'more' : ''}" data-uinfo="${esc(b.id)}" ${i >= 10 ? 'hidden' : ''}><i class="dot ${b.na ? 'warn' : 'ok'}"></i><div class="un"><b>${esc(b.name)}</b><small>${esc(b.sub)}</small></div><button class="mini" data-press="${esc(b.id)}" ${b.na ? 'disabled' : ''}>Perkrauti</button></div>`).join('') + (btns.length > 10 ? `<button class="mini ghost" id="rbMore">Rodyti visus (${btns.length})</button>` : '') : '<div class="empty">Įrenginių su perkrovimo mygtuku nerasta.</div>'}</div></article>
 </div>`;
+  }
+
+  async _tool(kind, btn) {
+    const s = (k) => this._slot(k), msg = (id, t, bad) => { const el = this.shadowRoot.getElementById(id); if (el) { el.hidden = !t; el.textContent = t; el.classList.toggle('bad', !!bad); } };
+    const done = (t) => { btn.disabled = false; btn.textContent = t; setTimeout(() => { btn.textContent = btn._label; }, 2500); };
+    btn._label = btn._label || btn.textContent; btn.disabled = true; btn.textContent = '…';
+    try {
+      if (kind === 'cop') {
+        const ids = Object.keys(this.config.slots || {}).filter((k) => /^hp_(cop|scop)_/.test(k)).map(s).filter((i) => this._st(i));
+        if (ids.length) await this._hass.callService('homeassistant', 'update_entity', { entity_id: ids });
+        this._copStat = null; this._pCache.clear();
+        await this._loadCop(); this._refresh();
+        msg('toolMsg', 'COP perskaičiuotas ' + hhmm(new Date()) + '.');
+        done('Atlikta');
+      } else if (kind === 'vicare') {
+        const ids = ['hp_today', 'hp_heating_today', 'hp_dhw_today', 'hp_el_heating_total', 'hp_el_dhw_total', 'hp_supply', 'hp_return', 'hp_outdoor'].map(s).filter((i) => this._st(i));
+        await this._hass.callService('homeassistant', 'update_entity', { entity_id: ids });
+        msg('toolMsg', 'ViCare duomenų užklausa išsiųsta. Viessmann kartais atsako po kelių minučių.');
+        done('Išsiųsta');
+      } else if (kind === 'calib') {
+        const pairs = [['sensor.vitocal_el_heating_month', 'sensor.e3_vitocal_heating_electricity_consumption_this_month'], ['sensor.vitocal_el_dhw_month', 'sensor.e3_vitocal_dhw_electricity_consumption_this_month']];
+        const out = [];
+        for (const [m, src] of pairs) {
+          const v = this._num(src);
+          if (!this._st(m) || !Number.isFinite(v)) continue;
+          await this._hass.callService('utility_meter', 'calibrate', { value: String(v) }, { entity_id: m });
+          out.push(`${this._name(m)}: ${nf(v, 1)} kWh`);
+        }
+        msg('toolMsg', out.length ? 'Sulyginta – ' + out.join(', ') + '. COP persiskaičiuos per kelias sekundes.' : 'Nėra ką sulyginti.');
+        this._copStat = null; setTimeout(() => this._tool('cop', btn), 3000);
+        done('Atlikta');
+      } else if (kind === 'check') {
+        const r = await this._hass.callApi('POST', 'config/core/check_config');
+        const ok = r?.result === 'valid';
+        msg('haMsg', ok ? 'Konfigūracija tvarkinga – galima perkrauti.' : 'Klaidos: ' + (r?.errors || 'nežinoma klaida'), !ok);
+        done(ok ? 'Tvarkinga' : 'Klaidos');
+      } else if (kind === 'reload') {
+        await this._hass.callService('homeassistant', 'reload_all', {});
+        msg('haMsg', 'YAML perkrautas ' + hhmm(new Date()) + '.');
+        done('Atlikta');
+      } else if (kind === 'restart') {
+        const r = await this._hass.callApi('POST', 'config/core/check_config').catch(() => null);
+        if (r && r.result !== 'valid') { msg('haMsg', 'Neperkraunu – konfigūracijoje klaidos: ' + (r.errors || ''), true); done('Klaidos'); return; }
+        msg('haMsg', 'Home Assistant perkraunamas…');
+        await this._hass.callService('homeassistant', 'restart', {});
+      }
+    } catch (e) {
+      msg(kind === 'cop' || kind === 'vicare' || kind === 'calib' ? 'toolMsg' : 'haMsg', 'Nepavyko: ' + (e?.message || e), true);
+      done('Klaida');
+    }
   }
 
   _wireLabs() {
@@ -3008,6 +3101,15 @@ ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2
       this._hass.callService('update', 'install', { entity_id: b.dataset.install });
     });
     list.addEventListener('click', (e) => { const r = e.target.closest('[data-uinfo]'); if (r && !e.target.closest('button')) this._more(r.dataset.uinfo); });
+    const root = this.shadowRoot;
+    root.querySelectorAll('[data-tool]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (b.dataset.confirm) this._confirm(b, () => this._tool(b.dataset.tool, b)); else this._tool(b.dataset.tool, b); });
+    const rb = root.getElementById('rbList');
+    rb?.addEventListener('click', (e) => {
+      const p = e.target.closest('[data-press]');
+      if (p) { e.stopPropagation(); this._confirm(p, () => { this._hass.callService('button', 'press', {}, { entity_id: p.dataset.press }); p.textContent = 'Perkraunama'; p.disabled = true; setTimeout(() => { p.disabled = false; p.textContent = 'Perkrauti'; }, 8000); }); return; }
+      if (e.target.id === 'rbMore') { rb.querySelectorAll('.upd.more').forEach((r) => { r.hidden = false; }); e.target.remove(); return; }
+      const r = e.target.closest('[data-uinfo]'); if (r) this._more(r.dataset.uinfo);
+    });
   }
 
   _refreshLabs() {
