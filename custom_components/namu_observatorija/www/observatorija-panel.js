@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.17';
-const VERSION = '0.8.17';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.18';
+const VERSION = '0.8.18';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -448,7 +448,7 @@ header p{margin:0;font-size:13px}
 .row small{color:var(--muted)}
 .bar{height:4px;background:#32343f;border-radius:2px;overflow:hidden;margin-top:7px}
 .bar i{display:block;height:100%;width:0;background:var(--c,var(--gold));transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px}
 .tile{padding:16px;cursor:pointer}
 .tile .reading{font-size:28px;margin:8px 0 0}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:20px 0}
@@ -613,6 +613,8 @@ select,input{border-radius:12px}
 .sumhead h2{font-size:18px;margin:0}.sumhead>span{font-size:12px;color:var(--outline)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .lower-grid>.chart-card{display:flex;flex-direction:column}.lower-grid>.chart-card>.chart{flex:1;min-height:205px;max-height:300px}
+.lower-grid>.chart-card{margin-top:0}
+.mix{margin-top:auto;padding-top:14px}.mixbar{display:flex;gap:3px;height:8px}.mixbar i{border-radius:4px;min-width:4px;transition:flex .8s cubic-bezier(.2,.7,.2,1)}.mixl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11.5px;color:var(--muted)}.mixl span{white-space:nowrap}.mixl span:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}.lower-grid>.chart-card .chart{max-height:none;min-height:260px}
 .kpi{padding:16px 18px;min-height:122px;display:flex;flex-direction:column;cursor:default}
 .kpi[data-more]{cursor:pointer}
 .kpi .kv{font-size:30px;letter-spacing:-1px;line-height:1.15;margin:10px 0 6px;white-space:nowrap;transition:opacity .4s}
@@ -765,7 +767,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 @keyframes done{30%{transform:scale(.94)}60%{transform:scale(1.04)}}
 .pillbtn ha-icon{--mdc-icon-size:18px}
 /* quick actions */
-.qacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.qacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .qa,.sectile{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:22px;padding:12px 16px 12px 12px;background:var(--panel);transition:background .3s,transform .25s,box-shadow .3s;animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
 .qa:hover,.sectile:hover{background:var(--panel-hi);transform:translateY(-2px)}
 .qa:disabled{opacity:.4}
@@ -1402,8 +1404,8 @@ class NamuObservatorijaPanel extends HTMLElement {
   <div class="scene-caption"><span id="capSmall"></span><h2 id="capBig">Kas vyksta namuose?</h2></div></article>
  <div class="energy-cards">
   <article class="card energy-card c-gold d1" data-more="${esc(s('solar_power'))}">${this._edit('slots.solar_power')}<div class="label">Saulės gamyba</div><div class="reading" data-calc="solar"><b>—</b><small></small></div><p id="solarNote">Tik elektrinės gamyba.</p><div class="spark" data-spark="solar_power" data-color="#f5c56b"></div></article>
-  <article class="card energy-card c-orange d2" ${s('home_power') ? `data-more="${esc(s('home_power'))}"` : ''}>${this._edit('slots.home_power')}<div class="label">Namų suvartojimas</div><div class="reading" data-calc="home"><b>—</b><small></small></div><p id="homeNote">${s('home_power') ? 'Viso namo poreikis.' : s('grid_power') ? 'Skaičiuojama: saulė + tinklas.' : 'Pasirink P1 / tinklo sensorių.'}</p><div class="spark" data-spark="home_power" data-color="#ffb38a"></div></article>
-  <article class="card energy-card c-sage d3" ${s('grid_power') ? `data-more="${esc(s('grid_power'))}"` : ''}>${this._edit('slots.grid_power')}<div class="label" id="gridLabel">Tinklas / importas</div><div class="reading" data-calc="gridAbs"><b>—</b><small></small></div><p>${s('grid_power') ? 'Teigiama – perkama, neigiama – atiduodama.' : 'Sensorius nepasirinktas.'}</p><div class="spark" data-spark="grid_power" data-color="#5dd5fb"></div></article>
+  <article class="card energy-card c-orange d2" ${s('home_power') ? `data-more="${esc(s('home_power'))}"` : ''}>${this._edit('slots.home_power')}<div class="label">Namų suvartojimas</div><div class="reading" data-calc="home"><b>—</b><small></small></div><p id="homeNote">${s('home_power') ? 'Viso namo poreikis.' : s('grid_power') ? 'Skaičiuojama: saulė + tinklas.' : ''}</p><div class="spark" data-spark="home_power" data-color="#ffb38a"></div></article>
+  <article class="card energy-card c-sage d3" ${s('grid_power') ? `data-more="${esc(s('grid_power'))}"` : ''}>${this._edit('slots.grid_power')}<div class="label" id="gridLabel">Tinklas / importas</div><div class="reading" data-calc="gridAbs"><b>—</b><small></small></div><p id="gridNote">${s('grid_power') ? 'Teigiama – perkama, neigiama – atiduodama.' : ''}</p><div class="spark" data-spark="grid_power" data-color="#5dd5fb"></div></article>
   <article class="card energy-card c-blue d4" data-more="${esc(s('hp_today'))}">${this._edit('slots.hp_today')}<div class="label">Šilumos siurblys šiandien</div>${this._bind(s('hp_today'))}<p id="hpNote">—</p><div class="spark" data-spark="hp_supply" data-color="#b5c4ff"></div></article>
  </div>
 </div>
@@ -1853,7 +1855,7 @@ ${sections}
       else this._setText(el, id ? this._text(id) : '—', !!el.dataset.plain);
     });
     const calcs = { solar: [c.solar, 'W'], home: [c.home, 'W'], gridAbs: [Math.abs(c.grid), 'W'], lightW: [c.lightW, 'W'] };
-    root.querySelectorAll('[data-calc]').forEach((el) => { const [v, u] = calcs[el.dataset.calc] || [NaN, '']; if (Number.isFinite(v)) this._tween(el, v, u, false); else this._setText(el, '—', false); });
+    root.querySelectorAll('[data-calc]').forEach((el) => { if (el.dataset.fb) return; const [v, u] = calcs[el.dataset.calc] || [NaN, '']; if (Number.isFinite(v)) this._tween(el, v, u, false); else this._setText(el, '—', false); });
     const set = (id, t) => { const el = root.getElementById(id); if (el) el.textContent = t; };
     const fv = (v, u) => { const f = fmtVal(v, u); return f.n + (f.u ? ' ' + f.u : ''); };
 
@@ -1944,7 +1946,7 @@ ${sections}
     const th = this._watts(this._slot('hp_thermal')), copm = Number.isFinite(this._cop('hp_cop_system_today')) ? this._cop('hp_cop_system_today') : this._cop('hp_cop_system_month');
     set('hpNote', [comp ? 'Veikia ●' : 'Stovi ○', Number.isFinite(th) && th > 0 ? `${fv(th, 'W')} šilumos` : null, Number.isFinite(copm) ? `COP ${nf(copm, 1)}` : null].filter(Boolean).join(' · '));
     const gl = root.getElementById('gridLabel');
-    if (gl) gl.textContent = Number.isFinite(c.grid) && c.grid < 0 ? 'Tinklas / eksportas' : 'Tinklas / importas';
+    if (gl && !gl.dataset.fb) gl.textContent = Number.isFinite(c.grid) && c.grid < 0 ? 'Tinklas / eksportas' : 'Tinklas / importas';
     set('lightsOn', `${c.lightsOn} iš ${c.lightsTotal}`);
     root.querySelectorAll('[data-plabel=prev]').forEach((el) => { el.textContent = 'lyginant su: ' + PREV[this._period]; });
     const today = this._num(this._slot('solar_today')), fc = this._num(this._slot('solar_forecast'));
@@ -2244,9 +2246,39 @@ ${sections}
   async _fillOverview(P, tok) {
     const s = (k) => this._slot(k);
     const solarId = s('solar_energy') || s('solar_today');
-    const ids = [solarId, s('hp_today'), s('hp_heat_heating'), s('hp_heat_dhw'), s('outdoor_temp')];
+    const pr = await this._energyPrefs().catch(() => null), E = pr ? this._energyIds(pr) : null;
+    const ids = [solarId, s('hp_today'), s('hp_heat_heating'), s('hp_heat_dhw'), s('outdoor_temp'), ...(E ? [...E.gin, ...E.gout, ...E.solar] : [])];
     const { cur, prev } = await this._two(ids, P);
     if (tok !== this._ptok) return;
+    // no live grid meter: the two power tiles show the period's energy from the Energy dashboard (ESO) instead of “—”
+    if (E && E.gin.length && !Number.isFinite(this._num(s('grid_power'))) && !Number.isFinite(this._num(s('home_power')))) {
+      const root = this.shadowRoot, sum = (o, l) => { const v = l.map((id) => o[id]?.change).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) : NaN; };
+      const G = sum(cur, E.gin), X = sum(cur, E.gout), S = sum(cur, E.solar), Gp = sum(prev, E.gin);
+      const home = Number.isFinite(G) ? G + Math.max(0, (Number.isFinite(S) ? S : 0) - (Number.isFinite(X) ? X : 0)) : NaN;
+      const lastG = Math.max(0, ...E.gin.map((id) => cur[id]?.last || 0));
+      const lag = P.e > Date.now() - 3600e3 && lastG && lastG < Date.now() - 3 * 3600e3 ? ` · ESO iki ${hhmm(new Date(lastG))}` : '';
+      const put = (calc, v, note, noteId) => {
+        const el = root.querySelector(`[data-calc="${calc}"]`); if (!el) return;
+        el.dataset.fb = '1';
+        if (Number.isFinite(v)) this._tween(el, v, 'kWh', false); else this._setText(el, '—', false);
+        const n = root.getElementById(noteId); if (n) n.textContent = note;
+        const sp = el.closest('.card')?.querySelector('.spark'); if (sp) sp.hidden = true;
+      };
+      put('home', home, this._pLabel() + lag, 'homeNote');
+      put('gridAbs', G, (Number.isFinite(X) ? `atiduota ${nf(X, 1)} kWh` : this._pLabel()) + lag, 'gridNote');
+      // a split bar where the spark would be: where the energy came from / went
+      const mix = (calc, parts) => {
+        const card = root.querySelector(`[data-calc="${calc}"]`)?.closest('.card'); if (!card) return;
+        let m = card.querySelector('.mix'); if (!m) { m = document.createElement('div'); m.className = 'mix'; card.append(m); }
+        const tot = parts.reduce((x, [, v]) => x + (v > 0 ? v : 0), 0);
+        m.innerHTML = tot > 0 ? `<div class="mixbar">${parts.map(([, v, c]) => (v > 0 ? `<i style="flex:${v};background:${c}"></i>` : '')).join('')}</div><div class="mixl">${parts.map(([l, v, c]) => `<span style="--c:${c}">${l} ${nf((Math.max(0, v || 0) / tot) * 100, 0)} %</span>`).join('')}</div>` : '';
+      };
+      const sh = Math.max(0, (Number.isFinite(S) ? S : 0) - (Number.isFinite(X) ? X : 0));
+      mix('home', [['saulė', sh, 'var(--gold)'], ['tinklas', G, 'var(--blue)']]);
+      mix('gridAbs', [['paimta', G, 'var(--blue)'], ['atiduota', X, '#c9a7ff']]);
+      const gl = root.getElementById('gridLabel'); if (gl) { gl.dataset.fb = '1'; gl.textContent = 'Iš tinklo'; }
+      const ge = root.querySelector('[data-calc="gridAbs"]')?.closest('.card'); if (ge && Number.isFinite(G) && Number.isFinite(Gp) && Gp > 0) ge.querySelector('.reading')?.setAttribute('title', `${PREV[this._period]}: ${nf(Gp, 1)} kWh`);
+    }
     const add = (a, b) => (Number.isFinite(a) || Number.isFinite(b) ? (Number.isFinite(a) ? a : 0) + (Number.isFinite(b) ? b : 0) : NaN);
     let solar = this._chg(cur, solarId, P);
     if (P.k === 'today') { const l = this._num(s('solar_today')); if (Number.isFinite(l)) solar = l; }
