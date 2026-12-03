@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.16';
-const VERSION = '0.8.16';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.17';
+const VERSION = '0.8.17';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -942,8 +942,11 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 .kpis>.kpi:hover{background:color-mix(in srgb,var(--panel-hi) 60%,transparent)}
 .kpis{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 /* motion that answers an action */
-#view.enter{animation:viewin .34s cubic-bezier(.2,.7,.2,1) both}
-@keyframes viewin{from{opacity:0;transform:translateX(calc(var(--dir,1) * 22px))}}
+#view.enter{animation:viewin .26s cubic-bezier(.2,.7,.2,1) both}
+@keyframes viewin{from{opacity:.55;transform:translateX(calc(var(--dir,1) * 14px))}}
+/* after a page switch the content is already there: no fade from blank, no staggered card entrances */
+#view.calm,#view.calm .card,#view.calm .pbar,#view.calm .kpis,#view.calm .qa,#view.calm .sectile,#view.calm .snap,#view.calm .keypad{animation-name:none}
+#view.calm.enter{animation-name:viewin}
 .chip,.qa,.pillbtn,.sectile,.seg button,.aact button{transition:transform .18s cubic-bezier(.2,.7,.2,1),background .3s,color .3s}
 .chip:active,.qa:active,.pillbtn:active,.sectile:active,.aact button:active,.kpg button:active{transform:scale(.95)}
 .chip.on i{animation:lampOn .5s cubic-bezier(.2,.7,.2,1.6)}
@@ -1348,6 +1351,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     // keep the shell (styles, sky, menus, icons) and swap only the content – rebuilding it all made the whole UI blink
     if (!same && this.shadowRoot.getElementById('view') && prev !== 'settings' && v !== 'settings') this._swapView(); else this._render();
     const sec = this.shadowRoot.getElementById('view');
+    if (sec && !same) sec.classList.add('calm');
     if (sec && !same && !matchMedia('(prefers-reduced-motion: reduce)').matches) { sec.style.setProperty('--dir', dir); sec.classList.add('enter'); sec.addEventListener('animationend', () => sec.classList.remove('enter'), { once: true }); }
   }
   _more(id) { if (!id) return; this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
