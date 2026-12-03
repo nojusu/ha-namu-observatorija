@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.7';
-const VERSION = '0.8.7';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.8';
+const VERSION = '0.8.8';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -1142,9 +1142,11 @@ class NamuObservatorijaPanel extends HTMLElement {
   _name(id) { return this._st(id)?.attributes?.friendly_name || id; }
   _slot(k) { return this.config.slots[k] || ''; }
   _cop(k) {
+    // the vitocal_cop package sensors come first; own statistics only fill the gaps
+    const v = this._num(this._slot(k));
+    if (v >= 1 && v <= 7) return v;
     this._loadCop();
-    if (this._copStat && k in this._copStat.v) return this._copStat.v[k];
-    const v = this._num(this._slot(k)); return v > 0.8 && v < 8 ? v : NaN;
+    return this._copStat?.v[k] ?? NaN;
   }
 
   /** COP = heat ÷ electricity from recorder statistics, counted only over hours where both meters have data. */
@@ -1175,7 +1177,9 @@ class NamuObservatorijaPanel extends HTMLElement {
           if (start < b) {
             H = heat.reduce((x, id) => x + sum(id, start, b), 0); E = el.reduce((x, id) => x + sum(id, start, b), 0);
             // ViCare reports electricity late and in coarse steps: too little of it means the ratio is not meaningful yet
-            if (E >= 1 && H > 0) { const c = H / E; if (c >= 0.8 && c <= 8) cop = c; }
+            // (same limits as the vitocal_cop package)
+            const minE = w === 'year' ? 10 : w === 'month' || w === 'last' ? (kind === 'dhw' ? 3 : 5) : w === 'yesterday' ? (kind === 'dhw' ? 1 : 3) : (kind === 'dhw' ? 1 : 2);
+            if (E >= minE && H > 0) { const c = H / E; if (c >= 1 && c <= 7) cop = c; }
           }
           v[key] = cop; info[key] = { H, E, from: start };
         }
@@ -1927,7 +1931,7 @@ ${sections}
       now.textContent = Number.isFinite(a) ? nf(a, 1) : '—';
       prev.textContent = Number.isFinite(b) ? nf(b, 1) : '—';
       const inf = this._copStat?.info || {};
-      row.querySelectorAll('.t,.y,.now,.prev').forEach((el, i) => { const k = (i < 2 ? row.dataset.day.split('|')[i] : row.dataset.cmp.split('|')[i - 2]); const o = inf[k]; el.title = o ? (o.E >= 1 ? `šiluma ${nf(o.H, 1)} kWh ÷ elektra ${nf(o.E, 1)} kWh` : 'per mažai elektros duomenų (ViCare juos pateikia vėluodamas)') : ''; });
+      row.querySelectorAll('.t,.y,.now,.prev').forEach((el, i) => { const k = (i < 2 ? row.dataset.day.split('|')[i] : row.dataset.cmp.split('|')[i - 2]); const sv = this._num(this._slot(k)), o = inf[k]; el.title = sv >= 1 && sv <= 7 ? 'iš vitocal_cop paketo' : o ? (Number.isFinite(this._copStat.v[k]) ? `šiluma ${nf(o.H, 1)} kWh ÷ elektra ${nf(o.E, 1)} kWh` : 'per mažai elektros duomenų – ViCare juos pateikia vėluodamas') : ''; });
       row.classList.toggle('up', Number.isFinite(a) && Number.isFinite(b) && a > b + 0.05);
       row.classList.toggle('down', Number.isFinite(a) && Number.isFinite(b) && a < b - 0.05);
     });
