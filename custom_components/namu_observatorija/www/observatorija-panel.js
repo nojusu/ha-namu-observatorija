@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.9';
-const VERSION = '0.8.9';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.10';
+const VERSION = '0.8.10';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -883,7 +883,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .hring{fill:none!important;stroke-width:5;stroke-dasharray:0 100;transition:stroke-dasharray 1.2s,stroke-dashoffset 1.2s}
 .hring.sol{stroke:var(--gold)}.hring.grid{stroke:var(--blue)}
 .enode text{text-anchor:middle;font-family:'Google Sans',Roboto,sans-serif}
-.en{fill:var(--muted);font-size:13px}.ev{fill:var(--text);font-size:17px;font-weight:500}.ev.sm{font-size:13px}.ev.out{fill:#c9a7ff}
+.en{fill:var(--muted);font-size:13px}.ev{fill:var(--text);font-size:17px;font-weight:500}.ev.sm{font-size:13px}.ev.out{fill:#c9a7ff}.en.sm{font-size:10.5px;fill:var(--outline)}
 .efv{fill:var(--muted);font:12px 'Google Sans',Roboto,sans-serif}
 .egauges{display:flex;flex-direction:column}.egs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;flex:1;align-items:center}
 .eg{text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -2072,10 +2072,19 @@ ${sections}
     }
     const miss = [];
     for (const id of ids.filter((x) => !x.includes(':') || st[x])) {
-      const rows = (st[id] || []).map((r) => ({ ...r, t: typeof r.start === 'number' ? r.start : Date.parse(r.start) })).filter((r) => r.t >= s0 - 1 && r.t < e0);
+      // energy counters glitch: a meter reset shows up as a negative step, a re-added sensor as its whole lifetime
+      // in one row (e.g. inverter 24 206 kWh in January). Drop rows that a house cannot physically produce.
+      const unit = id.includes(':') ? 'kWh' : this._st(id)?.attributes?.unit_of_measurement || '';
+      const perH = { Wh: 40000, kWh: 40, MWh: 0.04 }[unit];
+      const rows = (st[id] || []).map((r) => {
+        const t = typeof r.start === 'number' ? r.start : Date.parse(r.start), en = typeof r.end === 'number' ? r.end : Date.parse(r.end);
+        const h = Math.max(1, ((Number.isFinite(en) ? en : t + 3600e3) - t) / 3600e3);
+        const bad = Number.isFinite(r.change) && (r.change < -1e-6 || (perH && r.change > perH * h));
+        return { ...r, t, change: bad ? NaN : r.change, bad };
+      }).filter((r) => r.t >= s0 - 1 && r.t < e0);
       const hasData = rows.some((r) => Number.isFinite(r.change) || Number.isFinite(r.mean));
       if (!hasData) { if (this._st(id)) miss.push(id); continue; }
-      const o = { src: 'stats', from: rows[0].t, change: NaN, mean: NaN, min: NaN, max: NaN, rows: [], b: new Map() };
+      const o = { src: 'stats', glitch: rows.filter((r) => r.bad).length, from: rows[0].t, change: NaN, mean: NaN, min: NaN, max: NaN, rows: [], b: new Map() };
       let ch = 0, nc = 0, ms = 0, nm = 0, lo = Infinity, hi = -Infinity;
       for (const r of rows) {
         const k = bucketStart(r.t, bucket);
@@ -2780,7 +2789,7 @@ ${sections}
    <path id="ef-sg-a" class="efa sol" d="M260 92 C 260 170, 120 170, 98 214"/><path id="ef-sh-a" class="efa sol" d="M260 92 C 260 170, 400 170, 422 214"/><path id="ef-gh-a" class="efa grid" d="M140 260 H380"/>
    <g class="enode solar" transform="translate(260 52)"><circle r="44"/><text y="-6" class="en">Saulė</text><text y="16" class="ev" id="en-solar">—</text></g>
    <g class="enode gridn" transform="translate(92 260)"><circle r="48"/><text y="-14" class="en">Tinklas</text><text y="6" class="ev sm" id="en-gin">—</text><text y="26" class="ev sm out" id="en-gout">—</text></g>
-   <g class="enode home" transform="translate(428 260)"><circle r="48" class="hbase"/><circle r="48" class="hring sol" id="hr-sol" pathLength="100" transform="rotate(-90)"/><circle r="48" class="hring grid" id="hr-grid" pathLength="100" transform="rotate(-90)"/><text y="-6" class="en">Namai</text><text y="16" class="ev" id="en-home">—</text></g>
+   <g class="enode home" transform="translate(428 260)"><circle r="48" class="hbase"/><circle r="48" class="hring sol" id="hr-sol" pathLength="100" transform="rotate(-90)"/><circle r="48" class="hring grid" id="hr-grid" pathLength="100" transform="rotate(-90)"/><text y="-10" class="en">Namai</text><text y="12" class="ev" id="en-home">—</text><text y="30" class="en sm" id="en-avg"></text></g>
    <text x="180" y="196" class="efv" id="ev-sg" text-anchor="middle"></text><text x="340" y="196" class="efv" id="ev-sh" text-anchor="middle"></text><text x="260" y="250" class="efv" id="ev-gh" text-anchor="middle"></text>
   </svg>
   <p class="hint" id="eHint" hidden></p></article>
@@ -2823,7 +2832,8 @@ ${sections}
     // compact for the diagram and gauges: 37 244 kWh → 37,2 MWh
     const fe = (v) => { if (!Number.isFinite(v)) return '—'; const a2 = Math.abs(v); return a2 >= 1000 ? nf(v / 1000, a2 >= 10000 ? 1 : 2) + ' MWh' : nf(v, a2 < 10 ? 1 : 0) + ' kWh'; };
     const set = (id, t) => { const el = root.getElementById(id); if (el) el.textContent = t; };
-    set('en-solar', fe(a.S)); set('en-gin', '← ' + fe(a.G)); set('en-gout', '→ ' + fe(a.X)); set('en-home', fe(a.home));
+    set('en-solar', fe(a.S)); set('en-gin', '→ ' + fe(a.G)); set('en-gout', '← ' + fe(a.X)); set('en-home', fe(a.home));
+    { const days = (Math.min(P.e, Date.now()) - P.s) / 864e5; set('en-avg', days > 1.5 && a.home > 0 ? nf(a.home / days, a.home / days < 10 ? 1 : 0) + ' kWh/d.' : ''); }
     set('ev-sg', a.sg > 0.005 ? fe(a.sg) : ''); set('ev-sh', a.sh > 0.005 ? fe(a.sh) : ''); set('ev-gh', a.G > 0.005 ? fe(a.G) : '');
     // shrink any label that is still wider than its circle
     root.querySelectorAll('.enode .ev').forEach((t) => { t.style.fontSize = ''; try { const max = t.classList.contains('sm') ? 78 : 76; let fsz = parseFloat(getComputedStyle(t).fontSize); while (t.getComputedTextLength() > max && fsz > 9) { fsz -= 1; t.style.fontSize = fsz + 'px'; } } catch { /* not rendered yet */ } });
@@ -2848,7 +2858,9 @@ ${sections}
     if (hint) {
       const lastG = Math.max(0, ...E.gin.map((id) => cur[id]?.last || 0));
       const lag = E.gin.length && P.e > Date.now() - 3600e3 && (!lastG || lastG < Date.now() - 3 * 3600e3);
-      hint.hidden = !lag;
+      const gl = Object.values(cur).reduce((x, o) => x + (o.glitch || 0), 0);
+      hint.hidden = !lag && !gl;
+      if (!lag && gl) hint.textContent = `Praleista ${gl} ${pl(gl, 'klaidingas statistikos įrašas', 'klaidingi statistikos įrašai', 'klaidingų statistikos įrašų')} (skaitiklio nusinulinimas ar šuolis) – HA Energy juos įskaičiuoja.`;
       if (lag) hint.textContent = lastG ? `Tinklo (ESO) duomenys pasiekiami tik iki ${ltD(lastG, 'dt')} – jie importuojami su vėlavimu, todėl namų suvartojimas kol kas neišsamus.` : 'Tinklo (ESO) duomenų šiam laikotarpiui dar nėra – jie importuojami su vėlavimu.';
     }
     // sources table
