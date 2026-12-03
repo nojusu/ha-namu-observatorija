@@ -1,7 +1,7 @@
 {
   "domain": "namu_observatorija",
   "name": "Namų observatorija",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "config_flow": true,
   "documentation": "https://github.com/nojusu/ha-namu-obsservatorija",
   "codeowners": [

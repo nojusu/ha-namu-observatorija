@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.0';
-const VERSION = '0.8.0';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.1';
+const VERSION = '0.8.1';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -890,17 +890,18 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 
 /* =================== look: quieter chrome, one living sky =================== */
 :host{font-family:'Roboto Flex','Google Sans',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-optical-sizing:auto;--num:'Roboto Flex','Google Sans',Roboto,sans-serif;--r-hero:30px;--r-card:22px;--r-in:12px}
-.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:
  radial-gradient(120% 70% at var(--sx,50%) calc(var(--sy,0%) - 10%), color-mix(in srgb,#ffb38a calc(var(--golden,0)*26%),transparent), transparent 60%),
  linear-gradient(180deg, color-mix(in srgb,#1b2a4a calc(var(--day,0)*55%),var(--bg)) 0%, var(--bg) 62%);transition:background 4s}
 .sky .glow{position:absolute;width:70vmax;height:70vmax;left:calc(var(--sx,50%) - 35vmax);top:calc(var(--sy,0%) - 35vmax);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,#f5c56b calc(var(--day,0)*12% + var(--golden,0)*14%),transparent),transparent);transition:left 6s,top 6s;filter:blur(10px)}
 .sky .stars{position:absolute;inset:-50% 0 0 0;opacity:calc(var(--night,0)*.9);transition:opacity 5s;background-repeat:repeat}
 .sky .s1{background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 80px,#dfe6ff,transparent),radial-gradient(1.4px 1.4px at 250px 160px,#fff,transparent),radial-gradient(1px 1px at 330px 40px,#cfd8ff,transparent),radial-gradient(1px 1px at 90px 210px,#fff,transparent);background-size:380px 260px;animation:twinkle 7s ease-in-out infinite alternate}
 .sky .s2{background-image:radial-gradient(1px 1px at 60px 120px,#fff,transparent),radial-gradient(1.6px 1.6px at 300px 230px,#fff8e8,transparent),radial-gradient(1px 1px at 190px 20px,#dfe6ff,transparent);background-size:520px 340px;animation:twinkle 11s ease-in-out infinite alternate-reverse,drift 240s linear infinite}
-@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+@keyframes twinkle{from{filter:brightness(.45)}to{filter:brightness(1.25)}}
 @keyframes drift{to{transform:translateY(50%)}}
-:host{background:transparent}
-.wrap{background:transparent}
+:host{background:var(--bg);isolation:isolate}
+.wrap{background:transparent;position:relative;z-index:1}
+.toasts{z-index:30}
 main,aside:not(.notes){background:transparent}
 /* type: readouts in a narrow, light cut; labels plain sentence case */
 .reading,.kpi .kv,.gval,.big,.rt,.ainfo h2,.ev,.labs-top .kv,.qa b{font-family:var(--num);font-variant-numeric:tabular-nums}
