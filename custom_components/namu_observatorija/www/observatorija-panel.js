@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.19';
-const VERSION = '0.8.19';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.20';
+const VERSION = '0.8.20';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -826,6 +826,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .mini-chip{font-size:11px;padding:5px 10px}
 .camlast{margin-left:auto;font-size:11px;color:var(--outline)}
 .snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+@media(max-width:560px){.snaps{grid-template-columns:1fr 1fr;gap:10px}.snap b{font-size:13px}.snap small{font-size:11px}}
 .snap{border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--panel);text-align:left;animation:rise .55s cubic-bezier(.2,.7,.2,1) both;transition:transform .25s}
 .snap:hover{transform:translateY(-3px);background:var(--panel)}
 .snap img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--panel-hi)}
@@ -2008,7 +2009,7 @@ ${sections}
     const hf = (k) => { const v = this._num(this._slot(k)); return Number.isFinite(v) ? ' · ' + nf(v, 0) + ' %' : ''; };
     set('vSupTxt', tf('hrv_supply_temp') + hf('hrv_supply_hum'));
     set('vExhTxt', tf('hrv_exhaust_temp') + hf('hrv_exhaust_hum'));
-    set('vBypass', 'Apėjimas ' + this._text(this._slot('hrv_bypass')));
+    set('vBypass', 'Apėjimas ' + String(this._text(this._slot('hrv_bypass'))).toLowerCase());
     const to = this._num(this._slot('hrv_outdoor')), ts = this._num(this._slot('hrv_supply_temp')), te = this._num(this._slot('hrv_exhaust_temp'));
     const rec = 0.335 * sf * (ts - to), den = ts + te - 2 * to;
     set('vRec', Number.isFinite(rec) && rec > 0 ? `≈ ${fmtS(rec, 'W')}${den > 3 ? ' · ' + nf(Math.min(99, ((ts - to) / den) * 100), 0) + ' %' : ''}` : '—');
@@ -2986,7 +2987,9 @@ ${sections}
     if (cd) this._bars(cd, P, ts, devs.map((d) => ({ label: d.name, color: d.color, vals: bget(d.id) })), { groups: [devs.map((_, i) => i)], unit: 'kWh', empty: 'Energy nustatymuose prietaisų nėra.' });
     // water
     const ww = root.getElementById('eWaterWrap');
-    if (ww && E.water.length) {
+    const wHas = E.water.some((d) => cur[d.stat_consumption]?.change > 0);
+    if (ww && !wHas) ww.innerHTML = '';
+    if (ww && E.water.length && wHas) {
       if (!ww.firstChild) ww.innerHTML = `<div class="sumhead"><h2>Vanduo</h2><span id="eWaterSum"></span></div><div class="lower-grid"><article class="card chart-card"><div class="heading"><h2>Vandens suvartojimas</h2><span class="unit" data-bunit="ewat"></span></div><div class="chart" data-chart="ewat"></div></article><article class="card" id="eWaterList"></article></div>`;
       const wv = E.water.map((d, i) => ({ id: d.stat_consumption, name: d.name || this._name(d.stat_consumption), color: ['#5dd5fb', '#7fd1c7', '#b5c4ff'][i % 3], v: cur[d.stat_consumption]?.change, p: prev[d.stat_consumption]?.change, unit: this._unit(d.stat_consumption) || 'L' }));
       const wl = root.getElementById('eWaterList');
@@ -3527,14 +3530,19 @@ ${this._v_tools()}`;
     if (mn === mx) { mn -= 1; mx += 1; }
     const pad = (mx - mn) * 0.1; mx += pad; if (!isW || mn < 0) mn -= pad;
     const div = isW && Math.max(Math.abs(mx), Math.abs(mn)) >= 1000 ? 1000 : 1;
+    // round axis: steps of 1/2/2.5/5 × 10ⁿ so the gridlines read 0 · 20 · 40 · 60, not −9 · 12 · 35 · 57
+    const raw = (mx - mn) / div / 3, mag = 10 ** Math.floor(Math.log10(raw)), stepU = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw) * div;
+    mn = Math.floor(mn / stepU) * stepU; mx = mn + 3 * stepU;
+    while (mx < Math.max(...vals)) mx += stepU;
+    const nTicks = Math.round((mx - mn) / stepU);
     const axisU = isW ? (div === 1000 ? 'kW' : 'W') : unit;
     const x = (t) => X0 + ((t - t0) / (t1 - t0)) * (X1 - X0);
     const y = (v) => Y0 + ((mx - v) / (mx - mn)) * (Y1 - Y0);
     let svg = '';
-    for (let i = 0; i <= 3; i++) {
-      const yy = Y0 + i * (Y1 - Y0) / 3;
-      const v = (mx - i * (mx - mn) / 3) / div;
-      svg += `<line x1="${X0}" x2="${X1}" y1="${yy}" y2="${yy}" stroke="#414659"/><text x="1" y="${yy + 4}">${nf(v, Math.abs(mx - mn) / div < 10 ? 1 : 0)}</text>`;
+    for (let i = 0; i <= nTicks; i++) {
+      const yy = Y0 + i * (Y1 - Y0) / nTicks;
+      const v = (mx - i * stepU) / div;
+      svg += `<line x1="${X0}" x2="${X1}" y1="${yy}" y2="${yy}" stroke="#414659"/><text x="1" y="${yy + 4}">${nf(v, stepU / div < 1 ? (stepU / div < 0.5 ? 2 : 1) : 0)}</text>`;
     }
     svg += `<text x="1" y="12" opacity=".7">${esc(axisU)}</text>`;
     if (bandId && hist[bandId]) {
