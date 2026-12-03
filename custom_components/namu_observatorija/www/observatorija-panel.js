@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.3';
-const VERSION = '0.8.3';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.5';
+const VERSION = '0.8.5';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -518,7 +518,7 @@ footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color
 [hidden]{display:none!important}
 @media(min-width:1800px){main{padding:45px 55px}.scene svg{height:440px}.reading{font-size:48px}.chart{height:240px}}
 @media(max-width:1150px){main{padding:25px}.overview-grid{grid-template-columns:1fr}.energy-cards{grid-template-columns:repeat(4,1fr)}.reading{font-size:30px}.lower-grid{grid-template-columns:1fr}.section-intro{display:block}.four{grid-template-columns:repeat(2,1fr)}.savebar{margin:20px -25px -22px;padding:14px 25px}}
-@media(max-width:870px){.wrap{display:block}aside{width:auto;height:auto;position:static;padding:16px 15px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:17px}.brand span,.edition,.sidebar-note{display:none}nav{margin-top:12px;grid-template-columns:repeat(8,1fr);gap:4px}nav button{padding:8px 2px;font-size:10px;display:block;text-align:center}nav button span{display:block;font-size:9px}main{padding:20px 15px}.menu{display:inline-block}header{align-items:start}h1{font-size:28px}.energy-cards{grid-template-columns:1fr 1fr}.scene svg{height:230px}.three{grid-template-columns:1fr}.scene-caption{padding:14px 16px}.scene-caption h2{font-size:16px}.card{padding:18px}.scene{padding:0}footer{display:block}footer span{display:block}.mode #clock{display:none}.mode .badge{font-size:8px}header>div:first-child{min-width:0}.tilerow{grid-template-columns:1fr 1fr}.savebar{margin:20px -15px -22px;padding:12px 15px}.mode .badge{padding:5px 8px}}
+@media(max-width:870px){.wrap{display:block}aside{width:auto;height:auto;position:static;padding:16px 15px 10px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:17px}.brand span,.edition,.sidebar-note{display:none}aside nav{margin-top:12px;grid-template-columns:repeat(8,1fr);gap:4px}aside nav button{padding:8px 2px;font-size:10px;display:block;text-align:center}aside nav button span{display:block;font-size:9px}main{padding:20px 15px}.menu{display:inline-block}header{align-items:start}h1{font-size:28px}.energy-cards{grid-template-columns:1fr 1fr}.scene svg{height:230px}.three{grid-template-columns:1fr}.scene-caption{padding:14px 16px}.scene-caption h2{font-size:16px}.card{padding:18px}.scene{padding:0}footer{display:block}footer span{display:block}.mode #clock{display:none}.mode .badge{font-size:8px}header>div:first-child{min-width:0}.tilerow{grid-template-columns:1fr 1fr}.savebar{margin:20px -15px -22px;padding:12px 15px}.mode .badge{padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){*,.flow,.spin{animation:none!important;transition:none!important}}
 
 /* ---- minimal Material skin ---- */
@@ -570,7 +570,7 @@ select,input{border-radius:12px}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 .bar{background:var(--panel-hi);height:6px;border-radius:3px}
 .bar i{border-radius:3px}
-@media(max-width:870px){aside{padding:12px}.brand{font-size:16px}nav{margin-top:10px}nav button{display:flex;flex-direction:column;gap:2px;padding:8px 2px;font-size:10px;border-radius:16px}nav button span{font-size:10px}h1{font-size:24px}main{padding:16px 14px}}
+@media(max-width:870px){aside{padding:12px}.brand{font-size:16px}aside nav{margin-top:10px}aside nav button{display:flex;flex-direction:column;gap:2px;padding:8px 2px;font-size:10px;border-radius:16px}aside nav button span{font-size:10px}h1{font-size:24px}main{padding:16px 14px}}
 @media(prefers-reduced-motion:reduce){#view,.card{animation:none!important}.card:hover{transform:none}}
 .copgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.2fr);gap:20px;margin-top:20px}
 .copcard{display:flex;flex-direction:column}
@@ -822,18 +822,18 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .alertrow{grid-template-columns:1.4fr .8fr .9fr 1.3fr 1.6fr .9fr auto}
 @media(max-width:1150px){.secgrid,.ctlgrid{grid-template-columns:1fr}.alertrow{grid-template-columns:1fr 1fr}}
 @media(max-width:870px){.cams{grid-template-columns:1fr}.alarm{flex-direction:column;align-items:stretch;text-align:center}.ashield{width:120px;margin:0 auto}.aact{justify-content:center}.keypad{margin:14px auto 0}.qacts{grid-template-columns:1fr 1fr}.qa{padding:10px}.qi{width:36px;height:36px}
- nav{display:flex!important;overflow-x:auto;scrollbar-width:none;gap:2px}nav::-webkit-scrollbar{display:none}nav button{flex:0 0 64px}}
+ aside nav{display:flex!important;overflow-x:auto;scrollbar-width:none;gap:2px}aside nav::-webkit-scrollbar{display:none}aside nav button{flex:0 0 64px}}
 
 /* ---- mobile ---- */
 @media(max-width:870px){
  .wrap{display:block}
  aside:not(.notes){position:sticky;top:0;z-index:6;width:auto;height:auto;padding:8px 0;border:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
  aside:not(.notes) .brand{display:none}
- nav{display:flex!important;margin:0;gap:6px;overflow-x:auto;padding:0 12px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent)}
- nav::-webkit-scrollbar{display:none}
- nav button{flex:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:7px!important;padding:8px 14px!important;border-radius:999px!important;font-size:13px!important;background:var(--panel);scroll-snap-align:center}
- nav button span{font-size:13px!important;display:inline!important}
- nav ha-icon{--mdc-icon-size:18px}
+ aside nav{display:flex!important;margin:0;gap:6px;overflow-x:auto;padding:0 12px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent)}
+ aside nav::-webkit-scrollbar{display:none}
+ aside nav button{flex:none!important;display:flex!important;flex-direction:row!important;align-items:center;gap:7px!important;padding:8px 14px!important;border-radius:999px!important;font-size:13px!important;background:var(--panel);scroll-snap-align:center}
+ aside nav button span{font-size:13px!important;display:inline!important}
+ aside nav ha-icon{--mdc-icon-size:18px}
  main{padding:12px 12px 16px}
  header{margin-bottom:14px;gap:10px;align-items:center}
  .ht{min-width:0;flex:1}
@@ -951,6 +951,31 @@ nav{display:flex;flex-direction:column;flex:1;min-height:0}
 .navgap+button{position:relative}
 .navgap+button:before{content:'';position:absolute;left:16px;right:16px;top:-6px;height:1px;background:color-mix(in srgb,var(--line) 50%,transparent)}
 @media(max-width:870px){nav{flex-direction:row}.navgap{flex:none;min-height:0;width:1px;align-self:stretch;margin:6px 4px;background:color-mix(in srgb,var(--line) 70%,transparent)}.navgap+button:before{display:none}}
+/* ---- bottom navigation (phones), like the HA app ---- */
+.bnav,.bsheet{display:none}
+@media(max-width:870px){
+ aside:not(.notes){display:none!important}
+ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:12;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid color-mix(in srgb,var(--line) 45%,transparent)}
+ .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;padding:4px 0;color:var(--muted);font-size:11px;font-weight:500;min-width:0}
+ .bnav button:hover{background:transparent}
+ .bi{width:56px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .35s cubic-bezier(.2,.7,.2,1),width .35s cubic-bezier(.2,.7,.2,1)}
+ .bi ha-icon{--mdc-icon-size:22px}
+ .bnav button[aria-current=page],.bnav button.cur{color:var(--text)}
+ .bnav button[aria-current=page] .bi,.bnav button.cur .bi{background:var(--primary-c);color:var(--on-primary-c);animation:bpop .4s cubic-bezier(.2,.7,.2,1.4)}
+ @keyframes bpop{from{width:24px}}
+ .bnav span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .bsheet{display:block;position:fixed;inset:0;z-index:11}
+ .bsheet[hidden]{display:none}
+ .bscrim{position:absolute;inset:0;background:#0009;opacity:0;transition:opacity .3s}
+ .bpanel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:28px 28px 0 0;padding:10px 16px calc(96px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px;transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+ .bsheet.open .bscrim{opacity:1}.bsheet.open .bpanel{transform:none}
+ .grab{grid-column:1/-1;justify-self:center;width:36px;height:4px;border-radius:2px;background:var(--outline);opacity:.5;margin-bottom:8px}
+ .bpanel button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:var(--panel-hi);border-radius:18px;padding:14px 4px;font-size:12px;color:var(--text)}
+ .bpanel button[aria-current=page]{background:var(--primary-c);color:var(--on-primary-c)}
+ .bpanel .bi{width:auto;height:auto;background:none!important;animation:none!important}
+ .toasts{top:auto;bottom:calc(92px + env(safe-area-inset-bottom))}
+}
 ${ISO_CSS}
 `;
 
@@ -1177,10 +1202,11 @@ class NamuObservatorijaPanel extends HTMLElement {
  <aside class="notes ${this._notesOpen ? 'open' : ''}" id="notes" aria-label="Pranešimai"><div class="nh"><h2>Pranešimai</h2><span id="notesCount"></span><button class="icon-btn nclose" id="notesClose" aria-label="Uždaryti">✕</button></div><div id="notesList"></div></aside>
  <div class="nscrim" id="nscrim"></div>
 </div>
+<nav class="bnav" aria-label="Skydelis">${['overview', 'energy', 'rooms', 'security', 'plan'].map((k) => { const x = VIEWS.find((q) => q[0] === k); return `<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}><i class="bi">${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${x[1]}</b>`}</i><span>${x[2]}</span></button>`; }).join('')}<button id="bmore" class="${['overview', 'energy', 'rooms', 'security', 'plan'].includes(v) ? '' : 'cur'}"><i class="bi">${customElements.get('ha-icon') ? '<ha-icon icon="mdi:dots-grid"></ha-icon>' : '<b class="ic">⋯</b>'}</i><span>Daugiau</span></button></nav>
+<div class="bsheet" id="bsheet" hidden><div class="bscrim" id="bscrim"></div><div class="bpanel"><i class="grab"></i>${VIEWS.filter(([k]) => !['overview', 'energy', 'rooms', 'security', 'plan'].includes(k) && (k !== 'settings' || admin)).map(([k, ic, l]) => `<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}><i class="bi">${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${ic}</b>`}</i><span>${l}</span></button>`).join('')}</div></div>
 <div class="toasts" id="toasts"></div>
 <div class="sky" id="sky" aria-hidden="true"><i class="glow"></i><i class="stars s1"></i><i class="stars s2"></i></div>`;
     this._wire();
-    if (innerWidth <= 870) requestAnimationFrame(() => this.shadowRoot.querySelector('nav [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
     this._clock();
     this._refresh(true);
     this._drawCharts(false);
@@ -1190,6 +1216,10 @@ class NamuObservatorijaPanel extends HTMLElement {
   _wire() {
     const root = this.shadowRoot;
     root.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => { this._go(b.dataset.view); });
+    const sheet = root.getElementById('bsheet');
+    const openSheet = (on) => { if (!sheet) return; if (on) { sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open')); } else { sheet.classList.remove('open'); setTimeout(() => { sheet.hidden = true; }, 300); } };
+    root.getElementById('bmore')?.addEventListener('click', () => openSheet(sheet.hidden));
+    root.getElementById('bscrim')?.addEventListener('click', () => openSheet(false));
     root.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => this._go(b.dataset.go));
     const menu = root.getElementById('menu');
     if (menu) menu.onclick = () => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true }));
@@ -1217,7 +1247,7 @@ class NamuObservatorijaPanel extends HTMLElement {
   _go(v) {
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
     const order = VIEWS.map((x) => x[0]), dir = order.indexOf(v) >= order.indexOf(this._view) ? 1 : -1;
-    const swap = () => { this._view = v; this._render(); this.shadowRoot.querySelector('main')?.scrollIntoView?.({ block: 'start' }); };
+    const swap = () => { this._view = v; this._render(); this._toTop(); };
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && this._view !== v) {
       document.documentElement.style.setProperty('--obs-dir', dir);
       this.classList.add('vt');
@@ -1941,7 +1971,7 @@ ${sections}
       this._period = b.dataset.period;
       bar.querySelectorAll('[data-period]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       place();
-      b.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      bar.scrollTo?.({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
       this._onPeriod();
     });
   }
@@ -2182,6 +2212,13 @@ ${sections}
     }
   }
 
+  /** Scroll back to the top on page change – the panel, HA's scroller or the window, whichever scrolls. */
+  _toTop() {
+    let n = this;
+    while (n) { if (n.scrollTop > 0) n.scrollTop = 0; n = n.parentNode || n.host; if (n === document) break; }
+    if (window.scrollY) window.scrollTo({ top: 0 });
+  }
+
   /* ---------------------------------------------------------------- sky */
   /** The panel background follows the real sky: night with stars, blue hour, daylight, warm low sun. */
   _sky() {
@@ -2314,7 +2351,8 @@ ${sections}
     const cmp = (a, b) => (rank[a.level] - rank[b.level]) || (b.since - a.since);
     const groups = new Map();
     for (const a of out) (groups.get(a.group) || groups.set(a.group, []).get(a.group)).push(a);
-    const sorted = [...groups.values()].map((g) => g.sort(cmp)).sort((g1, g2) => cmp(g1[0], g2[0]));
+    // security is always on top, the rest by importance and time
+    const sorted = [...groups.values()].map((g) => g.sort(cmp)).sort((g1, g2) => ((g2[0].group === 'Apsauga') - (g1[0].group === 'Apsauga')) || cmp(g1[0], g2[0]));
     return sorted.flat();
   }
 
