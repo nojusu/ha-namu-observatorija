@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.12';
-const VERSION = '0.8.12';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.13';
+const VERSION = '0.8.13';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -1269,6 +1269,42 @@ class NamuObservatorijaPanel extends HTMLElement {
     this._fillPeriod();
   }
 
+  _swapView() {
+    const root = this.shadowRoot, v = this._view;
+    const h1 = root.querySelector('header h1');
+    if (h1) h1.textContent = v === 'overview' ? this.config.title : TITLES[v];
+    root.querySelectorAll('[data-view]').forEach((b) => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    root.getElementById('bmore')?.classList.toggle('cur', !['overview', 'energy', 'rooms', 'security', 'plan'].includes(v));
+    const sheet = root.getElementById('bsheet');
+    if (sheet && !sheet.hidden) { sheet.classList.remove('open'); setTimeout(() => { sheet.hidden = true; }, 300); }
+    const sec = root.getElementById('view');
+    sec.innerHTML = this['_v_' + v] ? this['_v_' + v]() : '';
+    this._wireView(sec);
+    this._refresh(true);
+    this._drawCharts(false);
+    this._fillPeriod();
+  }
+
+  /** Wiring of everything inside #view (used after swapping only the content). */
+  _wireView(sec) {
+    sec.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => this._go(b.dataset.go));
+    sec.querySelectorAll('[data-edit]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); this._focusField = b.dataset.edit; this._go('settings'); });
+    sec.querySelectorAll('[data-more]').forEach((el) => el.addEventListener('click', () => this._more(el.dataset.more)));
+    sec.querySelectorAll('[data-toggle]').forEach((el) => this._press(el, () => this._toggle(el.dataset.toggle), () => this._more(el.dataset.toggle.split(',')[0])));
+    sec.querySelectorAll('[data-roomoff]').forEach((b) => b.onclick = () => {
+      const r = this.config.rooms[+b.dataset.roomoff];
+      const ids = (r.lights || []).flatMap(ents).filter((l) => this._on(l));
+      if (ids.length) this._hass.callService('light', 'turn_off', { entity_id: ids });
+    });
+    sec.querySelectorAll('select[data-range]').forEach((x) => x.onchange = () => this._drawCharts(false));
+    if (this._view === 'plan') this._mountPlan();
+    if (this._view === 'history') this._wireHistory();
+    if (this._view === 'labs') this._wireLabs();
+    if (this._view === 'security') this._wireSecurity();
+    this._wirePeriod();
+    this._wireControls();
+  }
+
   _wire() {
     const root = this.shadowRoot;
     root.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => { this._go(b.dataset.view); });
@@ -1305,9 +1341,11 @@ class NamuObservatorijaPanel extends HTMLElement {
     const order = VIEWS.map((x) => x[0]), dir = order.indexOf(v) >= order.indexOf(this._view) ? 1 : -1;
     // Only the content slides in. A document-level view transition snapshots the whole HA window, and on phones the
     // browser bar resizing between the two snapshots made the entire dashboard jump up and down.
-    const same = this._view === v;
+    const same = this._view === v, prev = this._view;
     this._toTop();
-    this._view = v; this._render();
+    this._view = v;
+    // keep the shell (styles, sky, menus, icons) and swap only the content – rebuilding it all made the whole UI blink
+    if (!same && this.shadowRoot.getElementById('view') && prev !== 'settings' && v !== 'settings') this._swapView(); else this._render();
     const sec = this.shadowRoot.getElementById('view');
     if (sec && !same && !matchMedia('(prefers-reduced-motion: reduce)').matches) { sec.style.setProperty('--dir', dir); sec.classList.add('enter'); sec.addEventListener('animationend', () => sec.classList.remove('enter'), { once: true }); }
   }
