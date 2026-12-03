@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.20';
-const VERSION = '0.8.20';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.21';
+const VERSION = '0.8.21';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -939,6 +939,9 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 .scene,.diagram,.alarm,.eflow{border-radius:var(--r-hero)}
 .chip,.pbar,.seg,.pillbtn{border-radius:999px}
 .mbar .bar,.bar,.rslider{border-radius:var(--r-in)}
+.scenes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.scenes::-webkit-scrollbar{display:none}
+.scn{flex:none;border:0;border-radius:999px;padding:8px 14px;background:transparent;box-shadow:inset 0 0 0 1px #414659;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;transition:background .3s,color .3s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
+.scn:hover{color:var(--text)}.scn.on{background:var(--primary-c,#004f5d);box-shadow:none;color:var(--md-sys-color-on-primary-container,#b4ebff)}.scn:active{transform:scale(.96)}
 /* KPI ledger: one surface, hairline columns – reads as a single report, not eight tiles */
 .kpis{gap:0;background:var(--panel);border-radius:var(--r-card);overflow:hidden}
 .kpis>.kpi{background:transparent;border-radius:0;box-shadow:none;animation:none;border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);margin:-1px 0 0 -1px}
@@ -1620,10 +1623,49 @@ ${this._sumHead()}
       return `<article class="card room d${(i % 6) + 1}">${this._edit('rooms')}<h2>${esc(r.name)}</h2>
  <div class="meta"><span>Šviesos <b data-roomcount="${i}">—</b></span><span>Galia <b data-roompower="${i}">—</b></span>${r.temperature ? `<span>Temp. <b data-ent="${esc(r.temperature)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.humidity ? `<span>Drėgmė <b data-ent="${esc(r.humidity)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.motion ? `<span data-motion="${esc(r.motion)}">Judesys <b>—</b></span>` : ''}</div>
  ${r.group && this._st(r.group) ? `<div class="rslider" data-rslider="${esc(r.group)}" role="slider" aria-label="${esc(r.name)} ryškumas" tabindex="0"><i class="rfill"></i><span>${this._ic('mdi:brightness-6', '☼')} Ryškumas</span><b>—</b></div>` : ''}
+ ${this._sceneRow(r)}
  <div class="chips">${chips || '<span class="note" style="margin:0">Šviesų nepriskirta.</span>'}${sws}${extras}</div>
  <div class="room-foot"><span></span>${(r.lights || []).length ? `<button class="icon-btn" data-roomoff="${i}" title="Išjungti visas šviesas">⏻</button>` : ''}</div></article>`;
     }).join('');
     return `<div class="rooms">${rooms}</div>`;
+  }
+
+  /**
+   * Scenes for a room: room.scenes if set, otherwise scenes in the room's area (or named after it).
+   * Living room and kitchen share their scenes – most "Svetainė" scenes switch both rooms.
+   */
+  _roomScenes(r) {
+    const S = this._hass.states;
+    if (Array.isArray(r.scenes) && r.scenes.length) return r.scenes.filter((id) => S[id]);
+    const names = [r.name, ...(r.scenes_link || (/virtuv/i.test(r.name) ? ['Svetainė'] : /svetain/i.test(r.name) ? ['Virtuvė'] : []))].map((n) => n.toLowerCase());
+    const ent = this._hass.entities || {}, dev = this._hass.devices || {}, areas = this._hass.areas || {};
+    return Object.keys(S).filter((id) => {
+      if (!id.startsWith('scene.') || /away/i.test(id)) return false;
+      const e = ent[id], aid = e?.area_id || (e?.device_id && dev[e.device_id]?.area_id);
+      const an = (aid && areas[aid]?.name || '').toLowerCase(), fn = (S[id].attributes.friendly_name || '').toLowerCase();
+      return names.some((n) => an === n || fn.startsWith(n) || fn.includes('/' + n));
+    });
+  }
+
+  _sceneLabel(id) {
+    const n = this._hass.states[id]?.attributes.friendly_name || id;
+    return n.includes(' - ') || n.includes(' – ') ? n.split(/ [-–] /).slice(1).join(' – ') : n;
+  }
+
+  _sceneRow(r) {
+    const sc = this._roomScenes(r);
+    if (!sc.length) return '';
+    return `<div class="scenes" data-scenes="${esc(sc.join(','))}">${sc.map((id) => `<button class="scn" data-scene="${esc(id)}">${esc(this._sceneLabel(id))}</button>`).join('')}</div>`;
+  }
+
+  /** The scene of a group that was activated last (and within 12 h) is shown as current. */
+  _refreshScenes(root) {
+    root.querySelectorAll('[data-scenes]').forEach((row) => {
+      let best = null, bt = 0;
+      for (const id of row.dataset.scenes.split(',')) { const t = Date.parse(this._hass.states[id]?.state); if (t > bt) { bt = t; best = id; } }
+      if (Date.now() - bt > 12 * 3600e3) best = null;
+      row.querySelectorAll('[data-scene]').forEach((b) => b.classList.toggle('on', b.dataset.scene === best));
+    });
   }
 
   /** Display name for a light or a light group (common prefix: "Didelis kvadratas 1/2" → "Didelis kvadratas"). */
@@ -1879,6 +1921,7 @@ ${sections}
       el.querySelector('i').style.opacity = on ? 0.45 + 0.55 * ((s.attributes.brightness ?? 255) / 255) : 1;
     });
     root.querySelectorAll('[data-xs]').forEach((el) => { el.textContent = this._text(el.dataset.xs); el.parentElement.classList.toggle('na', !this._st(el.dataset.xs) || this._st(el.dataset.xs).state === 'unavailable'); });
+    this._refreshScenes(root);
     root.querySelectorAll('[data-roomcount]').forEach((el) => { const r = this.config.rooms[+el.dataset.roomcount]; el.textContent = `${c.roomOn[+el.dataset.roomcount]}/${(r.lights || []).length}`; });
     root.querySelectorAll('[data-roompower]').forEach((el) => {
       const r = this.config.rooms[+el.dataset.roompower];
@@ -2626,6 +2669,11 @@ ${sections}
   }
 
   _wireControls() {
+    this.shadowRoot.querySelectorAll('[data-scene]').forEach((b) => b.onclick = () => {
+      this._hass.callService('scene', 'turn_on', { entity_id: b.dataset.scene });
+      // both rooms showing this scene light up right away
+      this.shadowRoot.querySelectorAll('[data-scenes]').forEach((row) => row.querySelectorAll('[data-scene]').forEach((x) => { if (row.dataset.scenes.split(',').includes(b.dataset.scene)) x.classList.toggle('on', x.dataset.scene === b.dataset.scene); }));
+    });
     const root = this.shadowRoot;
     root.querySelectorAll('[data-segk]').forEach((seg) => seg.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-v]'); if (!b) return;
