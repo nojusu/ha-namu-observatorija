@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.15';
-const VERSION = '0.8.15';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.16';
+const VERSION = '0.8.16';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -2435,15 +2435,19 @@ ${sections}
       const al = S[this._slot('sec_alarm')];
       if (al && al.state.startsWith('armed')) out.push({ id: 'alarmon', title: 'Saugoma', sub: 'signalizacija įjungta nuo ' + (Date.now() - Date.parse(al.last_changed) > 864e5 ? ltD(Date.parse(al.last_changed), 'dt') : hhmm(new Date(al.last_changed))), icon: 'mdi:shield-lock', level: 'info', go: 'security', since: Date.parse(al.last_changed) });
       if (al && al.state === 'unavailable') out.push({ id: 'alarmna', title: 'Signalizacija nepasiekiama', sub: 'patikrink Protegus ryšį', icon: 'mdi:shield-alert-outline', level: 'warn', go: 'security', since: Date.parse(al.last_changed) });
-      if (al && ['triggered', 'pending', 'arming'].includes(al.state)) out.push({ id: 'alarm', title: al.state === 'triggered' ? 'Suveikė signalizacija!' : al.state === 'arming' ? 'Signalizacija įjungiama' : 'Signalizacija laukia kodo', sub: relT(Date.parse(al.last_changed)), icon: 'mdi:alarm-light', level: al.state === 'triggered' ? 'bad' : 'warn', anim: 'pulse', go: 'security', since: Date.parse(al.last_changed) });
+      if (al && ['triggered', 'pending', 'arming'].includes(al.state)) out.push({ id: 'alarm', title: al.state === 'triggered' ? 'Suveikė signalizacija!' : al.state === 'arming' ? 'Signalizacija įjungiama' : 'Signalizacija laukia kodo', sub: '<span data-rel="' + Date.parse(al.last_changed) + '">' + relT(Date.parse(al.last_changed)) + '</span>', icon: 'mdi:alarm-light', level: al.state === 'triggered' ? 'bad' : 'warn', anim: 'pulse', go: 'security', since: Date.parse(al.last_changed) });
       for (const c of this._cameras()) {
         for (const [k, l] of [['person', 'žmogus'], ['car', 'automobilis']]) {
-          const b = S[c[k]];
-          if (b && b.state === 'on') out.push({ id: k + c.entity, title: `${c.name}: ${l}`, sub: 'aptikta ' + relT(Date.parse(b.last_changed)), icon: k === 'person' ? 'mdi:walk' : 'mdi:car', level: k === 'person' ? 'warn' : 'info', anim: 'pulse', go: 'security', since: Date.parse(b.last_changed) });
+          const b = S[c[k]], id = k + c.entity;
+          // Frigate flips a detection on/off every few seconds (e.g. a parked car) – keep it for 90 s so the card does not blink
+          this._detHold ||= {};
+          if (b?.state === 'on') this._detHold[id] = this._detHold[id] && Date.now() - this._detHold[id].last < 90e3 ? { ...this._detHold[id], last: Date.now() } : { since: Date.parse(b.last_changed), last: Date.now() };
+          const h = this._detHold[id];
+          if (h && Date.now() - h.last < 90e3) out.push({ id, title: `${c.name}: ${l}`, sub: 'aptikta ' + '<span data-rel="' + h.since + '">' + relT(h.since) + '</span>', icon: k === 'person' ? 'mdi:walk' : 'mdi:car', level: k === 'person' ? 'warn' : 'info', anim: k === 'person' ? 'pulse' : '', go: 'security', since: h.since });
         }
       }
       const g = S[this._slot('sec_garage')];
-      if (g && ['on', 'open', 'opening'].includes(g.state)) out.push({ id: 'garage', title: 'Garažo vartai atidaryti', sub: relT(Date.parse(g.last_changed)), icon: 'mdi:garage-open-variant', level: 'warn', more: g.entity_id, since: Date.parse(g.last_changed) });
+      if (g && ['on', 'open', 'opening'].includes(g.state)) out.push({ id: 'garage', title: 'Garažo vartai atidaryti', sub: '<span data-rel="' + Date.parse(g.last_changed) + '">' + relT(Date.parse(g.last_changed)) + '</span>', icon: 'mdi:garage-open-variant', level: 'warn', more: g.entity_id, since: Date.parse(g.last_changed) });
       const up = Object.keys(S).filter((k) => k.startsWith('update.') && S[k].state === 'on');
       if (up.length) out.push({ id: 'upd', title: `${up.length} ${pl(up.length, 'naujas atnaujinimas', 'nauji atnaujinimai', 'naujų atnaujinimų')}`, sub: up.slice(0, 2).map((k) => (S[k].attributes.friendly_name || k).replace(/\s*(Atnaujinimas|Programinė-techninė įranga)$/, '')).join(', ') + (up.length > 2 ? '…' : ''), icon: 'mdi:package-up', level: 'info', go: 'labs', since: Math.max(...up.map((k) => Date.parse(S[k].last_changed) || 0)) });
       const b = S['sensor.backup_last_successful_automatic_backup'];
@@ -2486,7 +2490,7 @@ ${sections}
     if (!list) return;
     const al = this._alerts();
     this._alertList = al;
-    const sig = JSON.stringify(al.map((a) => [a.id, a.group, a.level, a.title, a.sub.replace(/data-tleft="[^"]*">[^<]*/, '')]));
+    const sig = JSON.stringify(al.map((a) => [a.id, a.group, a.level, a.title, a.sub.replace(/(data-tleft|data-rel)="[^"]*">[^<]*/g, '')]));
     const bn = root.getElementById('bellN'), nc = root.getElementById('notesCount');
     if (bn) { bn.hidden = !al.length; bn.textContent = al.length; bn.className = al.some((a) => a.level === 'bad') ? 'bad' : al.some((a) => a.level === 'warn') ? 'warn' : ''; }
     if (nc) nc.textContent = al.length ? String(al.length) : '';
@@ -2514,6 +2518,7 @@ ${sections}
   _tickNotes() {
     const root = this.shadowRoot; if (!root) return;
     root.querySelectorAll('[data-tleft]').forEach((el) => { el.textContent = this._timerLeft(el.dataset.tleft); });
+    root.querySelectorAll('[data-rel]').forEach((el) => { const t = relT(+el.dataset.rel); if (el.textContent !== t) el.textContent = t; });
     root.querySelectorAll('[data-ntimer],[data-nprog]').forEach((el) => {
       let f = NaN;
       if (el.dataset.ntimer) f = this._timerFrac(el.dataset.ntimer);
