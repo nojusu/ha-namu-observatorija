@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.6';
-const VERSION = '0.8.6';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.7';
+const VERSION = '0.8.7';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -48,6 +48,8 @@ const SLOTS = {
       ['hp_rod_hours', 'Teno darbo valandos', ['sensor'], 'h'],
       ['hp_heat_heating', 'Pagaminta šiluma šildymui', ['sensor'], 'kWh, kaupiamas'],
       ['hp_heat_dhw', 'Pagaminta šiluma karštam vandeniui', ['sensor'], 'kWh, kaupiamas'],
+      ['hp_el_heating_total', 'Elektra šildymui (kaupiamas, COP skaičiavimui)', ['sensor'], 'kWh'],
+      ['hp_el_dhw_total', 'Elektra karštam vandeniui (kaupiamas, COP skaičiavimui)', ['sensor'], 'kWh'],
       ['hp_thermal', 'Šiluminė galia (iš viso)', ['sensor'], 'W'],
       ['hp_thermal_heating', 'Šiluminė galia šildymui', ['sensor'], 'W'],
       ['hp_thermal_dhw', 'Šiluminė galia karštam vandeniui', ['sensor'], 'W'],
@@ -146,6 +148,8 @@ const DEFAULTS = {
     hp_rod_hours: 'sensor.e3_vitocal_10_heating_rod_hours',
     hp_heat_heating: 'sensor.vitocal_heat_heating',
     hp_heat_dhw: 'sensor.vitocal_heat_dhw',
+    hp_el_heating_total: 'sensor.e3_vitocal_heating_electricity_consumption_this_year',
+    hp_el_dhw_total: 'sensor.e3_vitocal_dhw_electricity_consumption_this_year',
     hp_thermal: 'sensor.vitocal_thermal_power',
     hp_thermal_heating: 'sensor.vitocal_thermal_power_heating',
     hp_thermal_dhw: 'sensor.vitocal_thermal_power_dhw',
@@ -677,7 +681,7 @@ details.grp .upd{padding-left:12px}
 .icon-btn.bell i{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:var(--primary);color:var(--on-primary);font:600 10px/18px 'Google Sans',Roboto,sans-serif;font-style:normal;padding:0 5px;animation:pop .4s cubic-bezier(.2,.7,.2,1.4)}
 .icon-btn.bell i.warn{background:var(--gold);color:#241a00}.icon-btn.bell i.bad{background:var(--orange);color:#2b1200;animation:pop .4s,blink 1.2s infinite}
 @keyframes pop{from{transform:scale(0)}}
-.notes{width:320px;flex:none;padding:28px 18px 18px 0;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin}
+.notes{width:344px;flex:none;box-sizing:border-box;padding:28px 24px 24px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin}
 .notes .nh{display:flex;align-items:center;gap:10px;margin:6px 4px 16px}
 .notes .nh h2{margin:0;font-size:16px;flex:1}
 .notes .nh>span{min-width:22px;height:22px;border-radius:11px;background:var(--panel-hi);color:var(--muted);font-size:11px;display:grid;place-items:center;padding:0 6px}
@@ -721,7 +725,7 @@ details.grp .upd{padding-left:12px}
 .note-card.toast.out{opacity:0;transform:translateX(30px);transition:all .4s}
 .note-card .nx{border:0;background:transparent;color:var(--muted);padding:4px 6px;flex:none}
 @media(max-width:1499px){
- .notes{position:fixed;top:0;right:0;bottom:0;height:auto;z-index:15;background:var(--bg);padding:20px 16px;transform:translateX(105%);transition:transform .45s cubic-bezier(.2,.7,.2,1);box-shadow:-20px 0 50px -20px #000a;width:min(360px,92vw)}
+ .notes{position:fixed;top:0;right:0;bottom:0;height:auto;z-index:15;background:var(--bg);padding:20px;box-sizing:border-box;transform:translateX(105%);transition:transform .45s cubic-bezier(.2,.7,.2,1);box-shadow:-20px 0 50px -20px #000a;width:min(360px,92vw)}
  .notes.open{transform:none}
  .nclose{display:inline-grid}
  .nscrim{display:block;position:fixed;inset:0;background:#0008;z-index:14;opacity:0;pointer-events:none;transition:opacity .35s}
@@ -1137,7 +1141,49 @@ class NamuObservatorijaPanel extends HTMLElement {
   _unit(id) { return this._st(id)?.attributes?.unit_of_measurement || ''; }
   _name(id) { return this._st(id)?.attributes?.friendly_name || id; }
   _slot(k) { return this.config.slots[k] || ''; }
-  _cop(k) { const v = this._num(this._slot(k)); return v > 0.2 && v < 9 ? v : NaN; }
+  _cop(k) {
+    this._loadCop();
+    if (this._copStat && k in this._copStat.v) return this._copStat.v[k];
+    const v = this._num(this._slot(k)); return v > 0.8 && v < 8 ? v : NaN;
+  }
+
+  /** COP = heat ÷ electricity from recorder statistics, counted only over hours where both meters have data. */
+  async _loadCop() {
+    if (this._copBusy || (this._copStat && Date.now() - this._copStat.t < 600e3)) return;
+    const ids = { hh: this._slot('hp_heat_heating'), hd: this._slot('hp_heat_dhw'), eh: this._slot('hp_el_heating_total'), ed: this._slot('hp_el_dhw_total') };
+    if (!ids.hh || !ids.eh) return;
+    this._copBusy = true;
+    try {
+      const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), lm0 = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+      const y0 = new Date(now.getFullYear(), 0, 1).getTime(), s0 = Math.min(lm0, y0);
+      const list = Object.values(ids).filter(Boolean);
+      const st = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(s0).toISOString(), end_time: now.toISOString(), statistic_ids: list, period: 'hour', types: ['change'] });
+      const rows = {};
+      for (const id of list) rows[id] = (st[id] || []).map((r) => [typeof r.start === 'number' ? r.start : Date.parse(r.start), r.change]).filter(([, c]) => Number.isFinite(c));
+      const first = (id) => (rows[id]?.length ? rows[id][0][0] : Infinity);
+      const sum = (id, a, b) => (rows[id] || []).reduce((x, [t, c]) => (t >= a && t < b ? x + c : x), 0);
+      const kinds = { heating: [[ids.hh], [ids.eh]], dhw: [[ids.hd], [ids.ed]], system: [[ids.hh, ids.hd], [ids.eh, ids.ed]] };
+      const win = { today: [d0, Infinity], yesterday: [d0 - 864e5, d0], month: [m0, Infinity], last: [lm0, m0], year: [y0, Infinity] };
+      const v = {}, info = {};
+      for (const [kind, [heat, el]] of Object.entries(kinds)) {
+        if (heat.some((x) => !x) || el.some((x) => !x)) continue;
+        for (const [w, [a, b]] of Object.entries(win)) {
+          const start = Math.max(a, ...heat.map(first), ...el.map(first));
+          const key = w === 'year' ? (kind === 'system' ? 'hp_scop_year' : `hp_scop_${kind}_year`) : `hp_cop_${kind}_${w}`;
+          let cop = NaN, H = 0, E = 0;
+          if (start < b) {
+            H = heat.reduce((x, id) => x + sum(id, start, b), 0); E = el.reduce((x, id) => x + sum(id, start, b), 0);
+            // ViCare reports electricity late and in coarse steps: too little of it means the ratio is not meaningful yet
+            if (E >= 1 && H > 0) { const c = H / E; if (c >= 0.8 && c <= 8) cop = c; }
+          }
+          v[key] = cop; info[key] = { H, E, from: start };
+        }
+      }
+      this._copStat = { t: Date.now(), v, info };
+      this._refresh?.();
+    } catch { this._copStat = { t: Date.now() - 480e3, v: {}, info: {} }; } finally { this._copBusy = false; }
+  }
   _on(id) { return this._st(id)?.state === 'on'; }
   _text(id) {
     const s = this._st(id);
@@ -1404,14 +1450,14 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  <text x="250" y="195" class="lbl">Grįžimas</text><text x="350" y="195" class="big" data-ent="${esc(s('hp_return'))}" data-plain="1">—</text>
  <text x="460" y="138" class="lbl" text-anchor="middle" id="hDelta"></text>
  <rect x="560" y="55" width="200" height="150" rx="8" fill="#272a34" stroke="#414659"/>
- <text x="580" y="82" class="lbl">Grindinis šildymas</text>
+ <text x="580" y="88" class="lbl">Grindinis šildymas</text>
  <text x="760" y="40" class="big" text-anchor="end" data-ent="${esc(s('hp_thermal'))}" data-plain="1"></text>
- <path d="M585 110 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
- <rect x="585" y="128" width="40" height="64" rx="5" fill="#191b25" stroke="#414659"/>
- <rect id="tankFill" x="587" y="190" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:all 1.5s"/>
- <text x="640" y="150" class="lbl">Karštas vanduo</text>
- <text x="640" y="178" class="big" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
- <text x="640" y="196" class="lbl" id="tankMax"></text>
+ <path d="M580 110 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
+ <rect x="580" y="125" width="40" height="60" rx="5" fill="#191b25" stroke="#414659"/>
+ <rect id="tankFill" x="582" y="183" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:all 1.5s"/>
+ <text x="636" y="143" class="lbl">Karštas vanduo</text>
+ <text x="636" y="168" class="big" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
+ <text x="636" y="185" class="lbl" id="tankMax"></text>
 </svg></article>
 <div class="four" style="margin-top:20px">
  ${this._stat('Karštas vanduo', 'hp_hot_water', 'orange', '', 'd1')}
@@ -1446,7 +1492,7 @@ ${this._sumHead()}
  <article class="card d3">${this._edit('slots.hp_cop_heating_month')}<h2>COP pagal laikotarpį</h2>
   <div class="cmp head"><span></span><span>šiandien</span><span>vakar</span><span>šis mėn.</span><span>praėjęs</span></div>
   ${['heating', 'dhw', 'system'].map((k, i) => `<div class="cmp" data-cmp="hp_cop_${k}_month|hp_cop_${k}_last" data-day="hp_cop_${k}_today|hp_cop_${k}_yesterday" data-more="${esc(s('hp_cop_' + k + '_today'))}"><span>${['Šildymas', 'Karštas vanduo', 'Sistema'][i]}</span><span class="d t">—</span><span class="d y">—</span><b class="now">—</b><span class="prev">—</span></div>`).join('')}
-  <div class="cmp yr"><span>SCOP šiais metais</span><b data-ent="${esc(s('hp_scop_year'))}" data-plain="1">—</b><span class="prev" title="Viessmann skaičiuotas sezoninis koeficientas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'Viessmann ' + nf(v, 1) : ''; })()}</span></div></article>
+  <div class="cmp yr"><span>SCOP šiais metais</span><b id="scopYear">—</b><span class="prev" title="Viessmann skaičiuotas sezoninis koeficientas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'Viessmann ' + nf(v, 1) : ''; })()}</span></div></article>
 </div>
 <article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
  <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekimas</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
@@ -1866,7 +1912,7 @@ ${sections}
     set('hCompTxt', 'Kompresorius ' + (comp ? 'veikia' : 'stovi'));
     const t = this._num(this._slot('hp_hot_water')), mx = this._num(this._slot('hp_hot_water_max')) || 60;
     const fill = root.getElementById('tankFill');
-    if (fill && Number.isFinite(t)) { const h = Math.max(2, Math.min(60, ((t - 10) / (mx - 10)) * 60)); fill.setAttribute('height', h); fill.setAttribute('y', 190 - h); }
+    if (fill && Number.isFinite(t)) { const h = Math.max(2, Math.min(56, ((t - 10) / (mx - 10)) * 56)); fill.setAttribute('height', h); fill.setAttribute('y', 183 - h); }
     set('tankMax', Number.isFinite(mx) ? `iki ${nf(mx, 0)} °C` : '');
     const sup = this._num(this._slot('hp_supply')), ret = this._num(this._slot('hp_return'));
     set('hDelta', Number.isFinite(sup) && Number.isFinite(ret) ? `ΔT ${nf(sup - ret, 1)} K` : '');
@@ -1880,9 +1926,12 @@ ${sections}
       }
       now.textContent = Number.isFinite(a) ? nf(a, 1) : '—';
       prev.textContent = Number.isFinite(b) ? nf(b, 1) : '—';
+      const inf = this._copStat?.info || {};
+      row.querySelectorAll('.t,.y,.now,.prev').forEach((el, i) => { const k = (i < 2 ? row.dataset.day.split('|')[i] : row.dataset.cmp.split('|')[i - 2]); const o = inf[k]; el.title = o ? (o.E >= 1 ? `šiluma ${nf(o.H, 1)} kWh ÷ elektra ${nf(o.E, 1)} kWh` : 'per mažai elektros duomenų (ViCare juos pateikia vėluodamas)') : ''; });
       row.classList.toggle('up', Number.isFinite(a) && Number.isFinite(b) && a > b + 0.05);
       row.classList.toggle('down', Number.isFinite(a) && Number.isFinite(b) && a < b - 0.05);
     });
+    const sy = this._cop('hp_scop_year'); set('scopYear', Number.isFinite(sy) ? nf(sy, 1) : '—');
   }
 
   _refreshVent(set) {
