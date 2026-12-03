@@ -2119,8 +2119,8 @@ ${sections}
     this._setKpi('h_el', el, 'kWh', elP, { sub: Number.isFinite(elH) || Number.isFinite(elD) ? `šildymui ${f1(elH)} · vandeniui ${f1(elD)}` : '' });
     this._setKpi('h_heat', heat, 'kWh', heatP, { sub: this._covNote(cur[s('hp_heat_heating')], P) || (Number.isFinite(hH) ? `šildymui ${f1(hH)} · vandeniui ${f1(hD)}` : '') });
     const cS = this._copShown(P, 'system', heat, el), cH = this._copShown(P, 'heating', hH, elH), cD = this._copShown(P, 'dhw', hD, elD);
-    const cop = cS.v, copH = cH.v, copD = cD.v, fb = cS.fb;
-    this._setKpi('h_cop', cop, '', fb ? NaN : heatP > 0 && elP > 0.3 ? heatP / elP : NaN, { better: 'up', sub: (fb ? 'šio mėnesio: ' : '') + `šildymo ${f1(copH)}, vandens ${f1(copD)}` });
+    const cop = cS.v, copH = cH.v, copD = cD.v, isFb = cS.fb;
+    this._setKpi('h_cop', cop, '', isFb ? NaN : heatP > 0 && elP > 0.3 ? heatP / elP : NaN, { better: 'up', sub: (isFb ? 'šio mėnesio: ' : '') + `šildymo ${f1(copH)}, vandens ${f1(copD)}` });
     const hrs = cur[s('hp_compressor_hours')]?.change, starts = cur[s('hp_compressor_starts')]?.change;
     this._setKpi('h_comp', hrs, 'val.', prev[s('hp_compressor_hours')]?.change, { sub: Number.isFinite(starts) ? `${nf(starts, 0)} ${pl(starts, 'paleidimas', 'paleidimai', 'paleidimų')}${starts > 0 && hrs > 0 ? ' · ciklas ~' + durT((hrs / starts) * 3600e3) : ''}` : '' });
     this._setKpi('h_rod', cur[s('hp_rod_hours')]?.change, 'val.', prev[s('hp_rod_hours')]?.change, { better: 'down' });
@@ -2138,7 +2138,7 @@ ${sections}
       const cv = root.getElementById('copVal');
       if (Number.isFinite(v)) this._tween(cv, v, '', true); else { cv._v = undefined; cv.textContent = '—'; }
       const sub = root.getElementById('copSub');
-      if (sub) sub.textContent = Number.isFinite(v) ? `${fb ? 'šio mėnesio · ' : ''}šildymo ${f1(copH)}, karšto vandens ${f1(copD)}` : (Number.isFinite(fb) ? `kaupiami duomenys · Viessmann SCOP ${nf(fb, 1)}` : 'kaupiami duomenys…');
+      if (sub) sub.textContent = Number.isFinite(v) ? `${isFb ? 'šio mėnesio · ' : ''}šildymo ${f1(copH)}, karšto vandens ${f1(copD)}` : (Number.isFinite(fb) ? `kaupiami duomenys · Viessmann SCOP ${nf(fb, 1)}` : 'kaupiami duomenys…');
     }
   }
 
