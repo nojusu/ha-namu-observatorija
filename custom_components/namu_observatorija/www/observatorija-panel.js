@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.9.0';
-const VERSION = '0.9.0';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.9.1';
+const VERSION = '0.9.1';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -857,7 +857,9 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .live i{width:7px;height:7px;border-radius:50%;background:#9ee6b0}.live.rec i{background:#ff6b6b;animation:blink 1.4s infinite}
 .camname{position:absolute;left:14px;bottom:12px;z-index:1;color:#fff;font-weight:500;font-size:15px;text-shadow:0 1px 6px #000}
 .camtags{position:absolute;top:12px;right:12px;z-index:1;display:flex;gap:6px}
-.ctag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:5px 9px;border-radius:999px;background:var(--gold);color:#241a00;animation:pop .4s}
+.ctag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:5px 9px;border-radius:999px;background:var(--gold);color:#241a00;transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+@starting-style{.ctag{opacity:0;transform:scale(.9)}}
+.ctag.car,.ctag.dog{background:color-mix(in srgb,#0b0d14 62%,transparent);color:#e8e9f2;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .ctag ha-icon{--mdc-icon-size:14px}
 .camfoot{display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap}
 .mini-chip{font-size:11px;padding:5px 10px}
@@ -2999,9 +3001,22 @@ ${sections}
       const lv = root.querySelector(`[data-camlive="${i}"]`);
       if (lv) { lv.classList.toggle('rec', st?.state === 'recording'); lv.lastChild.textContent = st?.state === 'recording' ? 'Įrašo' : st?.state === 'unavailable' ? 'Nepasiekiama' : 'Gyvai'; }
       const tags = [];
-      for (const [k, l, ic] of [['person', 'žmogus', 'mdi:walk'], ['car', 'automobilis', 'mdi:car'], ['dog', 'šuo', 'mdi:dog']]) { const b = S[c[k]]; if (b && b.state === 'on') { tags.push(`<span class="ctag ${k}">${this._ic(ic, '•')}${l}</span>`); if (k === 'person') people++; } }
-      const tg = root.querySelector(`[data-camtags="${i}"]`); if (tg) tg.innerHTML = tags.join('');
-      root.querySelector(`[data-camcard="${i}"]`)?.classList.toggle('alert', tags.length > 0);
+      // Frigate flips detections on and off every few seconds (a parked car): hold each one 90 s
+      this._tagHold ||= {};
+      let hot = false;
+      for (const [k, l, ic] of [['person', 'žmogus', 'mdi:walk'], ['car', 'automobilis', 'mdi:car'], ['dog', 'šuo', 'mdi:dog']]) {
+        const b = S[c[k]], hk = i + k;
+        if (b?.state === 'on') this._tagHold[hk] = Date.now();
+        if (this._tagHold[hk] && Date.now() - this._tagHold[hk] < 90e3) {
+          tags.push(`<span class="ctag ${k}">${this._ic(ic, '•')}${l}</span>`);
+          if (k === 'person') { people++; hot = true; }
+        }
+      }
+      // rebuild only when the set of tags changes – rebuilding on every state update replayed the pop and reloaded the icon
+      const tg = root.querySelector(`[data-camtags="${i}"]`), sig = tags.join('');
+      if (tg && tg._sig !== sig) { tg._sig = sig; tg.innerHTML = sig; }
+      // only people light the camera card up; a car in the driveway is information, not an alert
+      root.querySelector(`[data-camcard="${i}"]`)?.classList.toggle('alert', hot);
       const last = [c.person, c.car, c.dog].map((x) => S[x]).filter(Boolean).map((b) => Date.parse(b.last_changed)).filter(Number.isFinite);
       const lc = root.querySelector(`[data-camlast="${i}"]`); if (lc) lc.textContent = last.length ? 'judesys ' + relT(Math.max(...last)) : '';
     });
