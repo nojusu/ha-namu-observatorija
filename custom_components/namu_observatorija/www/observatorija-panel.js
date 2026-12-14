@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.22';
-const VERSION = '0.8.22';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.23';
+const VERSION = '0.8.23';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -526,7 +526,7 @@ footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color
 @media(prefers-reduced-motion:reduce){*,.flow,.spin{animation:none!important;transition:none!important}}
 
 /* ---- minimal Material skin ---- */
-:host{--ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);font-family:'Google Sans','Google Sans Text',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--panel-hi:var(--md-sys-color-surface-container-high,#272a34);--outline:var(--md-sys-color-outline,#8b90a5);--primary-c:var(--md-sys-color-primary-container,#004e61);--on-primary-c:var(--md-sys-color-on-primary-container,#b7eaff)}
+:host{interpolate-size:allow-keywords;--ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);font-family:'Google Sans','Google Sans Text',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--panel-hi:var(--md-sys-color-surface-container-high,#272a34);--outline:var(--md-sys-color-outline,#8b90a5);--primary-c:var(--md-sys-color-primary-container,#004e61);--on-primary-c:var(--md-sys-color-on-primary-container,#b7eaff)}
 aside{width:232px;padding:28px 16px;background:var(--bg);border-right:0}
 .brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:0;padding:0 12px}
 .brand .pulse{margin:0}
@@ -669,12 +669,16 @@ button.mini.armed{background:var(--gold);color:#1d1f29}
 button.mini:disabled{opacity:.55}
 button.mini.ghost{background:transparent;color:var(--primary);margin-top:8px}
 .upd.tool{cursor:default}.upd.tool:hover{background:transparent}
-.tools .hint{margin:10px 4px 0}.tools .hint.bad{color:var(--orange)}
+.tools .hint{margin:10px 4px 0}
+.tools .hint,#boostRow{transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+@starting-style{.tools .hint,#boostRow{opacity:0;transform:translateY(4px)}}.tools .hint.bad{color:var(--orange)}
 .tools .stack{display:grid;gap:20px;align-content:start}
 .allgood{display:flex;align-items:center;gap:10px;padding:14px 4px;color:var(--muted)}.allgood span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#9ee6b0 20%,transparent);color:#9ee6b0}
 details.grp{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
 details.grp summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px;cursor:pointer;list-style:none;font-size:13px}
 details.grp summary::-webkit-details-marker{display:none}
+.grp::details-content{height:0;overflow:clip;transition:height .25s var(--ease-out),content-visibility .25s allow-discrete}
+.grp[open]::details-content{height:auto}
 details.grp summary:after{content:'›';color:var(--muted);transition:transform .3s;font-size:18px;margin-left:6px}
 details.grp[open] summary:after{transform:rotate(90deg)}
 details.grp summary small{color:var(--outline);font-size:11px;margin-left:auto}
@@ -695,7 +699,7 @@ details.grp .upd{padding-left:12px}
 .notes .nh>span:empty{display:none}
 .nclose{display:none}
 #notesList{display:grid;gap:10px}
-.note-card{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:20px;padding:12px 12px 12px 12px;cursor:pointer;position:relative;overflow:hidden;animation:slidein .3s var(--ease-out) both;transition:background .25s,transform .25s}
+.note-card{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:20px;padding:12px 12px 12px 12px;cursor:pointer;position:relative;overflow:hidden;transition:opacity .3s var(--ease-out),transform .3s var(--ease-out),background .2s ease;transition:background .25s,transform .25s}
 .note-card:hover{background:var(--panel-hi);transform:translateX(-2px)}
 .note-card:before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
 .note-card.lvl-warn:before{background:var(--gold)}.note-card.lvl-bad:before{background:var(--orange)}
@@ -763,6 +767,11 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .pillbtn:hover{transform:translateY(-1px);background:var(--primary-c)}
 .pillbtn.ghost{background:var(--panel-hi);color:var(--text)}
 .pillbtn.armed,.qa.armed,.sectile.armed{background:var(--gold)!important;color:#241a00!important}
+/* how long the confirmation stays armed */
+.armed{position:relative;overflow:hidden}.armed:after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:currentColor;opacity:.55;animation:armline 3.5s linear forwards}
+@starting-style{.note-card.enter{opacity:0;transform:translateX(16px)}.note-card.toast{opacity:0;transform:translateX(24px)}}
+@keyframes armline{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 100% 0 0)}}
+.mini,.qa,.sectile{transition:background .2s ease,color .2s ease,transform .16s var(--ease-out)}
 .pillbtn.done,.qa.done{animation:done .9s}
 @keyframes done{30%{transform:scale(.94)}60%{transform:scale(1.04)}}
 .pillbtn ha-icon{--mdc-icon-size:18px}
@@ -803,7 +812,10 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .aact button.dis.cur{background:var(--panel-hi);color:var(--muted)}
 .aact button.sel{outline:2px solid var(--gold);outline-offset:2px}
 .aact ha-icon{--mdc-icon-size:18px}
-.keypad{margin-top:14px;max-width:260px;animation:rise .35s cubic-bezier(.2,.7,.2,1) both}
+.keypad{margin-top:14px;max-width:260px;transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+@starting-style{.keypad{opacity:0;transform:translateY(6px) scale(.98)}}
+.keypad.out{opacity:0;transform:translateY(6px) scale(.98);transition-duration:.15s}
+#kpDots{display:inline-block;transition:color .2s ease}#kpDots.bad{color:var(--orange)}
 .kpd{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:8px}.kpd b{font-size:22px;letter-spacing:4px;color:var(--text);min-height:24px}
 .kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kpg button{height:48px;border-radius:16px;border:0;background:var(--panel-hi);font-size:18px}
@@ -951,7 +963,7 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 #view.enter{animation:viewin .26s cubic-bezier(.2,.7,.2,1) both}
 @keyframes viewin{from{opacity:.55;transform:translateX(calc(var(--dir,1) * 14px))}}
 /* after a page switch the content is already there: no fade from blank, no staggered card entrances */
-#view.vswap,#view.vswap .card,#view.vswap .pbar,#view.vswap .kpis,#view.vswap .qa,#view.vswap .sectile,#view.vswap .snap,#view.vswap .keypad{animation-name:none}
+#view.vswap,#view.vswap .card,#view.vswap .pbar,#view.vswap .kpis,#view.vswap .qa,#view.vswap .sectile,#view.vswap .snap
 #view.vswap.enter{animation-name:viewin}
 .chip,.qa,.pillbtn,.sectile,.seg button,.aact button{transition:transform .18s cubic-bezier(.2,.7,.2,1),background .3s,color .3s}
 .chip:active,.qa:active,.pillbtn:active,.sectile:active,.aact button:active,.kpg button:active,.scn:active,.mini:active,.bpanel button:active{transform:scale(.97)}
@@ -962,6 +974,7 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 /* live things breathe – only while they are actually running */
 .qa.on .qi,.sectile.on .qi{animation:breathe2 3.2s ease-in-out infinite}
 @keyframes breathe2{50%{box-shadow:0 0 26px -2px var(--primary)}}
+@media(prefers-reduced-motion:reduce){.keypad,.keypad.out,.tools .hint,#boostRow{transform:none!important}.armed:after{animation:none}.grp::details-content{transition:none}}
 @media(prefers-reduced-motion:reduce){.sky .stars,.sky .glow{animation:none!important;transition:none!important}.qa.on .qi,.sectile.on .qi{animation:none}}
 @media(max-width:870px){.kpis{grid-template-columns:1fr 1fr}.sky .glow{width:110vmax;height:110vmax;left:calc(var(--sx,50%) - 55vmax);top:calc(var(--sy,0%) - 55vmax)}}
  aside:not(.notes){overflow:hidden}
@@ -2472,11 +2485,17 @@ ${sections}
   _confirm(btn, run, label) {
     if (!btn.classList.contains('armed')) {
       btn.classList.add('armed');
-      const t = btn.querySelector('.cl') || btn; btn._old = t.textContent; t.textContent = label || 'Tikrai?';
-      clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('armed'); t.textContent = btn._old; }, 3500);
+      const t = btn.querySelector('.cl') || btn; btn._old = t.textContent; t.textContent = label || 'Tikrai?'; this._blurSwap(t);
+      clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('armed'); t.textContent = btn._old; this._blurSwap(t); }, 3500);
       return;
     }
     clearTimeout(btn._t); btn.classList.remove('armed'); const t = btn.querySelector('.cl') || btn; t.textContent = btn._old; run();
+  }
+
+  /** Text swap bridged with a short blur so it reads as one label changing, not two swapping. */
+  _blurSwap(el) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate?.([{ filter: 'blur(2px)', opacity: 0.6 }, { filter: 'blur(0)', opacity: 1 }], { duration: 150, easing: 'ease' });
   }
 
   /* ---------------------------------------------------------- notifications */
@@ -2584,7 +2603,28 @@ ${sections}
     if (nc) nc.textContent = al.length ? String(al.length) : '';
     if (list._sig !== sig) {
       list._sig = sig;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, shown = list.offsetParent !== null;
+      const before = new Map([...list.querySelectorAll('.note-card[data-nid]')].map((el) => [el.dataset.nid, el.getBoundingClientRect().top]));
+      const next = new Set(al.map((a) => a.id));
+      const leaving = shown && !reduce ? [...list.querySelectorAll('.note-card[data-nid]')].filter((el) => !next.has(el.dataset.nid) && !el._gone) : [];
+      if (leaving.length && !list._leaving) {
+        // let the cards that are going leave first (same edge the drawer uses), then rebuild
+        list._leaving = true; list._sig = null;
+        Promise.all(leaving.map((el) => (el._gone = true) && el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(16px)' }], { duration: 200, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }).finished))
+          .finally(() => { list._leaving = false; this._renderNotes(); });
+        return;
+      }
+      if (list._leaving) { list._sig = null; return; }
       list.innerHTML = al.length ? al.map((a, i) => (i === 0 || al[i - 1].group !== a.group ? `<div class="ngroup"><span>${esc(a.group)}</span><i>${al.filter((x) => x.group === a.group).length}</i></div>` : '') + this._noteHtml(a)).join('') : `<div class="calm"><span>${this._ic('mdi:check', '✓')}</span><b>Viskas ramu</b><small>Naujų pranešimų nėra.</small></div>`;
+      if (before.size || list._painted) {
+        list.querySelectorAll('.note-card[data-nid]').forEach((el) => {
+          const top = before.get(el.dataset.nid);
+          if (top === undefined) { el.classList.add('enter'); return; }
+          const dy = top - el.getBoundingClientRect().top;
+          if (dy && shown && !reduce) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(.23,1,.32,1)' });
+        });
+      }
+      list._painted = true;
       // toasts for new alerts when the rail is not visible
       const seen = this._seenAlerts;
       this._seenAlerts = new Set(al.map((a) => a.id));
@@ -2818,20 +2858,35 @@ ${sections}
     const al = this._slot('sec_alarm'), kp = root.getElementById('keypad');
     let pending = null, code = '';
     const dots = () => { root.getElementById('kpDots').textContent = '•'.repeat(code.length) || ' '; };
-    const run = (svc, c) => this._hass.callService('alarm_control_panel', svc, { entity_id: al, ...(c ? { code: c } : {}) }).catch((e) => { root.getElementById('aSince').textContent = 'Nepavyko: ' + (e.message || e.code); });
+    const run = (svc, c) => this._hass.callService('alarm_control_panel', svc, { entity_id: al, ...(c ? { code: c } : {}) });
+    const fail = (e) => { root.getElementById('aSince').textContent = 'Nepavyko: ' + (e.message || e.code); };
+    const unsel = () => root.querySelectorAll('[data-arm]').forEach((x) => x.classList.remove('sel'));
+    const hideKp = () => { kp.classList.add('out'); setTimeout(() => { kp.hidden = true; kp.classList.remove('out'); }, 150); };
+    // wrong code: the dots shake like an iOS passcode field, then clear for a new try
+    const shake = () => {
+      const d = root.getElementById('kpDots'); d.classList.add('bad');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) d.animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.77,0,.175,1)' });
+      setTimeout(() => d.classList.remove('bad'), 600);
+    };
     root.querySelectorAll('[data-arm]').forEach((b) => b.onclick = () => {
       const st = this._st(al), svc = b.dataset.arm, a = st?.attributes || {};
       const needs = a.code_format && (svc === 'disarm' || a.code_arm_required !== false);
-      if (!needs) { run(svc); return; }
-      pending = svc; code = ''; dots(); kp.hidden = false;
+      if (!needs) { run(svc).catch(fail); return; }
+      pending = svc; code = ''; dots(); kp.classList.remove('out'); kp.hidden = false;
       root.getElementById('kpTitle').textContent = svc === 'disarm' ? 'Kodas išjungimui' : 'Kodas įjungimui';
       root.querySelectorAll('[data-arm]').forEach((x) => x.classList.toggle('sel', x === b));
     });
     kp?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k;
-      if (k === 'x') { if (code) code = code.slice(0, -1); else { kp.hidden = true; pending = null; root.querySelectorAll('[data-arm]').forEach((x) => x.classList.remove('sel')); } }
-      else if (k === 'ok') { if (pending && code) { run(pending, code); kp.hidden = true; pending = null; code = ''; root.querySelectorAll('[data-arm]').forEach((x) => x.classList.remove('sel')); } }
+      if (k === 'x') { if (code) code = code.slice(0, -1); else { hideKp(); pending = null; unsel(); } }
+      else if (k === 'ok') {
+        if (pending && code) {
+          const svc = pending, c = code;
+          run(svc, c).then(() => { hideKp(); pending = null; unsel(); }).catch((e) => { fail(e); shake(); });
+          code = '';
+        }
+      }
       else if (code.length < 12) code += k;
       dots();
     });
