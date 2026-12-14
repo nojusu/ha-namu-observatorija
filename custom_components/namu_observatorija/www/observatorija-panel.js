@@ -3,8 +3,8 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.8.23';
-const VERSION = '0.8.23';
+import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.9.0';
+const VERSION = '0.9.0';
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
@@ -670,6 +670,31 @@ button.mini:disabled{opacity:.55}
 button.mini.ghost{background:transparent;color:var(--primary);margin-top:8px}
 .upd.tool{cursor:default}.upd.tool:hover{background:transparent}
 .tools .hint{margin:10px 4px 0}
+/* sub-pages inside a view */
+.vtabs{position:relative;display:flex;gap:22px;margin:0 0 20px;border-bottom:1px solid color-mix(in srgb,var(--line,#414659) 60%,transparent);overflow-x:auto;scrollbar-width:none}
+.vtabs::-webkit-scrollbar{display:none}
+.vtabs button,.vtabs button:hover{background:transparent!important;border:0;border-radius:0;padding:10px 0 12px;font:inherit;font-size:15px;color:var(--muted);cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent;transition:color .2s ease}
+.vtabs button[aria-selected=true]{color:var(--text)}
+@media (hover:hover) and (pointer:fine){.vtabs button:hover{color:var(--text)}}
+.vtabs button[hidden]{display:none}
+.vtbar{position:absolute;left:0;bottom:0;height:2px;width:0;border-radius:2px;background:var(--primary);transition:transform .3s var(--ease-io),width .3s var(--ease-io)}
+.vtabs.noanim .vtbar{transition:none}
+section[data-tab][hidden]{display:none}
+.card.wide{max-width:none}
+.devgrid{margin-top:0}
+/* COP actions menu, opens from its ⋯ button */
+.copt .heading{position:relative}
+.menuwrap{position:relative}
+.mbtn{width:34px;height:34px;font-size:18px;line-height:1}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:250px;display:grid;gap:2px;padding:6px;background:var(--panel-hi);border-radius:16px;box-shadow:0 18px 40px -14px #000c;transform-origin:top right;transition:opacity .15s var(--ease-out),transform .15s var(--ease-out)}
+@starting-style{.menu{opacity:0;transform:scale(.97) translateY(-4px)}}
+.menu[hidden]{display:none}
+.menu button{display:grid;gap:2px;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px 12px;font:inherit;color:var(--text);cursor:pointer;transition:background .15s ease,transform .16s var(--ease-out)}
+.menu button b{font-size:14px!important;font-weight:500!important;line-height:1.3!important;font-family:inherit!important;font-variation-settings:normal!important;letter-spacing:0!important;color:inherit}.menu button small{color:var(--muted);font-size:11.5px;line-height:1.3}
+.menu button:active{transform:scale(.97)}
+.menu button:disabled{opacity:.5}
+.menu button.armed{background:var(--gold)!important;color:#241a00!important}.menu button.armed small{color:#241a00}
+@media (hover:hover) and (pointer:fine){.menu button:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}}
 .tools .hint,#boostRow{transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
 @starting-style{.tools .hint,#boostRow{opacity:0;transform:translateY(4px)}}.tools .hint.bad{color:var(--orange)}
 .tools .stack{display:grid;gap:20px;align-content:start}
@@ -1514,7 +1539,9 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
 
   _v_heating() {
     const s = (k) => this._slot(k);
-    return `${this._periodBar()}
+    const HT = ['ctl', 'stats'];
+    return `${this._tabs('heating', [['ctl', 'Valdymas'], ['stats', 'Statistika']])}
+<section data-tab="ctl" ${this._subTab('heating', HT) === 'ctl' ? '' : 'hidden'}>
 <article class="card diagram" data-more="${esc(s('hp_climate'))}">${this._edit('slots.hp_supply')}
 <svg viewBox="0 0 800 250">
  <rect x="40" y="55" width="160" height="150" rx="8" fill="#272a34" stroke="#414659"/>
@@ -1547,6 +1574,9 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
  ${this._stat('Sistemos slėgis', 'hp_pressure', 'rose', '', 'd4')}
 </div>
 ${this._heatCtl()}
+</section>
+<section data-tab="stats" ${this._subTab('heating', HT) === 'stats' ? '' : 'hidden'}>
+${this._periodBar()}
 ${this._sumHead()}
 <div class="kpis">
  ${this._kpiCard('h_el', 'Suvartota elektros', 'gold', 'd1', 'hp_today')}
@@ -1570,9 +1600,10 @@ ${this._sumHead()}
   <div class="label">Šiluminė galia dabar</div>${s('hp_thermal') ? this._bind(s('hp_thermal')) : '<div class="reading">—</div>'}
   <div class="split"><span>Šildymas <b data-ent="${esc(s('hp_thermal_heating'))}" class="val"><b>—</b><small></small></b></span><span>Karštas vanduo <b data-ent="${esc(s('hp_thermal_dhw'))}" class="val"><b>—</b><small></small></b></span></div>
   <div class="spark" data-spark="hp_thermal" data-color="#ffb38a"></div></article>
- <article class="card d3">${this._edit('slots.hp_cop_heating_month')}<h2>COP pagal laikotarpį</h2>
+ <article class="card d3 copt">${this._edit('slots.hp_cop_heating_month')}<div class="heading"><h2>COP pagal laikotarpį</h2>${this._copMenu()}</div>
   <div class="cmp head"><span></span><span>šiandien</span><span>vakar</span><span>šis mėn.</span><span>praėjęs</span></div>
   ${['heating', 'dhw', 'system'].map((k, i) => `<div class="cmp" data-cmp="hp_cop_${k}_month|hp_cop_${k}_last" data-day="hp_cop_${k}_today|hp_cop_${k}_yesterday" data-more="${esc(s('hp_cop_' + k + '_today'))}"><span>${['Šildymas', 'Karštas vanduo', 'Sistema'][i]}</span><span class="d t">—</span><span class="d y">—</span><b class="now">—</b><span class="prev">—</span></div>`).join('')}
+  <p class="hint" id="toolMsg" hidden></p>
   <div class="cmp yr"><span>SCOP šiais metais</span><b id="scopYear">—</b><span class="prev" title="Viessmann skaičiuotas sezoninis koeficientas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'Viessmann ' + nf(v, 1) : ''; })()}</span></div></article>
 </div>
 <article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
@@ -1580,7 +1611,8 @@ ${this._sumHead()}
  <div class="chart tall" data-chart="heat"></div></article>
 <article class="card chart-card">${this._edit('slots.hp_thermal')}<div class="heading"><h2>Šiluminė galia</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
  <div class="legend"><span style="--c:var(--orange)">Šildymas</span><span style="--c:var(--blue)">Karštas vanduo</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
- <div class="chart" data-chart="thermal"></div></article>`;
+ <div class="chart" data-chart="thermal"></div></article>
+</section>`;
   }
 
   _v_ventilation() {
@@ -2114,6 +2146,39 @@ ${sections}
   set _period(v) { this.__period = v; try { localStorage.setItem('observatorija-period', v); } catch { /* private mode */ } }
   _P() { return periodRange(this._period); }
   _pLabel(k = this._period) { return (PERIODS.find((x) => x[0] === k) || PERIODS[0])[1]; }
+  /** Sub-pages inside one view. The chosen tab is remembered per view. */
+  _subTab(view, keys) {
+    this._sub ||= (() => { try { return JSON.parse(localStorage.getItem('obs-sub') || '{}'); } catch { return {}; } })();
+    return keys.includes(this._sub[view]) ? this._sub[view] : keys[0];
+  }
+  _tabs(view, list) {
+    const cur = this._subTab(view, list.map((t) => t[0]));
+    return `<div class="vtabs" role="tablist" data-tabs="${view}">${list.map(([k, l, id]) => `<button role="tab" data-t="${k}" ${id ? `id="${id}"` : ''} aria-selected="${k === cur}">${l}</button>`).join('')}<i class="vtbar"></i></div>`;
+  }
+  _sec(view, k, keys, html) { return `<section data-tab="${k}" ${this._subTab(view, keys) === k ? '' : 'hidden'}>${html}</section>`; }
+  _placeTabBar(bar) {
+    const b = bar.querySelector('[aria-selected="true"]'), i = bar.querySelector('.vtbar');
+    if (b && i) { i.style.width = b.offsetWidth + 'px'; i.style.transform = `translateX(${b.offsetLeft}px)`; }
+  }
+  _wireTabs() {
+    const root = this.shadowRoot;
+    root.querySelectorAll('[data-tabs]').forEach((bar) => {
+      const view = bar.dataset.tabs;
+      requestAnimationFrame(() => { bar.classList.add('noanim'); this._placeTabBar(bar); requestAnimationFrame(() => bar.classList.remove('noanim')); });
+      bar.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => {
+        if (b.getAttribute('aria-selected') === 'true') return;
+        bar.querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-selected', x === b));
+        this._placeTabBar(bar);
+        this._sub[view] = b.dataset.t; try { localStorage.setItem('obs-sub', JSON.stringify(this._sub)); } catch { /* private mode */ }
+        // switching tabs is frequent: the content swaps instantly, only the indicator moves
+        root.querySelectorAll('#view section[data-tab]').forEach((sec) => { sec.hidden = sec.dataset.tab !== b.dataset.t; });
+        this._toTop();
+        this._wirePeriod(); this._drawCharts(false); this._fillPeriod();
+        if (view === 'labs') this._refreshLabs?.();
+      });
+    });
+  }
+
   _periodBar() {
     return `<div class="pbar" role="tablist" aria-label="Laikotarpis"><i class="pill"></i>${PERIODS.map(([k, l]) => `<button role="tab" data-period="${k}" aria-pressed="${k === this._period}">${l}</button>`).join('')}</div>`;
   }
@@ -2717,6 +2782,16 @@ ${sections}
   }
 
   _wireControls() {
+    this._wireTabs();
+    const mb = this.shadowRoot.getElementById('copMenuBtn'), menu = this.shadowRoot.getElementById('copMenu');
+    if (mb && menu) {
+      const close = () => { menu.hidden = true; mb.setAttribute('aria-expanded', 'false'); };
+      mb.onclick = (e) => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; mb.setAttribute('aria-expanded', String(open)); };
+      menu.onclick = (e) => e.stopPropagation();
+      if (!this._menuDoc) { this._menuDoc = true; this.shadowRoot.addEventListener('click', () => { const m = this.shadowRoot.getElementById('copMenu'); if (m && !m.hidden) { m.hidden = true; this.shadowRoot.getElementById('copMenuBtn')?.setAttribute('aria-expanded', 'false'); } }); }
+      menu.onkeydown = mb.onkeydown = (e) => { if (e.key === 'Escape') { close(); mb.focus(); } };
+    }
+    this.shadowRoot.querySelectorAll('[data-tool]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (b.dataset.confirm) this._confirm(b, () => this._tool(b.dataset.tool, b)); else this._tool(b.dataset.tool, b); });
     this.shadowRoot.querySelectorAll('[data-scene]').forEach((b) => b.onclick = () => {
       this._hass.callService('scene', 'turn_on', { entity_id: b.dataset.scene });
       // both rooms showing this scene light up right away
@@ -2975,7 +3050,10 @@ ${sections}
 
   _v_energy() {
     const gauge = (k, l, sub) => `<div class="eg"><svg viewBox="0 0 200 120"><path class="gtrack" d="M20 110 A80 80 0 0 1 180 110"/><path id="eg-${k}" class="garc" d="M20 110 A80 80 0 0 1 180 110" pathLength="100"/><text id="egv-${k}" x="100" y="100" text-anchor="middle" class="gval sm">—</text></svg><b>${l}</b><small id="egs-${k}">${sub}</small></div>`;
-    return `${this._periodBar()}
+    const ET = ['sum', 'el', 'dev', 'water'], sec = (k, h) => this._sec('energy', k, ET, h);
+    return `${this._tabs('energy', [['sum', 'Suvestinė'], ['el', 'Elektra'], ['dev', 'Prietaisai'], ['water', 'Vanduo', 'eWaterTab']])}
+${this._periodBar()}
+<section data-tab="sum" ${this._subTab('energy', ET) === 'sum' ? '' : 'hidden'}>
 <div class="egrid">
  <article class="card eflow d1"><div class="heading"><h2>Energijos paskirstymas</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
   <svg viewBox="0 0 520 330" class="flowsvg">
@@ -2990,19 +3068,22 @@ ${sections}
  <article class="card egauges d2"><h2>Rodikliai</h2>
   <div class="egs">${gauge('self', 'Saulės suvartota pačių', 'pagamintos energijos dalis, sunaudota namuose')}${gauge('suff', 'Savarankiškumas', 'namų poreikio dalis, padengta saule')}${gauge('neut', 'Tinklo balansas', 'atiduota į tinklą minus paimta')}</div></article>
 </div>
-<article class="card chart-card" style="margin-top:20px"><div class="heading"><h2>Elektros suvartojimas</h2><span class="unit" data-bunit="euse"></span></div>
+<article class="card" style="margin-top:20px"><div class="heading"><h2>Šaltiniai</h2><span class="unit" data-plabel="prev"></span></div><div id="eSources"></div></article>
+</section>
+<section data-tab="el" ${this._subTab('energy', ET) === 'el' ? '' : 'hidden'}>
+<article class="card chart-card"><div class="heading"><h2>Elektros suvartojimas</h2><span class="unit" data-bunit="euse"></span></div>
  <div class="legend"><span style="--c:var(--blue)">Iš tinklo</span><span style="--c:var(--gold)">Saulė namams</span><span style="--c:#c9a7ff">Į tinklą</span></div>
  <div class="chart tall" data-chart="euse"></div></article>
 <article class="card chart-card"><div class="heading"><h2>Saulės gamyba</h2><span class="unit" data-bunit="esol"></span></div>
  <div class="legend"><span style="--c:var(--gold)">Pagaminta</span><span style="--c:var(--primary)">Prognozė</span></div>
  <div class="chart" data-chart="esol"></div></article>
-<div class="lower-grid">
- <article class="card"><div class="heading"><h2>Šaltiniai</h2><span class="unit" data-plabel="prev"></span></div><div id="eSources"></div></article>
+</section>
+${sec('dev', `<div class="lower-grid devgrid">
  <article class="card"><div class="heading"><h2>Prietaisai</h2><span class="unit" id="eDevSum"></span></div><div id="eDevs"></div></article>
-</div>
-<article class="card chart-card" style="margin-top:20px"><div class="heading"><h2>Prietaisų suvartojimas</h2><span class="unit" data-bunit="edev"></span></div>
+ <article class="card chart-card"><div class="heading"><h2>Prietaisų suvartojimas</h2><span class="unit" data-bunit="edev"></span></div>
  <div class="legend" id="eDevLegend"></div><div class="chart" data-chart="edev"></div></article>
-<div id="eWaterWrap"></div>`;
+</div>`)}
+${sec('water', '<div id="eWaterWrap"></div><div class="empty" id="eWaterEmpty" hidden>Šiuo laikotarpiu vandens duomenų nėra.</div>')}`;
   }
 
   async _fillEnergy(P, tok) {
@@ -3099,6 +3180,8 @@ ${sections}
     // water
     const ww = root.getElementById('eWaterWrap');
     const wHas = E.water.some((d) => cur[d.stat_consumption]?.change > 0);
+    const wt = root.getElementById('eWaterTab'); if (wt) wt.hidden = !E.water.length;
+    const we = root.getElementById('eWaterEmpty'); if (we) we.hidden = wHas || !E.water.length;
     if (ww && !wHas) ww.innerHTML = '';
     if (ww && E.water.length && wHas) {
       if (!ww.firstChild) ww.innerHTML = `<div class="sumhead"><h2>Vanduo</h2><span id="eWaterSum"></span></div><div class="lower-grid"><article class="card chart-card"><div class="heading"><h2>Vandens suvartojimas</h2><span class="unit" data-bunit="ewat"></span></div><div class="chart" data-chart="ewat"></div></article><article class="card" id="eWaterList"></article></div>`;
@@ -3180,7 +3263,9 @@ ${sections}
     const ring = (k, l) => `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="rtrack"/><circle cx="60" cy="60" r="50" class="rarc" id="ring-${k}" pathLength="100" transform="rotate(-90 60 60)"/><text x="60" y="62" text-anchor="middle" class="rt" id="ringv-${k}">—</text><text x="60" y="82" text-anchor="middle" class="rl">${l}</text></svg><small id="rings-${k}"></small></div>`;
     const top = (k, l, color, d, more = '') => `<article class="card kpi c-${color} ${d}" id="lt-${k}" ${more ? `data-more="${esc(more)}"` : ''}><div class="label">${l}</div><div class="kv"><b>—</b><small></small></div><div class="ks"></div></article>`;
     const mbar = (k, i, l) => `<div class="mbar"><span>${l}</span><div class="bar"><i data-gbar="${k}" data-g="${i}"></i></div><b data-gv="${k}" data-g="${i}">—</b></div>`;
-    return `
+    const LT = ['srv', 'upd', 'tools'], sec = (k, h) => this._sec('labs', k, LT, h);
+    return `${this._tabs('labs', [['srv', 'Serveris'], ['upd', 'Atnaujinimai'], ['tools', 'Įrankiai']])}
+<section data-tab="srv" ${this._subTab('labs', LT) === 'srv' ? '' : 'hidden'}>
 <div class="labs-top">
  ${top('node', 'Proxmox', 'sage', 'd1', node?.status)}
  ${top('guests', 'Virtualios mašinos', 'blue', 'd2')}
@@ -3197,13 +3282,12 @@ ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2
  ${mbar('cpu', i, 'CPU')}${mbar('mem', i, 'RAM')}${mbar('disk', i, 'Diskas')}
  <div class="gnet" data-gnet="${i}"></div></article>`).join('')}</div>` : ''}
 <div class="lower-grid">
- <article class="card"><div class="heading"><h2>Atnaujinimai</h2><span class="unit" id="updCount"></span></div><div id="updList"></div></article>
- <div class="stack">
   <article class="card"><h2>Saugyklos</h2><div id="storList">${L.storage.length ? '' : '<div class="empty">Saugyklų sensorių nerasta.</div>'}</div></article>
   <article class="card"><h2>Atsarginės kopijos</h2><div id="bakList"></div></article>
- </div>
 </div>
-${this._v_tools()}`;
+</section>
+${sec('upd', '<article class="card wide"><div class="heading"><h2>Atnaujinimai</h2><span class="unit" id="updCount"></span></div><div id="updList"></div></article>')}
+${sec('tools', this._v_tools())}`;
   }
 
   /** Restart-type buttons of devices (Shelly, ESPHome, UniFi, Proxmox …). */
@@ -3218,20 +3302,27 @@ ${this._v_tools()}`;
       .sort((x, y) => x.name.localeCompare(y.name, 'lt'));
   }
 
+  /** Heat-pump COP tools, next to the numbers they change. */
+  _copMenu() {
+    const copIds = Object.keys(this.config.slots || {}).filter((k) => /^hp_(cop|scop)_/.test(k)).map((k) => this._slot(k)).filter((i) => this._st(i));
+    const hasMeters = !!(this._st('sensor.vitocal_el_heating_month') && this._st('sensor.e3_vitocal_heating_electricity_consumption_this_month'));
+    return `<div class="menuwrap"><button class="icon-btn mbtn" id="copMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="COP veiksmai">⋯</button>
+ <div class="menu" id="copMenu" role="menu" hidden>
+  <button role="menuitem" data-tool="cop" ${copIds.length ? '' : 'disabled'}><b>Perskaičiuoti COP</b><small>paketo jutikliai ir statistika</small></button>
+  <button role="menuitem" data-tool="vicare"><b>Atnaujinti ViCare duomenis</b><small>naujausia elektra ir temperatūros</small></button>
+  ${hasMeters ? '<button role="menuitem" data-tool="calib" data-confirm="1"><b class="cl">Sulyginti su Viessmann</b><small>šildymo skaitikliai nuo mėnesio pradžios</small></button>' : ''}
+ </div></div>`;
+  }
+
   _v_tools() {
     const s = (k) => this._slot(k);
     const copIds = Object.keys(this.config.slots || {}).filter((k) => /^hp_(cop|scop)_/.test(k)).map(s).filter((i) => this._st(i));
     const hasMeters = !!(this._st('sensor.vitocal_el_heating_month') && this._st('sensor.e3_vitocal_heating_electricity_consumption_this_month'));
     const btns = this._restartButtons();
     const row = (title, sub, btn) => `<div class="upd tool"><div class="un"><b>${title}</b><small>${sub}</small></div>${btn}</div>`;
-    return `<div class="sumhead"><h2>Įrankiai</h2></div>
-<div class="lower-grid tools">
+    void copIds; void hasMeters;
+    return `<div class="lower-grid tools">
  <div class="stack">
-  <article class="card"><h2>Šilumos siurblio COP</h2>
-   ${row('Perskaičiuoti COP', 'Perskaičiuoja paketo jutiklius ir statistiką', `<button class="mini" data-tool="cop" ${copIds.length ? '' : 'disabled'}>Perskaičiuoti</button>`)}
-   ${row('Atnaujinti ViCare duomenis', 'Paprašo Viessmann naujausių elektros ir temperatūrų reikšmių', '<button class="mini" data-tool="vicare">Atnaujinti</button>')}
-   ${hasMeters ? row('Sulyginti mėnesio elektrą su Viessmann', 'Šildymo elektros ir šilumos mėnesio bei metų skaitiklius sulygina nuo mėnesio pradžios', '<button class="mini" data-tool="calib" data-confirm="1">Sulyginti</button>') : ''}
-   <p class="hint" id="toolMsg" hidden></p></article>
   <article class="card"><h2>Home Assistant</h2>
    ${row('Tikrinti konfigūraciją', 'Patikrina YAML prieš perkraunant', '<button class="mini" data-tool="check">Tikrinti</button>')}
    ${row('Perkrauti YAML', 'Šablonai, automatizacijos, skriptai – be pilno perkrovimo', '<button class="mini" data-tool="reload" data-confirm="1">Perkrauti</button>')}
@@ -3245,8 +3336,8 @@ ${this._v_tools()}`;
 
   async _tool(kind, btn) {
     const s = (k) => this._slot(k), msg = (id, t, bad) => { const el = this.shadowRoot.getElementById(id); if (el) { el.hidden = !t; el.textContent = t; el.classList.toggle('bad', !!bad); } };
-    const done = (t) => { btn.disabled = false; btn.textContent = t; setTimeout(() => { btn.textContent = btn._label; }, 2500); };
-    btn._label = btn._label || btn.textContent; btn.disabled = true; btn.textContent = '…';
+    const done = (t) => { btn.disabled = false; btn.textContent = t; setTimeout(() => { btn.innerHTML = btn._label; }, 2500); };
+    btn._label = btn._label || btn.innerHTML; btn.disabled = true; btn.textContent = '…';
     try {
       if (kind === 'cop') {
         const ids = Object.keys(this.config.slots || {}).filter((k) => /^hp_(cop|scop)_/.test(k)).map(s).filter((i) => this._st(i));
@@ -3313,7 +3404,6 @@ ${this._v_tools()}`;
     });
     list.addEventListener('click', (e) => { const r = e.target.closest('[data-uinfo]'); if (r && !e.target.closest('button')) this._more(r.dataset.uinfo); });
     const root = this.shadowRoot;
-    root.querySelectorAll('[data-tool]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (b.dataset.confirm) this._confirm(b, () => this._tool(b.dataset.tool, b)); else this._tool(b.dataset.tool, b); });
     const rb = root.getElementById('rbList');
     rb?.addEventListener('click', (e) => {
       const p = e.target.closest('[data-press]');

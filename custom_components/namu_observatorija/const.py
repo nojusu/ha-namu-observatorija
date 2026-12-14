@@ -1,6 +1,6 @@
 """Constants for Namų observatorija."""
 DOMAIN = "namu_observatorija"
-VERSION = "0.8.23"
+VERSION = "0.9.0"
 URL_BASE = "/namu_observatorija_static"
 PANEL_URL = "observatorija"
 PANEL_ELEMENT = "namu-observatorija-panel"
