@@ -73,5 +73,10 @@ savarankiškumas, tinklo balansas), suvartojimo ir saulės gamybos (su prognoze)
 Versija laikoma tik `manifest.json` (`"version"`). Python ją pasiima iš manifesto, o panelė ir `floorplan.js` – iš įkėlimo adreso (`?v=…`),
 todėl naršyklė visada gauna naują JS. Pakeisk versiją `manifest.json`, tada perkrauk HA.
 
+### Leidimai (releases)
+Kai į `main` patenka pakeista `manifest.json` versija, GitHub Actions („Release“) pats sukuria žymę `v<versija>`
+ir GitHub release su automatinėmis pastabomis. Jei tokia žymė jau yra, nieko nedaro. Paleisti galima ir ranka
+(Actions → Release → Run workflow). Kiekvienas PR ir `main` tikrinami su hassfest ir HACS validacija („Validate“).
+
 ## Diegimas per HACS
 HACS → ⋮ → **Custom repositories** → `https://github.com/nojusu/ha-namu-observatorija`, kategorija **Integration** → Download → perkrauk HA.
