@@ -70,7 +70,8 @@ savarankiškumas, tinklo balansas), suvartojimo ir saulės gamybos (su prognoze)
   atidaryti garažo vartai, atnaujinimai, sena atsarginė kopija, beveik pilna VM atmintis.
 
 ## Atnaujinimas
-Pakeisk `www/observatorija-panel.js` ir `manifest.json`/`const.py` versiją, tada perkrauk HA.
+Versija laikoma tik `manifest.json` (`"version"`). Python ją pasiima iš manifesto, o panelė ir `floorplan.js` – iš įkėlimo adreso (`?v=…`),
+todėl naršyklė visada gauna naują JS. Pakeisk versiją `manifest.json`, tada perkrauk HA.
 
 ## Diegimas per HACS
-HACS → ⋮ → **Custom repositories** → `https://github.com/nojusu/ha-namu-obsservatorija`, kategorija **Integration** → Download → perkrauk HA.
+HACS → ⋮ → **Custom repositories** → `https://github.com/nojusu/ha-namu-observatorija`, kategorija **Integration** → Download → perkrauk HA.

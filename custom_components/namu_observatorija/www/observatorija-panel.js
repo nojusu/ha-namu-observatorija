@@ -3,8 +3,10 @@
  * Visual language inspired by PRMGR Observatory Starter (MIT, © PRMGR project).
  * Not affiliated with or endorsed by PRMGR.
  */
-import { autoLink, isoScene, isoUpdate, ISO_CSS } from './floorplan.js?v=0.9.1';
-const VERSION = '0.9.1';
+// Version comes from manifest.json: Python loads this file as observatorija-panel.js?v=<version>.
+// floorplan.js is imported with the same ?v= so it is the same module HA already loaded as an extra JS URL.
+const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
+const { autoLink, isoScene, isoUpdate, ISO_CSS } = await import(`./floorplan.js?v=${VERSION}`);
 const WS = 'namu_observatorija';
 
 /* ------------------------------------------------------------------ schema */
