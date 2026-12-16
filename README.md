@@ -69,6 +69,19 @@ savarankiškumas, tinklo balansas), suvartojimo ir saulės gamybos (su prognoze)
   Taisykles (objektas, sąlyga, tekstas) keisk Nustatymuose → Pranešimai. Automatiniai: signalizacija, žmogus kameroje,
   atidaryti garažo vartai, atnaujinimai, sena atsarginė kopija, beveik pilna VM atmintis.
 
+## Išdėstymo atsarginės kopijos
+Prieš išsaugant išdėstymas patikrinamas (tuščias ar netinkamo formato neįrašomas), o ankstesnis išdėstymas
+nukeliamas į `.storage/namu_observatorija.config.backups` (laikomos 10 paskutinių kopijų).
+Atkurti galima iš naršyklės konsolės, atidarius HA kaip administratorius:
+
+```js
+const hass = document.querySelector('home-assistant').hass;
+await hass.callWS({ type: 'namu_observatorija/config/backups' });            // sąrašas, naujausia – 0
+await hass.callWS({ type: 'namu_observatorija/config/restore', index: 0 });  // atkuria, dabartinė irgi išsaugoma
+```
+
+Po atkūrimo perkrauk puslapį.
+
 ## Atnaujinimas
 Versija laikoma tik `manifest.json` (`"version"`). Python ją pasiima iš manifesto, o panelė ir `floorplan.js` – iš įkėlimo adreso (`?v=…`),
 todėl naršyklė visada gauna naują JS. Pakeisk versiją `manifest.json`, tada perkrauk HA.
