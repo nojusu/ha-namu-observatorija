@@ -88,6 +88,17 @@ await hass.callWS({ type: 'namu_observatorija/config/restore', index: 0 });  // 
 
 Po atkūrimo perkrauk puslapį.
 
+## Kodo struktūra
+`custom_components/namu_observatorija/www/`:
+- `observatorija-panel.js` – įėjimo taškas: panelės elementas, įkėlimas, piešimas, navigacija, bendri pagalbiniai metodai.
+- `panel/const.js` (slotai, numatytieji, navigacija), `panel/util.js` (formatavimas, laikotarpiai), `panel/styles.js` (CSS), `panel/scene.js` (numatytasis namo SVG).
+- `panel/views/*.js` – po failą kiekvienam rodiniui (Apžvalga, Energija, Kambariai, Apsauga, Planas, Šildymas, Vėdinimas, Labs, Istorija, Nustatymai).
+- `panel/period.js`, `panel/notes.js`, `panel/controls.js`, `panel/charts.js` – laikotarpiai ir statistika, pranešimai, valdikliai, grafikai.
+- `floorplan.js` – namo planas ir plano kortelė.
+
+Rodinių failai eksportuoja panelės metodus, kurie įėjimo taške priskiriami klasei. Visi moduliai įkeliami su tuo pačiu `?v=<versija>`,
+todėl po atnaujinimo naršyklė niekada nesumaišo naujų ir senų failų. Kompiliavimo žingsnio nėra.
+
 ## Atnaujinimas
 Versija laikoma tik `manifest.json` (`"version"`). Python ją pasiima iš manifesto, o panelė ir `floorplan.js` – iš įkėlimo adreso (`?v=…`),
 todėl naršyklė visada gauna naują JS. Pakeisk versiją `manifest.json`, tada perkrauk HA.
