@@ -5,6 +5,8 @@ in Home Assistant storage, so it can be edited from the UI.
 """
 from __future__ import annotations
 
+import copy
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +16,7 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
@@ -26,6 +29,34 @@ from .const import (
     URL_BASE,
 )
 
+BACKUP_KEY = f"{STORAGE_KEY}.backups"
+BACKUP_COUNT = 10
+
+_LIST_OF_DICTS = vol.All(list, [dict])
+
+# Only the shape of the known top-level keys is checked; anything else is kept
+# as is, so newer panel versions can add keys without touching Python.
+CONFIG_SCHEMA_SAVE = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("title"): str,
+            vol.Optional("subtitle"): str,
+            vol.Optional("slots"): dict,
+            vol.Optional("security"): dict,
+            vol.Optional("iso"): dict,
+            vol.Optional("pv"): _LIST_OF_DICTS,
+            vol.Optional("rooms"): _LIST_OF_DICTS,
+            vol.Optional("actions"): _LIST_OF_DICTS,
+            vol.Optional("alerts"): _LIST_OF_DICTS,
+            vol.Optional("tiles"): _LIST_OF_DICTS,
+            vol.Optional("alerts_builtin"): bool,
+            vol.Optional("floorplan"): vol.Any(None, dict),
+        },
+        extra=vol.ALLOW_EXTRA,
+    ),
+    vol.Length(min=1, msg="config is empty"),
+)
+
 STATIC_FLAG = f"{DOMAIN}_static_registered"
 
 
@@ -33,7 +64,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up the panel from a config entry."""
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     config = await store.async_load() or {}
-    hass.data[DOMAIN] = {"store": store, "config": config}
+    backups: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, BACKUP_KEY)
+    hass.data[DOMAIN] = {"store": store, "config": config, "backups": backups}
     # The only place the version lives is manifest.json; it also busts the
     # browser cache via the ?v= query on the JS URLs below.
     version = str((await async_get_integration(hass, DOMAIN)).version)
@@ -64,6 +96,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     websocket_api.async_register_command(hass, ws_get_config)
     websocket_api.async_register_command(hass, ws_save_config)
+    websocket_api.async_register_command(hass, ws_list_backups)
+    websocket_api.async_register_command(hass, ws_restore_backup)
     return True
 
 
@@ -85,6 +119,21 @@ def ws_get_config(hass: HomeAssistant, connection, msg: dict) -> None:
     connection.send_result(msg["id"], data["config"])
 
 
+async def _async_backup_and_save(data: dict, new_config: dict) -> None:
+    """Keep the current layout in the backup store, then write the new one."""
+    old = data["config"]
+    if old and old != new_config:
+        store: Store = data["backups"]
+        saved = await store.async_load() or {}
+        items = [
+            {"saved_at": datetime.now(timezone.utc).isoformat(), "config": old},
+            *saved.get("items", []),
+        ][:BACKUP_COUNT]
+        await store.async_save({"items": items})
+    data["config"] = new_config
+    await data["store"].async_save(new_config)
+
+
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
@@ -94,11 +143,67 @@ def ws_get_config(hass: HomeAssistant, connection, msg: dict) -> None:
 )
 @websocket_api.async_response
 async def ws_save_config(hass: HomeAssistant, connection, msg: dict) -> None:
-    """Save the dashboard layout edited in the UI."""
+    """Save the dashboard layout edited in the UI.
+
+    The data is checked first, and the layout it replaces is kept in
+    .storage/namu_observatorija.config.backups (last 10).
+    """
     data = hass.data.get(DOMAIN)
     if data is None:
         connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
         return
-    data["config"] = msg["config"]
-    await data["store"].async_save(msg["config"])
+    try:
+        config = CONFIG_SCHEMA_SAVE(copy.deepcopy(msg["config"]))
+    except vol.Invalid as err:
+        connection.send_error(
+            msg["id"], "invalid_format", f"Netinkama konfigūracija: {err}"
+        )
+        return
+    await _async_backup_and_save(data, config)
     connection.send_result(msg["id"], {"saved": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/config/backups"})
+@websocket_api.async_response
+async def ws_list_backups(hass: HomeAssistant, connection, msg: dict) -> None:
+    """List saved backups, newest first (index, time, size of the layout)."""
+    data = hass.data.get(DOMAIN)
+    if data is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    saved = await data["backups"].async_load() or {}
+    connection.send_result(
+        msg["id"],
+        [
+            {
+                "index": i,
+                "saved_at": item["saved_at"],
+                "has_floorplan": bool(item["config"].get("floorplan")),
+            }
+            for i, item in enumerate(saved.get("items", []))
+        ],
+    )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/config/restore",
+        vol.Required("index"): cv.positive_int,
+    }
+)
+@websocket_api.async_response
+async def ws_restore_backup(hass: HomeAssistant, connection, msg: dict) -> None:
+    """Put a backup back as the current layout (the current one is backed up)."""
+    data = hass.data.get(DOMAIN)
+    if data is None:
+        connection.send_error(msg["id"], "not_loaded", "Integration is not loaded")
+        return
+    saved = await data["backups"].async_load() or {}
+    items = saved.get("items", [])
+    if msg["index"] >= len(items):
+        connection.send_error(msg["id"], "not_found", "No such backup")
+        return
+    await _async_backup_and_save(data, items[msg["index"]]["config"])
+    connection.send_result(msg["id"], {"restored": True})
