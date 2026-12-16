@@ -1,0 +1,47 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          # brands: the integration is not in home-assistant/brands yet.
+          # description/topics: set these on GitHub once the repo is public,
+          # then drop them from this list.
+          ignore: brands description topics
+          comment: false
+
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check manifest.json version
+        run: |
+          version=$(jq -r .version custom_components/namu_observatorija/manifest.json)
+          echo "manifest.json version: $version"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error file=custom_components/namu_observatorija/manifest.json::version must look like 1.2.3, got '$version'"
+            exit 1
+          fi
