@@ -75,18 +75,17 @@ savarankiškumas, tinklo balansas), suvartojimo ir saulės gamybos (su prognoze)
   Taisykles (objektas, sąlyga, tekstas) keisk Nustatymuose → Pranešimai. Automatiniai: signalizacija, žmogus kameroje,
   atidaryti garažo vartai, atnaujinimai, sena atsarginė kopija, beveik pilna VM atmintis.
 
-## Išdėstymo atsarginės kopijos
-Prieš išsaugant išdėstymas patikrinamas (tuščias ar netinkamo formato neįrašomas), o ankstesnis išdėstymas
-nukeliamas į `.storage/namu_observatorija.config.backups` (laikomos 10 paskutinių kopijų).
-Atkurti galima iš naršyklės konsolės, atidarius HA kaip administratorius:
+## Išdėstymo eksportas, importas ir atsarginės kopijos
+Nustatymai → **Eksportas ir importas**:
+- **Eksportuoti į failą** – visas išdėstymas (sensoriai, kambariai, plytelės, pranešimai, kameros, pasirinktinai ir grindų planas)
+  į `observatorija-<data>.json`. Faile įrašoma ir panelės versija bei data.
+- **Importuoti iš failo** – failas patikrinamas (formatas, versija, laukų tipai), parodoma, kas jame yra ir kurių objektų
+  šiame Home Assistant nerasta. Galima pasirinkti tik dalis (pvz. tik kambarius ar tik grindų planą) – kitos lieka kaip buvo.
+  Tinka ir senesni eksportai (be versijos antraštės).
+- **Ankstesnės versijos** – prieš kiekvieną išsaugojimą, importą ar atkūrimą esamas išdėstymas nukeliamas į
+  `.storage/namu_observatorija.config.backups` (laikomos 10 paskutinių). Bet kurią galima atkurti vienu mygtuku.
 
-```js
-const hass = document.querySelector('home-assistant').hass;
-await hass.callWS({ type: 'namu_observatorija/config/backups' });            // sąrašas, naujausia – 0
-await hass.callWS({ type: 'namu_observatorija/config/restore', index: 0 });  // atkuria, dabartinė irgi išsaugoma
-```
-
-Po atkūrimo perkrauk puslapį.
+Serveris irgi tikrina kiekvieną išsaugomą išdėstymą (tuščias ar netinkamo formato neįrašomas).
 
 ## Kodo struktūra
 `custom_components/namu_observatorija/www/`:
@@ -94,6 +93,7 @@ Po atkūrimo perkrauk puslapį.
 - `panel/const.js` (slotai, numatytieji, navigacija), `panel/util.js` (formatavimas, laikotarpiai), `panel/styles.js` (CSS), `panel/scene.js` (numatytasis namo SVG).
 - `panel/views/*.js` – po failą kiekvienam rodiniui (Apžvalga, Energija, Kambariai, Apsauga, Planas, Šildymas, Vėdinimas, Labs, Istorija, Nustatymai).
 - `panel/period.js`, `panel/notes.js`, `panel/controls.js`, `panel/charts.js` – laikotarpiai ir statistika, pranešimai, valdikliai, grafikai.
+- `panel/transfer.js` – išdėstymo failo formatas, tikrinimas ir importas dalimis.
 - `floorplan.js` – namo planas ir plano kortelė.
 
 Rodinių failai eksportuoja panelės metodus, kurie įėjimo taške priskiriami klasei. Visi moduliai įkeliami su tuo pačiu `?v=<versija>`,

@@ -3,12 +3,14 @@
 // Same ?v= as this file, so a new version never mixes with cached modules.
 const Q = `?v=${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
 const { WS, SLOTS, DEFAULTS, COLORS } = await import(`../const.js${Q}`);
-const { ents, esc, clone, getPath, setPath, fmtVal, mergeDefaults } = await import(`../util.js${Q}`);
+const { ents, esc, clone, getPath, setPath, fmtVal, mergeDefaults, ltD, relT } = await import(`../util.js${Q}`);
+const T = await import(`../transfer.js${Q}`);
+const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
 export default {
   /* ----------------------------------------------------------- settings */
   _v_settings() {
-    if (!this._draft) this._draft = clone(this.config);
+    if (!this._draft) { this._draft = clone(this.config); this._setMsg = null; }
     const d = this._draft;
     const field = (path, label, doms, hint) => {
       const val = getPath(d, path) || '';
@@ -54,10 +56,9 @@ ${sections}
 <article class="card" data-field="actions"><div class="eyebrow">GREITI VEIKSMAI</div><h2>Mygtukai apžvalgoje</h2>
  ${(d.actions || []).map((a, i) => `<div class="tilerow"><input data-path="actions.${i}.label" value="${esc(a.label)}" placeholder="Pavadinimas"><input data-path="actions.${i}.entity" list="dl-any" value="${esc(a.entity)}" placeholder="objektas"><input data-path="actions.${i}.icon" value="${esc(a.icon || '')}" placeholder="mdi:…"><button data-del="actions" data-i="${i}">Šalinti</button></div>`).join('')}
  <button data-new="actions" style="margin-top:12px;font-size:11px">+ Veiksmas</button></article>
-<article class="card"><div class="eyebrow">ATSARGINĖ KOPIJA</div><h2>Eksportas ir atkūrimas</h2>
- <div class="actions"><button id="exportBtn">Eksportuoti JSON</button><label class="button" style="font-size:11px;padding:7px 10px">Importuoti JSON<input type="file" id="importBtn" accept=".json" hidden></label><button id="resetBtn">Atkurti numatytuosius</button></div></article>
+${this._transferCard(d)}
 </div>
-<div class="savebar"><span class="msg" id="saveMsg">Pakeitimai neišsaugoti, kol nepaspausi „Išsaugoti“.</span><div class="actions"><button id="cancelBtn">Atšaukti</button><button class="primary" id="saveBtn">Išsaugoti</button></div></div>`;
+<div class="savebar"><span class="msg" id="saveMsg">${esc(this._setMsg || 'Pakeitimai neišsaugoti, kol nepaspausi „Išsaugoti“.')}</span><div class="actions"><button id="cancelBtn">Atšaukti</button><button class="primary" id="saveBtn">Išsaugoti</button></div></div>`;
   },
 
   _datalists() {
@@ -79,7 +80,8 @@ ${sections}
   _wireSettings() {
     const root = this.shadowRoot;
     const d = this._draft;
-    const msg = (t) => { root.getElementById('saveMsg').textContent = t; };
+    // kept on the element so it survives re-renders (e.g. the backup list loading right after an import)
+    const msg = (t) => { this._setMsg = t; root.getElementById('saveMsg').textContent = t; };
     const rerender = () => { const sy = window.scrollY; this._render(); window.scrollTo(0, sy); };
     const preview = (path) => {
       const el = root.querySelector(`[data-prev="${path}"]`);
@@ -125,21 +127,13 @@ ${sections}
     };
     const bi = root.getElementById('builtinAlerts');
     if (bi) bi.onchange = () => { d.alerts_builtin = bi.checked; msg('Yra neišsaugotų pakeitimų.'); };
-    root.getElementById('cancelBtn').onclick = () => { this._draft = null; this._go('overview'); };
+    root.getElementById('cancelBtn').onclick = () => { this._draft = null; this._setMsg = null; this._import = null; this._go('overview'); };
     root.getElementById('resetBtn').onclick = () => { this._draft = clone(DEFAULTS); rerender(); };
-    root.getElementById('exportBtn').onclick = () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
-      a.download = 'observatorija.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    };
-    root.getElementById('importBtn').onchange = async (e) => {
-      try { const j = JSON.parse(await e.target.files[0].text()); this._draft = mergeDefaults(j); rerender(); }
-      catch (err) { msg('Netinkamas JSON: ' + err.message); }
-    };
+    this._wireTransfer(msg, rerender);
     root.getElementById('saveBtn').onclick = async () => {
       try {
         await this._hass.callWS({ type: `${WS}/config/save`, config: d });
-        this.config = mergeDefaults(clone(d)); this._draft = null; this._histCache.clear();
+        this.config = mergeDefaults(clone(d)); this._draft = null; this._setMsg = null; this._histCache.clear();
         this._editing = false; this._go('overview');
       } catch (err) { msg('Nepavyko išsaugoti: ' + (err.message || err.code || err)); }
     };
@@ -148,5 +142,94 @@ ${sections}
       const el = root.querySelector(`[data-field="${f}"]`);
       if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('input')?.focus({ preventScroll: true }); }
     }
+  },
+
+  /* ------------------------------------------------- export / import / backups */
+  _transferCard(d) {
+    const imp = this._import;
+    let preview = '';
+    if (imp) {
+      const sum = T.summarize(imp.config), have = T.sectionsIn(imp.config);
+      const pick = imp.pick || (imp.pick = new Set(have));
+      const cnt = { general: sum.general, slots: sum.slots ? `${sum.slots} sens.` : '', rooms: sum.rooms || '', overview: sum.overview || '', alerts: sum.alerts || '', security: sum.security ? `${sum.security} kam.` : '', floorplan: sum.floorplan ? 'yra' : '' };
+      const missing = T.entitiesIn(Object.fromEntries(Object.entries(imp.config).filter(([k]) => T.SECTIONS.some(([s, , keys]) => pick.has(s) && keys.includes(k))))).filter((e) => !this._st(e));
+      const dirty = JSON.stringify(d) !== JSON.stringify(this.config);
+      const from = [imp.name, imp.meta.version && `v${imp.meta.version}`, imp.meta.exported_at && Number.isFinite(Date.parse(imp.meta.exported_at)) && ltD(Date.parse(imp.meta.exported_at), 'dt')].filter(Boolean).join(' · ');
+      preview = `<div class="impprev" style="margin-top:16px;padding-top:16px;border-top:1px solid #414659">
+ <h2 style="font-size:16px">Ką importuoti</h2><p style="font-size:13px;margin:4px 0 12px">${esc(from)}</p>
+ <div class="actions">${T.SECTIONS.filter(([k]) => have.includes(k)).map(([k, l]) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-imppick="${k}" ${pick.has(k) ? 'checked' : ''} style="width:auto"> ${esc(l)}${cnt[k] ? ` <small>${esc(String(cnt[k]))}</small>` : ''}</label>`).join('')}</div>
+ ${missing.length ? `<p style="font-size:13px;margin:14px 0 8px">Šiame Home Assistant nerasta ${missing.length} ${missing.length === 1 ? 'objektas' : 'objektų'} – jie bus rodomi kaip „—“, kol nepakeisi:</p><div class="elist">${missing.slice(0, 40).map((e) => `<span class="chip na"><span>${esc(e)}</span></span>`).join('')}${missing.length > 40 ? `<span class="chip"><span>+${missing.length - 40}</span></span>` : ''}</div>` : '<p style="font-size:13px;margin:14px 0 0">Visi objektai šiame Home Assistant rasti.</p>'}
+ <p style="font-size:13px;margin:14px 0 12px">Dabartinis išdėstymas prieš importą bus išsaugotas atsarginėse kopijose – jį galėsi atkurti žemiau.${dirty ? ' <b style="color:var(--orange)">Neišsaugoti pakeitimai šiame puslapyje bus prarasti.</b>' : ''}</p>
+ <div class="actions"><button id="impDo" ${pick.size ? '' : 'disabled'}>Importuoti</button><button id="impCancel">Atšaukti</button></div></div>`;
+    }
+    const bk = this._backups;
+    const backups = !bk ? '<p style="font-size:13px;margin:0">Kraunama…</p>'
+      : bk.error ? `<p style="font-size:13px;margin:0">Nepavyko nuskaityti (${esc(bk.error)}).</p>`
+        : !bk.items.length ? '<p style="font-size:13px;margin:0">Kol kas nėra – kopija atsiranda, kai išdėstymas pakeičiamas.</p>'
+          : bk.items.map((b) => { const t = Date.parse(b.saved_at); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span style="font-size:13px">${esc(ltD(t, 'dt'))} <small style="color:var(--muted)">· ${esc(relT(t))}${b.has_floorplan ? ' · su grindų planu' : ''}</small></span><span class="actions"><button data-restore="${b.index}">Atkurti</button></span></div>`; }).join('');
+    return `<article class="card" data-field="transfer"><div class="eyebrow">ATSARGINĖ KOPIJA</div><h2>Eksportas ir importas</h2>
+ <p style="font-size:13px">Išdėstymas (kurie sensoriai kur rodomi, kambariai, pranešimai, planas) – vienas JSON failas. Juo galima persikelti į kitą Home Assistant arba pasidalinti.</p>
+ <div class="actions"><button id="exportBtn">Eksportuoti į failą</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="exportPlan" ${d.floorplan ? 'checked' : 'disabled'} style="width:auto"> su grindų planu</label><label class="button" style="font-size:11px;padding:7px 10px">Importuoti iš failo<input type="file" id="importBtn" accept=".json,application/json" hidden></label><button id="resetBtn">Atkurti numatytuosius</button></div>
+ ${preview}
+ <h2 style="font-size:16px;margin-top:22px">Ankstesnės versijos</h2>
+ <p style="font-size:13px;margin:4px 0 10px">Paskutinės 10 išsaugotų versijos. Atkuriant dabartinė irgi išsaugoma.</p>
+ <div id="backupList">${backups}</div></article>`;
+  },
+
+  async _loadBackups(rerender) {
+    try { this._backups = { items: await this._hass.callWS({ type: `${WS}/config/backups` }) }; } catch (e) { this._backups = { error: e.message || e.code || String(e), items: [] }; }
+    if (this._view === 'settings') rerender();
+  },
+
+  /** Save a whole layout right away (import / restore), then show it. The server keeps the previous one as a backup. */
+  async _applyLayout(cfg, done, save = true) {
+    if (save) await this._hass.callWS({ type: `${WS}/config/save`, config: cfg });
+    this.config = mergeDefaults(clone(cfg)); this._draft = null; this._histCache.clear(); this._pCache?.clear();
+    this._import = null; this._backups = null;
+    done();
+  },
+
+  _wireTransfer(msg, rerender) {
+    const root = this.shadowRoot, d = this._draft;
+    if (!this._backups && !this._backupsBusy) { this._backupsBusy = true; this._loadBackups(rerender).finally(() => { this._backupsBusy = false; }); }
+    root.getElementById('exportBtn').onclick = () => {
+      const data = T.buildExport(d, { version: VERSION, floorplan: root.getElementById('exportPlan')?.checked });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = T.exportName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    root.getElementById('importBtn').onchange = async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        if (f.size > 5e6) throw new Error('failas per didelis (daugiau nei 5 MB)');
+        const { config, meta } = T.parseImport(await f.text());
+        this._import = { config, meta, name: f.name };
+        rerender();
+        root.querySelector('.impprev')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch (err) { this._import = null; rerender(); msg('Netinkamas failas: ' + err.message); }
+    };
+    root.querySelectorAll('[data-imppick]').forEach((c) => c.onchange = () => { const p = this._import.pick; if (c.checked) p.add(c.dataset.imppick); else p.delete(c.dataset.imppick); rerender(); });
+    const cancel = root.getElementById('impCancel');
+    if (cancel) cancel.onclick = () => { this._import = null; rerender(); };
+    const doBtn = root.getElementById('impDo');
+    if (doBtn) doBtn.onclick = async () => {
+      const imp = this._import;
+      const cfg = T.mergeSections(this.config, imp.config, [...imp.pick]);
+      const errs = T.checkShape(cfg);
+      if (errs.length) { msg('Netinkamas failas: ' + errs.join('; ')); return; }
+      doBtn.disabled = true; doBtn.textContent = '…';
+      try { await this._applyLayout(cfg, () => { rerender(); msg('Importuota ir išsaugota. Ankstesnis išdėstymas – atsarginėse kopijose.'); }); }
+      catch (err) { doBtn.disabled = false; doBtn.textContent = 'Importuoti'; msg('Nepavyko importuoti: ' + (err.message || err.code || err)); }
+    };
+    root.querySelectorAll('[data-restore]').forEach((b) => b.onclick = () => this._confirm(b, async () => {
+      b.disabled = true;
+      try {
+        await this._hass.callWS({ type: `${WS}/config/restore`, index: +b.dataset.restore });
+        const cfg = await this._hass.callWS({ type: `${WS}/config/get` });
+        await this._applyLayout(cfg, () => {}, false);
+      } catch (err) { b.disabled = false; msg('Nepavyko atkurti: ' + (err.message || err.code || err)); return; }
+      rerender(); msg('Atkurta ankstesnė versija.');
+    }, 'Tikrai atkurti?'));
   },
 };
