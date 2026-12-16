@@ -19,6 +19,7 @@ export default {
       if (kind === 'thermal') jobs.push(this._chart(el, [[s('hp_thermal_heating') || s('hp_thermal'), '#ffb38a', 'Šildymas'], [s('hp_thermal_dhw'), '#b5c4ff', 'Karštas vanduo']], P, s('hp_compressor')));
       if (kind === 'heat') jobs.push(this._chart(el, [[s('hp_hot_water'), '#ffb38a', 'Karštas vanduo'], [s('hp_supply'), '#f5c56b', 'Tiekimas'], [s('hp_outdoor'), '#b5c4ff', 'Lauke']], P, s('hp_compressor')));
       if (kind === 'vent') jobs.push(this._chart(el, [[s('hrv_supply_temp'), '#f5c56b', 'Į kambarius'], [s('hrv_outdoor'), '#b5c4ff', 'Lauke'], [s('hrv_exhaust_temp'), '#88d1ec', 'Laukan']], P));
+      if (kind === 'copout') jobs.push(this._copOutdoor(el));
       if (kind === 'hist') jobs.push(this._histView(el));
       // energy charts are drawn by _fillEnergy (they share one statistics request)
     }

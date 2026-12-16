@@ -59,6 +59,14 @@ homeassistant:
 ```
 Arba geriau – tiesiai Modbus sensorių aprašyme (`state_class: measurement`). Statistika pradės kauptis nuo perkrovimo.
 
+## Šilumos siurblio efektyvumas
+Šildymas → Statistika → **COP pagal lauko temperatūrą**: kiekviena šildymo sezono (nuo rugsėjo 1 d.) diena – taškas
+(dienos vidutinė lauko temperatūra ir šildymo COP = pagaminta šiluma ÷ elektra). Pilki taškai – praėjęs sezonas,
+geltona linija – tikėtinas COP pagal praėjusio sezono dienas (kol jų mažai – pagal visas). Dienos, kai COP buvo
+15 % ar daugiau žemiau linijos, pažymimos oranžiškai, o prasčiausios išvardijamos po grafiku.
+Reikia Nustatymuose → Šildymas pasirinkti „Pagaminta šiluma šildymui“, „Elektra šildymui“ (kaupiamą arba dienos)
+ir lauko temperatūrą; visi trys turi turėti ilgalaikę statistiką. Dienos su mažiau nei 1,5 kWh elektros neįtraukiamos.
+
 ## Labs
 Proxmox mazgas, virtualios mašinos ir konteineriai, saugyklos, atnaujinimai (su mygtuku „Atnaujinti“) ir atsarginės kopijos.
 Viskas randama automatiškai: Proxmox VE integracijos sensoriai (`*_cpu_usage`, `*_memory_usage_percentage`…), visi `update.*` ir HA backup sensoriai.
