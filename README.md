@@ -9,6 +9,11 @@ Atskiras skydelis šoniniame meniu („Observatorija“). Tavo esami dashboard'a
 3. **Settings → Devices & services → Add integration → „Namų observatorija“**.
 4. Šoniniame meniu atsiras **Observatorija**. Jei nematai, perkrauk naršyklę (Ctrl+F5).
 
+## Pirmas paleidimas
+Nauja instaliacija prasideda tuščia: jokie sensoriai nepriskirti, o kambariai pasiūlomi iš tavo HA zonų (Areas).
+Atidaryk **Nustatymai** ir pasirink savo sensorius (saulė, tinklas, šilumos siurblys, rekuperatorius, signalizacija…).
+Kol rodinio sensoriai nepasirinkti, jo viršuje rodomas priminimas su nuoroda į Nustatymus. Kas nepasirinkta, rodoma kaip „—“.
+
 ## Redagavimas
 - **✎ Redaguoti** parodo pieštukus ant kortelių. Paspaudus pieštuką atsidaro to sensoriaus laukas.
 - **Nustatymai**: visi sensoriai, kambariai (šviesos, galia, temperatūra, judesys), papildomos plytelės, eksportas ir importas.
@@ -39,16 +44,17 @@ Apžvalgoje, Šildyme ir Vėdinime viršuje pasirink laikotarpį: šiandien, vak
 Suvestinės ir grafikai skaičiuojami iš HA ilgalaikės statistikos ir lyginami su ankstesniu tokiu pat laikotarpiu.
 
 ### Ilgalaikė statistika
-HA kaupia statistiką tik sensoriams, turintiems `state_class`. Rekuperatoriaus Modbus sensoriai jo neturi,
-todėl vėdinimo duomenys rodomi tik ~10 dienų atgal. Pridėk `state_class` į `configuration.yaml`:
+HA kaupia statistiką tik sensoriams, turintiems `state_class`. Pvz. rekuperatoriaus Modbus sensoriai jo dažnai neturi,
+todėl vėdinimo duomenys rodomi tik ~10 dienų atgal. Pridėk `state_class` į `configuration.yaml`
+(pakeisk `rekuperatorius` į savo sensorių pavadinimo pradžią):
 ```yaml
 homeassistant:
   customize_glob:
-    "sensor.tamburas_katiline_rekupas_*_temperatura":
+    "sensor.rekuperatorius_*_temperatura":
       state_class: measurement
-    "sensor.tamburas_katiline_rekupas_*_dregme":
+    "sensor.rekuperatorius_*_dregme":
       state_class: measurement
-    "sensor.tamburas_katiline_rekupas_*srautas":
+    "sensor.rekuperatorius_*srautas":
       state_class: measurement
 ```
 Arba geriau – tiesiai Modbus sensorių aprašyme (`state_class: measurement`). Statistika pradės kauptis nuo perkrovimo.
