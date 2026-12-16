@@ -21,6 +21,9 @@ jobs:
 
   hacs:
     name: HACS
+    # The HACS action refuses private repositories, so this job is skipped
+    # until the repo is made public and then runs on its own.
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main
