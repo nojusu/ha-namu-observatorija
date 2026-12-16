@@ -50,6 +50,7 @@ CONFIG_SCHEMA_SAVE = vol.All(
             vol.Optional("alerts"): _LIST_OF_DICTS,
             vol.Optional("tiles"): _LIST_OF_DICTS,
             vol.Optional("alerts_builtin"): bool,
+            vol.Optional("health"): dict,
             vol.Optional("floorplan"): vol.Any(None, dict),
         },
         extra=vol.ALLOW_EXTRA,

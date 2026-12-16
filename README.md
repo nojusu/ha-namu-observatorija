@@ -74,6 +74,10 @@ savarankiškumas, tinklo balansas), suvartojimo ir saulės gamybos (su prognoze)
 - **Pranešimai**: plačiame ekrane – juosta dešinėje, siauresniame – varpelis ir iššokantys pranešimai.
   Taisykles (objektas, sąlyga, tekstas) keisk Nustatymuose → Pranešimai. Automatiniai: signalizacija, žmogus kameroje,
   atidaryti garažo vartai, atnaujinimai, sena atsarginė kopija, beveik pilna VM atmintis.
+- **Sistemos būklė** (Nustatymai → Pranešimai), randama automatiškai, ribas galima keisti:
+  - diskas pildosi – Proxmox VE saugyklos ir VM/konteinerių diskai, System Monitor diskai (numatytai dėmesio nuo 85 %, svarbu nuo 95 %);
+  - kamera neprisijungusi – `camera.*` nepasiekiama arba Frigate `sensor.<kamera>_camera_fps` rodo 0 ilgiau nei 5 min.;
+  - seniai nėra duomenų – pasirinkti objektai, kurie nepasiekiami ar neatsinaujino ilgiau nei nurodyta valandų.
 
 ## Išdėstymo eksportas, importas ir atsarginės kopijos
 Nustatymai → **Eksportas ir importas**:
@@ -94,6 +98,7 @@ Serveris irgi tikrina kiekvieną išsaugomą išdėstymą (tuščias ar netinkam
 - `panel/views/*.js` – po failą kiekvienam rodiniui (Apžvalga, Energija, Kambariai, Apsauga, Planas, Šildymas, Vėdinimas, Labs, Istorija, Nustatymai).
 - `panel/period.js`, `panel/notes.js`, `panel/controls.js`, `panel/charts.js` – laikotarpiai ir statistika, pranešimai, valdikliai, grafikai.
 - `panel/transfer.js` – išdėstymo failo formatas, tikrinimas ir importas dalimis.
+- `panel/health.js` – sistemos būklės pranešimai (diskai, kameros, seni duomenys).
 - `floorplan.js` – namo planas ir plano kortelė.
 
 Rodinių failai eksportuoja panelės metodus, kurie įėjimo taške priskiriami klasei. Visi moduliai įkeliami su tuo pačiu `?v=<versija>`,

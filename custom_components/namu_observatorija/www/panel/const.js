@@ -121,6 +121,8 @@ export const DEFAULTS = {
   actions: [],
   alerts_builtin: true,
   alerts: [],
+  // system health alerts (panel/health.js): thresholds and entities that must keep reporting
+  health: { disk: true, disk_warn: 85, disk_bad: 95, cameras: true, camera_minutes: 5, stale: [] },
   security: { cameras: [], power: [] },
   tiles: [],
   // Any layout saved by v0.10.0+ is past the one-time migration in legacy-defaults.js.

@@ -10,7 +10,7 @@ export const SECTIONS = [
   ['slots', 'Sensoriai (energija, šildymas, vėdinimas, valdymas)', ['slots', 'pv']],
   ['rooms', 'Kambariai', ['rooms']],
   ['overview', 'Plytelės ir greiti veiksmai', ['tiles', 'actions']],
-  ['alerts', 'Pranešimai', ['alerts', 'alerts_builtin']],
+  ['alerts', 'Pranešimai', ['alerts', 'alerts_builtin', 'health']],
   ['security', 'Apsauga (kameros)', ['security']],
   ['floorplan', 'Grindų planas', ['floorplan']],
 ];
@@ -19,7 +19,7 @@ export const SECTIONS = [
 const SHAPES = {
   title: 'string', subtitle: 'string', slots: 'object', security: 'object', iso: 'object',
   pv: 'list', rooms: 'list', actions: 'list', alerts: 'list', tiles: 'list',
-  alerts_builtin: 'boolean', floorplan: 'object?',
+  alerts_builtin: 'boolean', health: 'object', floorplan: 'object?',
 };
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

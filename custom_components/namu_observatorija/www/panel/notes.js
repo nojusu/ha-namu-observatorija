@@ -74,6 +74,7 @@ export default {
         if (v >= 92) out.push({ id: 'mem' + k, title: `${(S[k].attributes.friendly_name || k).replace(/\s*Atminties naudojimo procentas$/i, '')}: RAM ${v >= 100 ? 'pilna' : 'beveik pilna'}`, sub: `užimta ${nf(v, 0)} %`, icon: 'mdi:memory', level: 'warn', go: 'labs', since: Date.parse(S[k].last_changed) });
       }
     }
+    out.push(...this._healthAlerts());
     // group (same device together), then most important first, newest first – inside groups and between them
     const rank = { bad: 0, warn: 1, info: 2 };
     const groupOf = (a) => {
@@ -82,7 +83,7 @@ export default {
       if (/alarm|security|garage|camera|person|car/.test(k)) return 'Apsauga';
       if (/vitocal|heating|šildym|sildym|dhw/.test(k)) return 'Šildymas';
       if (/skalb|indaplov|dukofki|vacuum|robot/.test(k)) return 'Buitis';
-      if (/upd|bak|mem|labs/.test(k)) return 'Sistema';
+      if (/upd|bak|mem|disk|labs/.test(k)) return 'Sistema';
       return 'Kita';
     };
     out.forEach((a) => { a.group = groupOf(a); a.since = Number.isFinite(a.since) ? a.since : 0; });
