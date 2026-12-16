@@ -8,26 +8,43 @@
 const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 // The panel is split into modules under panel/. Every one is loaded with the same ?v=,
 // so after an update the browser never mixes new and cached files.
-const { WS, VIEWS, MDI, TITLES } = await import(`./panel/const.js?v=${VERSION}`);
-const { CSS, ensureDocAssets } = await import(`./panel/styles.js?v=${VERSION}`);
-const { ents, esc, fmtVal, mergeDefaults } = await import(`./panel/util.js?v=${VERSION}`);
-const MIXINS = await Promise.all([
-  'views/overview',
-  'views/energy',
-  'views/rooms',
-  'views/security',
-  'views/plan',
-  'views/heating',
-  'views/ventilation',
-  'views/labs',
-  'views/history',
-  'views/settings',
-  'period',
-  'notes',
-  'health',
-  'controls',
-  'charts',
-].map((m) => import(`./panel/${m}.js?v=${VERSION}`).then((x) => x.default)));
+//
+// This file must not use top-level await (nor import anything statically that does).
+// HA loads it with <script type="module"> and creates <namu-observatorija-panel> as soon as
+// the script's load event fires. With top-level await that event fires before the module has
+// finished, so the element was not defined yet, HA's hass was stored as a plain property and
+// the panel stayed empty until the next open. So the element is defined right away below and
+// the modules are awaited in _boot() instead.
+let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, mergeDefaults;
+const READY = (async () => {
+  ({ WS, VIEWS, MDI, TITLES } = await import(`./panel/const.js?v=${VERSION}`));
+  ({ CSS, ensureDocAssets } = await import(`./panel/styles.js?v=${VERSION}`));
+  ({ ents, esc, fmtVal, mergeDefaults } = await import(`./panel/util.js?v=${VERSION}`));
+  const mixins = await Promise.all([
+    'views/overview',
+    'views/energy',
+    'views/rooms',
+    'views/security',
+    'views/plan',
+    'views/heating',
+    'views/ventilation',
+    'views/labs',
+    'views/history',
+    'views/settings',
+    'period',
+    'notes',
+    'health',
+    'controls',
+    'charts',
+  ].map((m) => import(`./panel/${m}.js?v=${VERSION}`).then((x) => x.default)));
+  // View and feature methods live in panel/*.js; copy them onto the class like class methods (non-enumerable).
+  for (const mix of mixins) {
+    for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(mix))) {
+      if (k in NamuObservatorijaPanel.prototype) throw new Error(`Observatorija: method ${k} defined twice`);
+      Object.defineProperty(NamuObservatorijaPanel.prototype, k, { ...d, enumerable: false });
+    }
+  }
+})();
 
 class NamuObservatorijaPanel extends HTMLElement {
   constructor() {
@@ -37,6 +54,11 @@ class NamuObservatorijaPanel extends HTMLElement {
     this._pCache = new Map();
     this._editing = false;
     this._reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // If the element was created before it was defined, properties HA set on it then are own
+    // properties that hide the setters below; take them and set them again through the setters.
+    for (const k of ['panel', 'narrow', 'route', 'hass']) {
+      if (Object.prototype.hasOwnProperty.call(this, k)) { const v = this[k]; delete this[k]; this[k] = v; }
+    }
   }
 
   set hass(h) {
@@ -52,6 +74,11 @@ class NamuObservatorijaPanel extends HTMLElement {
 
   async _boot() {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    try { await READY; } catch (e) {
+      console.error('Observatorija: could not load the panel modules', e);
+      this.shadowRoot.innerHTML = `<div style="padding:24px">Nepavyko įkelti Observatorijos (${String(e?.message || e).replace(/[<>&]/g, '')}). Perkrauk puslapį.</div>`;
+      return;
+    }
     this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="empty" style="height:100vh;border:0">Kraunama…</div>`;
     let stored = {};
     try { stored = await this._hass.callWS({ type: `${WS}/config/get` }); } catch (e) { this._loadError = e.message || String(e); }
@@ -94,7 +121,9 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (this._onHash) window.removeEventListener('hashchange', this._onHash);
   }
   connectedCallback() {
-    ensureDocAssets(); if (this.config) { this._start(); this._render(); } }
+    READY.then(() => ensureDocAssets(), () => {});
+    if (this.config) { this._start(); this._render(); }
+  }
 
   /* --------------------------------------------------------- state utils */
   _st(id) { return id ? this._hass.states[id] : undefined; }
@@ -427,14 +456,6 @@ class NamuObservatorijaPanel extends HTMLElement {
   _blurSwap(el) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     el.animate?.([{ filter: 'blur(2px)', opacity: 0.6 }, { filter: 'blur(0)', opacity: 1 }], { duration: 150, easing: 'ease' });
-  }
-}
-
-// View and feature methods live in panel/*.js; copy them onto the class like class methods (non-enumerable).
-for (const mix of MIXINS) {
-  for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(mix))) {
-    if (k in NamuObservatorijaPanel.prototype) throw new Error(`Observatorija: method ${k} defined twice`);
-    Object.defineProperty(NamuObservatorijaPanel.prototype, k, { ...d, enumerable: false });
   }
 }
 
