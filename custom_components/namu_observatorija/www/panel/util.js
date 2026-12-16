@@ -72,7 +72,7 @@ export function fmtVal(v, unit) {
 export function mergeDefaults(stored) {
   const c = clone(DEFAULTS);
   if (!stored || !Object.keys(stored).length) return c;
-  const m = { ...c, ...stored, slots: { ...c.slots, ...(stored.slots || {}) }, security: { ...c.security, ...(stored.security || {}) } };
+  const m = { ...c, ...stored, slots: { ...c.slots, ...(stored.slots || {}) }, security: { ...c.security, ...(stored.security || {}) }, health: { ...c.health, ...(stored.health || {}) } };
   m.rooms = (m.rooms || []).map((r) => ({ group: '', switches: [], ...r }));
   return m;
 }

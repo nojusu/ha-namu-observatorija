@@ -52,7 +52,8 @@ ${sections}
 <article class="card" data-field="alerts"><div class="eyebrow">PRANEŠIMAI</div><h2>Kada rodyti pranešimą</h2>
  <p style="font-size:13px">Pranešimas rodomas, kai objekto būsena atitinka sąlygą. Antrinėje eilutėje galima naudoti {state}, {sensor.x}, {time:sensor.x}.</p>
  ${(d.alerts || []).map((a, i) => `<div class="tilerow alertrow"><input data-path="alerts.${i}.entity" list="dl-any" value="${esc(a.entity)}" placeholder="objektas"><select data-path="alerts.${i}.op">${[['=', 'lygu'], ['!=', 'nelygu'], ['>', 'daugiau nei'], ['<', 'mažiau nei']].map(([v, l]) => `<option value="${v}" ${a.op === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input data-path="alerts.${i}.value" value="${esc(a.value)}" placeholder="reikšmė"><input data-path="alerts.${i}.title" value="${esc(a.title)}" placeholder="Pavadinimas"><input data-path="alerts.${i}.sub" value="${esc(a.sub || '')}" placeholder="Antrinė eilutė"><select data-path="alerts.${i}.level">${[['info', 'informacija'], ['warn', 'dėmesio'], ['bad', 'svarbu']].map(([v, l]) => `<option value="${v}" ${(a.level || 'info') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button data-del="alerts" data-i="${i}">Šalinti</button></div>`).join('')}
- <div class="actions" style="margin-top:12px"><button data-new="alerts">+ Pranešimas</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="builtinAlerts" ${d.alerts_builtin !== false ? 'checked' : ''} style="width:auto"> Automatiniai (signalizacija, žmogus kameroje, atnaujinimai, atsarginės kopijos)</label></div></article>
+ <div class="actions" style="margin-top:12px"><button data-new="alerts">+ Pranešimas</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="builtinAlerts" ${d.alerts_builtin !== false ? 'checked' : ''} style="width:auto"> Automatiniai (signalizacija, žmogus kameroje, atnaujinimai, atsarginės kopijos)</label></div>
+ ${this._healthFields(d)}</article>
 <article class="card" data-field="actions"><div class="eyebrow">GREITI VEIKSMAI</div><h2>Mygtukai apžvalgoje</h2>
  ${(d.actions || []).map((a, i) => `<div class="tilerow"><input data-path="actions.${i}.label" value="${esc(a.label)}" placeholder="Pavadinimas"><input data-path="actions.${i}.entity" list="dl-any" value="${esc(a.entity)}" placeholder="objektas"><input data-path="actions.${i}.icon" value="${esc(a.icon || '')}" placeholder="mdi:…"><button data-del="actions" data-i="${i}">Šalinti</button></div>`).join('')}
  <button data-new="actions" style="margin-top:12px;font-size:11px">+ Veiksmas</button></article>
@@ -130,6 +131,7 @@ ${this._transferCard(d)}
     root.getElementById('cancelBtn').onclick = () => { this._draft = null; this._setMsg = null; this._import = null; this._go('overview'); };
     root.getElementById('resetBtn').onclick = () => { this._draft = clone(DEFAULTS); rerender(); };
     this._wireTransfer(msg, rerender);
+    this._wireHealthFields(msg, rerender);
     root.getElementById('saveBtn').onclick = async () => {
       try {
         await this._hass.callWS({ type: `${WS}/config/save`, config: d });
@@ -142,6 +144,31 @@ ${this._transferCard(d)}
       const el = root.querySelector(`[data-field="${f}"]`);
       if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('input')?.focus({ preventScroll: true }); }
     }
+  },
+
+  /* ------------------------------------------------------- system health */
+  _healthFields(d) {
+    const h = d.health || {};
+    const disks = this._diskUsages(), cams = this._cameras ? this._cameras() : [];
+    const chk = (k, label) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-hcheck="${k}" ${h[k] !== false ? 'checked' : ''} style="width:auto"> ${label}</label>`;
+    const numIn = (k, ph) => `<input data-path="health.${k}" value="${esc(h[k] ?? '')}" placeholder="${ph}" inputmode="decimal" style="width:64px;font-size:12px;padding:7px 9px">`;
+    return `<h2 style="font-size:16px;margin-top:22px">Sistemos būklė</h2>
+ <p style="font-size:13px;margin:4px 0 10px">Randama automatiškai: Proxmox VE ir System Monitor diskai (dabar ${disks.length}), kameros ir Frigate kadrų dažnis (dabar ${cams.length}).</p>
+ <div class="actions" style="align-items:center">${chk('disk', 'Diskas pildosi')}<span style="font-size:13px">dėmesio nuo</span>${numIn('disk_warn', '85')}<span style="font-size:13px">%, svarbu nuo</span>${numIn('disk_bad', '95')}<span style="font-size:13px">%</span></div>
+ <div class="actions" style="align-items:center;margin-top:8px">${chk('cameras', 'Kamera neprisijungusi')}<span style="font-size:13px">ilgiau nei</span>${numIn('camera_minutes', '5')}<span style="font-size:13px">min.</span></div>
+ <h2 style="font-size:16px;margin-top:22px">Seniai nėra duomenų</h2>
+ <p style="font-size:13px;margin:4px 0 0">Pranešimas, kai objektas nepasiekiamas arba neatsinaujino ilgiau nei nurodyta valandų. Tinka sensoriams, kurie atsinaujina reguliariai (pvz. lauko temperatūra, skaitiklis).</p>
+ ${(h.stale || []).map((x, i) => `<div class="tilerow stalerow"><input data-path="health.stale.${i}.entity" list="dl-any" value="${esc(x.entity)}" placeholder="objektas"><input data-path="health.stale.${i}.name" value="${esc(x.name || '')}" placeholder="Pavadinimas (nebūtina)"><input data-path="health.stale.${i}.hours" value="${esc(x.hours ?? '')}" placeholder="val." inputmode="decimal"><button data-hdel="${i}">Šalinti</button></div>`).join('')}
+ <button id="hNew" style="margin-top:12px;font-size:11px">+ Objektas</button>`;
+  },
+
+  _wireHealthFields(msg, rerender) {
+    const root = this.shadowRoot, d = this._draft;
+    d.health ||= {};
+    root.querySelectorAll('[data-hcheck]').forEach((c) => c.onchange = () => { d.health[c.dataset.hcheck] = c.checked; msg('Yra neišsaugotų pakeitimų.'); });
+    root.querySelectorAll('[data-hdel]').forEach((b) => b.onclick = () => { d.health.stale.splice(+b.dataset.hdel, 1); rerender(); });
+    const nb = root.getElementById('hNew');
+    if (nb) nb.onclick = () => { (d.health.stale ||= []).push({ entity: '', name: '', hours: 6 }); rerender(); };
   },
 
   /* ------------------------------------------------- export / import / backups */
