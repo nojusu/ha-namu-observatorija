@@ -2,7 +2,7 @@
  * Methods of the panel element; mixed into its class in observatorija-panel.js. */
 // Same ?v= as this file, so a new version never mixes with cached modules.
 const Q = `?v=${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
-const { esc, nf, pl, durT } = await import(`../util.js${Q}`);
+const { esc, nf, pl, durT, ltD } = await import(`../util.js${Q}`);
 
 export default {
   _cop(k) {
@@ -51,6 +51,115 @@ export default {
       this._copStat = { t: Date.now(), v, info };
       this._refresh?.();
     } catch { this._copStat = { t: Date.now() - 480e3, v: {}, info: {} }; } finally { this._copBusy = false; }
+  },
+
+  /**
+   * Daily heating COP against the day's mean outdoor temperature, this heating season (from September) and the one before.
+   * "Expected" is a straight line fitted to last season's days (or to all days while there are too few), so a day well
+   * under the line is a day the heat pump did worse than it used to at that temperature.
+   */
+  async _copOutdoor(el) {
+    const s = (k) => this._slot(k);
+    const ids = { heat: s('hp_heat_heating'), el: s('hp_el_heating_total') || s('hp_heating_today'), out: s('hp_outdoor') || s('outdoor_temp') };
+    const sum = this.shadowRoot.getElementById('copOutSum');
+    if (!ids.heat || !ids.el || !ids.out) {
+      el.innerHTML = '<div class="empty">Reikia šilumos ir elektros skaitiklių bei lauko temperatūros.<br><small>Nustatymai → Šildymas: „Pagaminta šiluma šildymui“, „Elektra šildymui“, „Lauko temperatūra (ŠS)“.</small></div>';
+      if (sum) sum.innerHTML = '';
+      return;
+    }
+    const now = new Date(), y = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    const s0 = +new Date(y, 8, 1), p0 = +new Date(y - 1, 8, 1);
+    const key = Object.values(ids).join('|');
+    if (!this._copOut || this._copOut.key !== key || Date.now() - this._copOut.t > 1800e3) {
+      if (!this._copOutBusy) {
+        this._copOutBusy = (async () => {
+          let st = {};
+          try { st = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(p0).toISOString(), end_time: now.toISOString(), statistic_ids: Object.values(ids), period: 'day', types: ['change', 'mean'] }); } catch { st = {}; }
+          const m = (id, f) => new Map((st[id] || []).map((r) => [typeof r.start === 'number' ? r.start : Date.parse(r.start), r[f]]));
+          const H = m(ids.heat, 'change'), E = m(ids.el, 'change'), T = m(ids.out, 'mean');
+          const pts = [];
+          for (const [t, h] of H) {
+            const e = E.get(t), temp = T.get(t);
+            // too little electricity in a day (mild weather, late meter) makes the ratio meaningless
+            if (!(e >= 1.5) || !(h > 0) || !Number.isFinite(temp)) continue;
+            const cop = h / e;
+            if (cop < 1 || cop > 7) continue;
+            pts.push({ t, temp, cop, e, h, cur: t >= s0 });
+          }
+          this._copOut = { key, t: Date.now(), pts };
+        })().finally(() => { this._copOutBusy = null; });
+      }
+      await this._copOutBusy;
+    }
+    this._copOutDraw(el, sum, this._copOut?.pts || []);
+  },
+
+  _copOutDraw(el, sum, pts) {
+    if (!pts.length) {
+      el.innerHTML = '<div class="empty">Šiam sezonui duomenų dar nėra.<br><small>Reikia skaitiklių su ilgalaike statistika (state_class) ir bent kelių šildymo dienų.</small></div>';
+      if (sum) sum.innerHTML = '';
+      return;
+    }
+    // least-squares line cop = a + b·temp
+    const fit = (arr) => {
+      const n = arr.length, mx = arr.reduce((x, p) => x + p.temp, 0) / n, my = arr.reduce((x, p) => x + p.cop, 0) / n;
+      const sxx = arr.reduce((x, p) => x + (p.temp - mx) ** 2, 0), sxy = arr.reduce((x, p) => x + (p.temp - mx) * (p.cop - my), 0);
+      const b = sxx > 1 ? sxy / sxx : 0;
+      return { a: my - b * mx, b, n };
+    };
+    const prev = pts.filter((p) => !p.cur), cur = pts.filter((p) => p.cur);
+    // fit twice: bad days (defrost, a fault) would otherwise drag the line down, so the second pass leaves them out
+    const robust = (arr) => { const f = fit(arr), ok = arr.filter((p) => Math.abs(p.cop - (f.a + f.b * p.temp)) <= 0.15 * (f.a + f.b * p.temp)); return ok.length >= arr.length / 2 && ok.length >= 8 ? fit(ok) : f; };
+    const base = prev.length >= 20 ? robust(prev) : pts.length >= 8 ? robust(pts) : null;
+    const trendEl = this.shadowRoot.getElementById('copOutTrend');
+    if (trendEl) trendEl.textContent = base ? (prev.length >= 20 ? 'Praėjusio sezono tendencija' : 'Tendencija') : 'Tendencija (per mažai dienų)';
+    const exp = (p) => (base ? base.a + base.b * p.temp : NaN);
+    for (const p of pts) { p.exp = exp(p); p.low = p.cur && Number.isFinite(p.exp) && p.cop < p.exp * 0.85; }
+
+    const W = Math.max(300, Math.round(el.clientWidth || 800)), Hh = Math.max(200, Math.round(el.clientHeight || 320)), X0 = 34, X1 = W - 10, Y0 = 12, Y1 = Hh - 26;
+    let tmin = Math.floor(Math.min(...pts.map((p) => p.temp)) / 5) * 5, tmax = Math.ceil(Math.max(...pts.map((p) => p.temp)) / 5) * 5;
+    if (tmax - tmin < 10) tmax = tmin + 10;
+    const cmax = Math.max(4, Math.ceil(Math.max(...pts.map((p) => p.cop))));
+    const x = (t) => X0 + ((t - tmin) / (tmax - tmin)) * (X1 - X0), yy = (c) => Y1 - ((c - 1) / (cmax - 1)) * (Y1 - Y0);
+    let svg = '';
+    for (let c = 1; c <= cmax; c++) svg += `<line x1="${X0}" x2="${X1}" y1="${yy(c)}" y2="${yy(c)}" stroke="#414659" stroke-opacity="${c === 1 ? 1 : 0.6}"/><text x="${X0 - 6}" y="${yy(c) + 4}" text-anchor="end">${c}</text>`;
+    const tstep = tmax - tmin > 30 ? 10 : 5;
+    for (let t = tmin; t <= tmax; t += tstep) svg += `<line x1="${x(t)}" x2="${x(t)}" y1="${Y0}" y2="${Y1}" stroke="#414659" stroke-opacity="${t === 0 ? 0.9 : 0.3}"/><text x="${x(t)}" y="${Hh - 8}" text-anchor="middle">${t} °C</text>`;
+    if (base) {
+      const tl = [tmin, tmax].map((t) => [x(t), yy(Math.max(1, Math.min(cmax, base.a + base.b * t)))]);
+      svg += `<line class="draw" pathLength="1" x1="${tl[0][0].toFixed(1)}" y1="${tl[0][1].toFixed(1)}" x2="${tl[1][0].toFixed(1)}" y2="${tl[1][1].toFixed(1)}" stroke="#f5c56b" stroke-width="2" stroke-dasharray="6 5" opacity=".85"/>`;
+    }
+    const dot = (p, i) => `<circle cx="${x(p.temp).toFixed(1)}" cy="${yy(p.cop).toFixed(1)}" r="${p.cur ? 4 : 3}" fill="${p.cur ? (p.low ? '#ffb38a' : '#5dd5fb') : '#8b90a5'}" opacity="${p.cur ? 0.9 : 0.35}" data-i="${i}"/>`;
+    // last season under this one, so the current days stay on top
+    svg += pts.map((p, i) => (p.cur ? '' : dot(p, i))).join('') + pts.map((p, i) => (p.cur ? dot(p, i) : '')).join('');
+    svg += `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}">${svg}</svg><div class="tip"></div>`;
+    const sv = el.querySelector('svg'), tip = el.querySelector('.tip');
+    const line = (p) => `<div style="color:var(--muted)">${esc(ltD(p.t, 'wday'))}${p.cur ? '' : ' · praėjęs sezonas'}</div><div>Lauke: ${nf(p.temp, 1)} °C</div><div>COP: ${nf(p.cop, 2)}${Number.isFinite(p.exp) ? ` <span style="color:var(--muted)">(tikėtasi ${nf(p.exp, 2)})</span>` : ''}</div><div style="color:var(--muted)">${nf(p.h, 1)} kWh šilumos / ${nf(p.e, 1)} kWh elektros</div>`;
+    el.querySelector('.hit').addEventListener('pointermove', (e) => {
+      const r = sv.getBoundingClientRect(), k = W / r.width, mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k;
+      let best = null, bd = 14 * k;
+      for (const p of pts) { const d = Math.hypot(x(p.temp) - mx, yy(p.cop) - my); if (d < bd && (p.cur || !best || !best.cur)) { bd = d; best = p; } }
+      if (!best) { tip.style.opacity = 0; return; }
+      tip.innerHTML = line(best);
+      tip.style.left = (x(best.temp) / k) + 'px'; tip.style.top = (yy(best.cop) / k - 8) + 'px'; tip.style.opacity = 1;
+    });
+    el.querySelector('.hit').addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+
+    if (!sum) return;
+    const avg = (a, f) => a.reduce((x, p) => x + f(p), 0) / a.length;
+    const scop = (a) => a.reduce((x, p) => x + p.h, 0) / a.reduce((x, p) => x + p.e, 0);
+    const low = cur.filter((p) => p.low).sort((a, b) => (a.cop / a.exp) - (b.cop / b.exp));
+    // same-temperature comparison: this season's days vs. last season's line, as one number
+    const rel = base && prev.length >= 20 && cur.length ? avg(cur, (p) => p.cop / p.exp) - 1 : NaN;
+    const row = (label, v1, v2, v3, v4, cls = '') => `<div class="cmp ${cls}"><span>${label}</span><span class="d">${v1}</span><span class="d">${v2}</span><b class="now">${v3}</b><span class="prev">${v4}</span></div>`;
+    sum.innerHTML = `<div style="margin-top:14px">
+ <div class="cmp head"><span></span><span>dienų</span><span>lauke</span><span>COP</span><span>skirt.</span></div>
+ ${cur.length ? row('Šis sezonas', cur.length, `${nf(avg(cur, (p) => p.temp), 1)}°`, nf(scop(cur), 2), Number.isFinite(rel) ? `${rel >= 0 ? '+' : '−'}${nf(Math.abs(rel) * 100, 0)} %` : '', Number.isFinite(rel) ? (rel >= 0.005 ? 'up' : rel <= -0.05 ? 'down' : '') : '') : ''}
+ ${prev.length ? row('Praėjęs sezonas', prev.length, `${nf(avg(prev, (p) => p.temp), 1)}°`, nf(scop(prev), 2), '') : ''}
+ ${low.length ? `<div class="cmp head" style="margin-top:14px"><span style="text-align:left">Prasčiausios dienos (${low.length} ${pl(low.length, 'diena', 'dienos', 'dienų')} ≥15 % žemiau)</span><span></span><span>lauke</span><span>COP</span><span>tikėtasi</span></div>
+ ${low.slice(0, 5).map((p) => row(esc(ltD(p.t, 'wday')), '', `${nf(p.temp, 1)}°`, nf(p.cop, 2), nf(p.exp, 2), 'down')).join('')}` : base && cur.length ? '<p class="hint" style="margin-top:10px">Šį sezoną nė viena diena nebuvo gerokai (15 %) prastesnė nei tikėtasi.</p>' : ''}
+</div>`;
   },
 
   _v_heating() {
@@ -122,6 +231,10 @@ ${this._sumHead()}
   <p class="hint" id="toolMsg" hidden></p>
   <div class="cmp yr"><span>SCOP šiais metais</span><b id="scopYear">—</b><span class="prev" title="Viessmann skaičiuotas sezoninis koeficientas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'Viessmann ' + nf(v, 1) : ''; })()}</span></div></article>
 </div>
+<article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_heat_heating')}<div class="heading"><h2>COP pagal lauko temperatūrą</h2><span class="unit">šildymas · taškas – diena · sezonas nuo rugsėjo 1 d.</span></div>
+ <div class="legend"><span style="--c:var(--primary)">Šis sezonas</span><span style="--c:var(--orange)">Prasčiau nei tikėtasi</span><span style="--c:#8b90a5">Praėjęs sezonas</span><span style="--c:var(--gold)" id="copOutTrend">Tendencija</span></div>
+ <div class="chart tall" data-chart="copout"></div>
+ <div id="copOutSum"></div></article>
 <article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
  <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekimas</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
  <div class="chart tall" data-chart="heat"></div></article>
