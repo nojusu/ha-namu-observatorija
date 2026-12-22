@@ -3,6 +3,7 @@
 // Same ?v= as this file, so a new version never mixes with cached modules.
 const Q = `?v=${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
 const { esc, nf, pl, relT, hhmm, ltD, fmtS } = await import(`./util.js${Q}`);
+const { swipeAway } = await import(`./gestures.js${Q}`);
 
 export default {
   /* ---------------------------------------------------------- notifications */
@@ -147,7 +148,16 @@ export default {
           tw.append(el);
           el.querySelector('.nx').onclick = (e) => { e.stopPropagation(); el.remove(); };
           el.onclick = () => { el.remove(); this._openAlert(a); };
-          setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 7000);
+          let timer;
+          const leave = () => { timer = setTimeout(() => { el.classList.add('out'); timer = setTimeout(() => el.remove(), 400); }, 7000); };
+          leave();
+          swipeAway(el, {
+            axis: 'x', both: true, distance: 0.25,
+            onProgress: (p) => { el.style.opacity = p === undefined ? '' : 1 - p; },
+            onGrab: () => { clearTimeout(timer); el.classList.remove('out'); },
+            onStay: leave,
+            onClose: () => el.remove(),
+          });
         }
       }
     }
@@ -170,7 +180,17 @@ export default {
 
   _wireNotes() {
     const root = this.shadowRoot;
-    const open = (v) => { this._notesOpen = v; root.getElementById('notes')?.classList.toggle('open', v); root.getElementById('nscrim')?.classList.toggle('on', v); };
+    const notes = root.getElementById('notes'), scrim = root.getElementById('nscrim');
+    const show = (v) => { this._notesOpen = v; notes.classList.toggle('open', v); scrim.classList.toggle('on', v); };
+    const reset = swipeAway(notes, {
+      axis: 'x',
+      enabled: () => !matchMedia('(min-width: 1500px)').matches, // there it is a fixed column
+      isOpen: () => this._notesOpen,
+      onProgress: (p) => { scrim.style.transition = p === undefined ? '' : 'none'; scrim.style.opacity = p === undefined ? '' : 1 - p; },
+      onStay: () => show(true),
+      onClose: () => show(false),
+    });
+    const open = (v) => { reset(); show(v); };
     const bell = root.getElementById('bell');
     if (bell) bell.onclick = () => { if (matchMedia('(min-width: 1500px)').matches) root.getElementById('notes')?.scrollIntoView({ behavior: 'smooth' }); else open(!this._notesOpen); };
     root.getElementById('notesClose')?.addEventListener('click', () => open(false));

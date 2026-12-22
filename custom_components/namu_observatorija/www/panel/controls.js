@@ -72,6 +72,8 @@ export default {
         el._hold = Date.now();
         if (el._pct > 0) this._hass.callService('light', 'turn_on', { entity_id: ent, brightness_pct: el._pct }); else this._hass.callService('light', 'turn_off', { entity_id: ent });
       });
+      // the finger went up or down: the page scrolls and the light stays as it was
+      el.addEventListener('pointercancel', () => { down = false; el._hold = 0; el.classList.remove('drag'); this._refreshControls(); });
       el.addEventListener('keydown', (e) => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const cur = el._pct ?? 0; const nv = Math.max(0, Math.min(100, cur + (e.key === 'ArrowRight' ? 10 : -10))); el._pct = nv; el.style.setProperty('--p', nv + '%'); el._hold = Date.now(); this._hass.callService('light', nv ? 'turn_on' : 'turn_off', nv ? { entity_id: ent, brightness_pct: nv } : { entity_id: ent }); });
     });
     requestAnimationFrame(() => root.querySelectorAll('[data-segk]').forEach((sg) => this._placePill(sg)));

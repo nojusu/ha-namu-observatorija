@@ -107,6 +107,7 @@ Serveris irgi tikrina kiekvieną išsaugomą išdėstymą (tuščias ar netinkam
 - `panel/period.js`, `panel/notes.js`, `panel/controls.js`, `panel/charts.js` – laikotarpiai ir statistika, pranešimai, valdikliai, grafikai.
 - `panel/store.js` – išdėstymo nuskaitymas (kartoja, kol HA paleidžiamas) ir išsaugojimas (keičiama tik tai, ką pakeitei).
 - `panel/transfer.js` – išdėstymo failo formatas, tikrinimas ir importas dalimis.
+- `panel/gestures.js` – braukimas pirštu: „Daugiau“ meniu, pranešimų skydelis ir iššokantys pranešimai.
 - `panel/health.js` – sistemos būklės pranešimai (diskai, kameros, seni duomenys).
 - `floorplan.js` – namo planas ir plano kortelė.
 
