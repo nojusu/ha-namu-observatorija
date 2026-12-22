@@ -15,11 +15,12 @@ const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 // finished, so the element was not defined yet, HA's hass was stored as a plain property and
 // the panel stayed empty until the next open. So the element is defined right away below and
 // the modules are awaited in _boot() instead.
-let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, mergeDefaults;
+let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, mergeDefaults, swipeAway;
 const READY = (async () => {
   ({ WS, VIEWS, MDI, TITLES } = await import(`./panel/const.js?v=${VERSION}`));
   ({ CSS, ensureDocAssets } = await import(`./panel/styles.js?v=${VERSION}`));
   ({ ents, esc, fmtVal, mergeDefaults } = await import(`./panel/util.js?v=${VERSION}`));
+  ({ swipeAway } = await import(`./panel/gestures.js?v=${VERSION}`));
   const mixins = await Promise.all([
     'views/overview',
     'views/energy',
@@ -212,8 +213,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (h1) h1.textContent = v === 'overview' ? this.config.title : TITLES[v];
     root.querySelectorAll('[data-view]').forEach((b) => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     root.getElementById('bmore')?.classList.toggle('cur', !['overview', 'energy', 'rooms', 'security', 'plan'].includes(v));
-    const sheet = root.getElementById('bsheet');
-    if (sheet && !sheet.hidden) { sheet.classList.remove('open'); setTimeout(() => { sheet.hidden = true; }, 300); }
+    this._openSheet(false);
     const sec = root.getElementById('view');
     sec.innerHTML = this['_v_' + v] ? this['_v_' + v]() : '';
     this._wireView(sec);
@@ -246,9 +246,17 @@ class NamuObservatorijaPanel extends HTMLElement {
     const root = this.shadowRoot;
     root.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => { this._go(b.dataset.view); });
     const sheet = root.getElementById('bsheet');
-    const openSheet = (on) => { if (!sheet) return; if (on) { sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open')); } else { sheet.classList.remove('open'); setTimeout(() => { sheet.hidden = true; }, 300); } };
-    root.getElementById('bmore')?.addEventListener('click', () => openSheet(sheet.hidden));
-    root.getElementById('bscrim')?.addEventListener('click', () => openSheet(false));
+    const scrim = root.getElementById('bscrim');
+    this._sheetReset = swipeAway(sheet.querySelector('.bpanel'), {
+      area: sheet,
+      isOpen: () => sheet.classList.contains('open'),
+      onProgress: (p) => { scrim.style.transition = p === undefined ? '' : 'none'; scrim.style.opacity = p === undefined ? '' : 1 - p; },
+      onGrab: () => clearTimeout(this._sheetTimer),
+      onStay: () => sheet.classList.add('open'),
+      onClose: () => { sheet.classList.remove('open'); sheet.hidden = true; },
+    });
+    root.getElementById('bmore')?.addEventListener('click', () => this._openSheet(!sheet.classList.contains('open')));
+    scrim.addEventListener('click', () => this._openSheet(false));
     root.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => this._go(b.dataset.go));
     const menu = root.getElementById('menu');
     if (menu) menu.onclick = () => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true }));
@@ -271,6 +279,18 @@ class NamuObservatorijaPanel extends HTMLElement {
     this._wirePeriod();
     this._wireNotes();
     this._wireControls();
+  }
+
+  /** Open or close the phone's "Daugiau" sheet; it can turn back halfway. */
+  _openSheet(on) {
+    const sheet = this.shadowRoot.getElementById('bsheet');
+    if (!sheet || (!on && sheet.hidden)) return;
+    clearTimeout(this._sheetTimer);
+    sheet.hidden = false;
+    void sheet.offsetWidth; // start from the closed position, not from display:none
+    this._sheetReset?.();
+    sheet.classList.toggle('open', on);
+    if (!on) this._sheetTimer = setTimeout(() => { sheet.hidden = true; }, 350);
   }
 
   _go(v) {
