@@ -170,6 +170,18 @@ button:hover{border-color:#8b90a5}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
+/**
+ * Copy of a plan (or scene options) that is safe to draw. Coordinates, ids and types go into the SVG as they are, and
+ * the plan can come from an imported file, so characters that could end an attribute are removed from them.
+ * Names and labels are kept: they are escaped where they are drawn.
+ */
+function fpClean(v, key = '') {
+  if (typeof v === 'string') return ['name', 'label', 'link'].includes(key) ? v : v.replace(/[<>"'&]/g, '');
+  if (Array.isArray(v)) return v.map((x) => fpClean(x));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fpClean(x, k)]));
+  return v;
+}
+
 /* ------------------------------------------------------------ geometry */
 function pip(pt, poly) {
   let c = false;
@@ -213,7 +225,7 @@ class ObservatorijaFloorplan extends HTMLElement {
     try { this._noFurn = localStorage.getItem('observatorija-nofurn') === '1'; } catch (e) { this._noFurn = false; }
   }
   set hass(h) { const first = !this._hass; this._hass = h; if (first) this._render(); else this._update(); }
-  set plan(p) { this._plan = p ? fpClone(p) : null; if (this._plan) { this._plan.items ||= []; if (this._rooms) autoLink(this._plan, this._rooms); } this._vb = null; if (this._hass) this._render(); }
+  set plan(p) { this._plan = p ? fpClean(p) : null; if (this._plan) { this._plan.items ||= []; if (this._rooms) autoLink(this._plan, this._rooms); } this._vb = null; if (this._hass) this._render(); }
   get plan() { return this._plan; }
   set rooms(r) { this._rooms = r || []; }
   set editable(e) { this._edit = !!e; if (this._hass) this._render(); }
@@ -251,7 +263,7 @@ class ObservatorijaFloorplan extends HTMLElement {
           const j = JSON.parse(await e.target.files[0].text());
           if (!j.walls || !j.rooms) throw new Error('trūksta walls/rooms');
           j.items ||= []; autoLink(j, this._rooms || []);
-          this._plan = j; this._render(); this._changed();
+          this._plan = fpClean(j); this._render(); this._changed();
         } catch (err) { alert('Netinkamas failas: ' + err.message); }
       };
       return;
@@ -740,6 +752,7 @@ const ISO_PV = [
   { x: 1600, y: 1510, w: 440, d: 660, dir: 'w', s: 0 },
 ];
 export function isoScene(plan, opts = {}) {
+  plan = fpClean(plan); opts = fpClean(opts);
   const H = opts.wallHeight || 110;
   const [W, D] = plan.size;
   // anchors outside the walls: grid pole, heat-pump unit, PV arrays (plan cm)

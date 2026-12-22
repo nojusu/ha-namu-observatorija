@@ -9,7 +9,8 @@ export default {
   /* ---------------------------------------------------------- notifications */
   _fmtTpl(tpl, ent) {
     const S = this._hass.states;
-    return String(tpl).replace(/\{(time:|rel:)?(timer|state|[a-z_]+\.[a-z0-9_]+)\}/g, (m, kind, id) => {
+    // the result is used as HTML: escape the text around the placeholders (it can come from an imported file)
+    return esc(tpl).replace(/\{(time:|rel:)?(timer|state|[a-z_]+\.[a-z0-9_]+)\}/g, (m, kind, id) => {
       if (id === 'timer') return `<span data-tleft="${esc(ent)}">${esc(this._timerLeft(ent))}</span>`;
       const eid = id === 'state' ? ent : id, st = S[eid];
       if (!st) return '—';
@@ -66,7 +67,7 @@ export default {
       const g = S[this._slot('sec_garage')];
       if (g && ['on', 'open', 'opening'].includes(g.state)) out.push({ id: 'garage', title: 'Garažo vartai atidaryti', sub: '<span data-rel="' + Date.parse(g.last_changed) + '">' + relT(Date.parse(g.last_changed)) + '</span>', icon: 'mdi:garage-open-variant', level: 'warn', more: g.entity_id, since: Date.parse(g.last_changed) });
       const up = Object.keys(S).filter((k) => k.startsWith('update.') && S[k].state === 'on');
-      if (up.length) out.push({ id: 'upd', title: `${up.length} ${pl(up.length, 'naujas atnaujinimas', 'nauji atnaujinimai', 'naujų atnaujinimų')}`, sub: up.slice(0, 2).map((k) => (S[k].attributes.friendly_name || k).replace(/\s*(Atnaujinimas|Programinė-techninė įranga)$/, '')).join(', ') + (up.length > 2 ? '…' : ''), icon: 'mdi:package-up', level: 'info', go: 'labs', since: Math.max(...up.map((k) => Date.parse(S[k].last_changed) || 0)) });
+      if (up.length) out.push({ id: 'upd', title: `${up.length} ${pl(up.length, 'naujas atnaujinimas', 'nauji atnaujinimai', 'naujų atnaujinimų')}`, sub: up.slice(0, 2).map((k) => esc((S[k].attributes.friendly_name || k).replace(/\s*(Atnaujinimas|Programinė-techninė įranga)$/, ''))).join(', ') + (up.length > 2 ? '…' : ''), icon: 'mdi:package-up', level: 'info', go: 'labs', since: Math.max(...up.map((k) => Date.parse(S[k].last_changed) || 0)) });
       const b = S['sensor.backup_last_successful_automatic_backup'];
       if (b) { const t = Date.parse(b.state); if (Number.isFinite(t) && Date.now() - t > 3 * 864e5) out.push({ id: 'bak', title: 'Seniai daryta atsarginė kopija', sub: 'paskutinė ' + relT(t), icon: 'mdi:backup-restore', level: 'warn', go: 'labs', since: t }); }
       for (const k of Object.keys(S)) {
@@ -97,7 +98,7 @@ export default {
   },
 
   _noteHtml(a, toast = false) {
-    return `<div class="note-card lvl-${a.level} ${a.anim ? 'a-' + a.anim : ''} ${a.level !== 'info' ? 'hot' : ''} ${toast ? 'toast' : ''}" data-nid="${esc(a.id)}">
+    return `<div class="note-card lvl-${esc(a.level)} ${a.anim ? 'a-' + esc(a.anim) : ''} ${a.level !== 'info' ? 'hot' : ''} ${toast ? 'toast' : ''}" data-nid="${esc(a.id)}">
  <div class="ni">${this._ic(a.icon, a.level === 'bad' ? '!' : '●')}</div>
  <div class="nb"><b>${esc(a.title)}</b>${a.sub ? `<small>${a.sub}</small>` : ''}${a.timer || a.progress ? `<div class="nprog"><i data-ntimer="${esc(a.timer)}" data-nprog="${esc(a.progress)}"></i></div>` : ''}</div>
  ${a.action && !toast ? `<button class="mini" data-nact="${esc(a.id)}">${esc(a.action.label || 'Vykdyti')}</button>` : ''}${toast ? '<button class="nx" aria-label="Uždaryti">✕</button>' : ''}</div>`;

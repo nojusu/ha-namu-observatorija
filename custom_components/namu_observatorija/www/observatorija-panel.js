@@ -15,11 +15,11 @@ const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 // finished, so the element was not defined yet, HA's hass was stored as a plain property and
 // the panel stayed empty until the next open. So the element is defined right away below and
 // the modules are awaited in _boot() instead.
-let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, mergeDefaults, swipeAway;
+let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, swipeAway;
 const READY = (async () => {
   ({ WS, VIEWS, MDI, TITLES } = await import(`./panel/const.js?v=${VERSION}`));
   ({ CSS, ensureDocAssets } = await import(`./panel/styles.js?v=${VERSION}`));
-  ({ ents, esc, fmtVal, mergeDefaults } = await import(`./panel/util.js?v=${VERSION}`));
+  ({ ents, esc, fmtVal } = await import(`./panel/util.js?v=${VERSION}`));
   ({ swipeAway } = await import(`./panel/gestures.js?v=${VERSION}`));
   const mixins = await Promise.all([
     'views/overview',
@@ -32,6 +32,7 @@ const READY = (async () => {
     'views/labs',
     'views/history',
     'views/settings',
+    'store',
     'period',
     'notes',
     'health',
@@ -81,12 +82,7 @@ class NamuObservatorijaPanel extends HTMLElement {
       return;
     }
     this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="empty" style="height:100vh;border:0">Kraunama…</div>`;
-    let stored = {};
-    try { stored = await this._hass.callWS({ type: `${WS}/config/get` }); } catch (e) { this._loadError = e.message || String(e); }
-    if (!this._loadError) stored = await this._migrateLegacy(stored);
-    this.config = mergeDefaults(stored);
-    // First run: suggest rooms from HA areas (kept only if the user saves).
-    if (!Object.keys(stored || {}).length && !this.config.rooms.length) this.config.rooms = this._roomsFromAreas();
+    await this._loadLayout();
     this._render();
     this._start();
   }
@@ -118,12 +114,12 @@ class NamuObservatorijaPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
-    clearInterval(this._timer); clearInterval(this._chartTimer); this._timer = null;
+    clearInterval(this._timer); clearInterval(this._chartTimer); clearTimeout(this._retryTimer); this._timer = null;
     if (this._onHash) window.removeEventListener('hashchange', this._onHash);
   }
   connectedCallback() {
     READY.then(() => ensureDocAssets(), () => {});
-    if (this.config) { this._start(); this._render(); }
+    if (this.config) { this._start(); this._render(); if (this._loadError) this._retryLoad(); }
   }
 
   /* --------------------------------------------------------- state utils */
@@ -189,7 +185,7 @@ class NamuObservatorijaPanel extends HTMLElement {
  <main>
   <header><div class="ht"><button class="menu" id="menu" aria-label="Meniu">☰</button><h1>${esc(title)}</h1></div>
    <div class="mode"><span id="clock"></span><button id="bell" class="icon-btn bell" title="Pranešimai" aria-label="Pranešimai">${this._ic('mdi:bell-outline', '◔')}<i id="bellN" hidden></i></button>${admin && v !== 'settings' ? `<button id="editBtn" class="icon-btn ${this._editing ? 'on' : ''}" title="${this._editing ? 'Baigti redaguoti' : 'Redaguoti'}">${this._editing ? '✓' : '✎'}</button>` : ''}</div></header>
-  ${this._loadError ? `<div class="card" style="border-color:#ffb38a;margin-bottom:20px">Nepavyko nuskaityti išsaugotos konfigūracijos (${esc(this._loadError)}). Rodomi numatytieji nustatymai.</div>` : ''}
+  ${this._loadError ? `<div class="card" style="border-color:#ffb38a;margin-bottom:20px">Nepavyko nuskaityti išsaugotos konfigūracijos (${esc(this._loadError)}). Bandoma iš naujo. Tavo išdėstymas nepakeistas.</div>` : ''}
   <section id="view">${this['_v_' + v] ? this['_v_' + v]() : ''}</section>
   <footer><span id="footTime"></span><span>v${VERSION}</span></footer>
  </main>

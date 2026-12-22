@@ -655,6 +655,8 @@ nav{display:flex;flex-direction:column;flex:1;min-height:0}
 @media(max-width:870px){
  aside:not(.notes){display:none!important}
  main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ /* the settings save bar sticks above the bottom menu, not under it */
+ .savebar{bottom:calc(77px + env(safe-area-inset-bottom))}
  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:12;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid color-mix(in srgb,var(--line) 45%,transparent)}
  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;padding:4px 0;color:var(--muted);font-size:11px;font-weight:500;min-width:0}
  .bnav button,.bnav button:hover,.bnav button:active,.bnav button:focus,.bnav button[aria-current=page],.bnav button.cur{background:transparent!important;border:0!important;box-shadow:none!important;outline:0;transform:none!important;-webkit-tap-highlight-color:transparent}
