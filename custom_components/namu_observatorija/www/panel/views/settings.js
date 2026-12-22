@@ -3,14 +3,14 @@
 // Same ?v= as this file, so a new version never mixes with cached modules.
 const Q = `?v=${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
 const { WS, SLOTS, DEFAULTS, COLORS } = await import(`../const.js${Q}`);
-const { ents, esc, clone, getPath, setPath, fmtVal, mergeDefaults, ltD, relT } = await import(`../util.js${Q}`);
+const { ents, esc, clone, getPath, setPath, fmtVal, mergeDefaults, mergeDraft, ltD, relT } = await import(`../util.js${Q}`);
 const T = await import(`../transfer.js${Q}`);
 const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
 export default {
   /* ----------------------------------------------------------- settings */
   _v_settings() {
-    if (!this._draft) { this._draft = clone(this.config); this._setMsg = null; }
+    if (!this._draft) { this._draft = clone(this.config); this._draftBase = clone(this.config); this._setMsg = null; }
     const d = this._draft;
     const field = (path, label, doms, hint) => {
       const val = getPath(d, path) || '';
@@ -134,8 +134,9 @@ ${this._transferCard(d)}
     this._wireHealthFields(msg, rerender);
     root.getElementById('saveBtn').onclick = async () => {
       try {
-        await this._hass.callWS({ type: `${WS}/config/save`, config: d });
-        this.config = mergeDefaults(clone(d)); this._draft = null; this._setMsg = null; this._histCache.clear();
+        const base = this._draftBase;
+        await this._saveLayout((latest) => mergeDraft(latest, base, d));
+        this._draft = null; this._setMsg = null; this._histCache.clear();
         this._editing = false; this._go('overview');
       } catch (err) { msg('Nepavyko išsaugoti: ' + (err.message || err.code || err)); }
     };
@@ -208,12 +209,10 @@ ${this._transferCard(d)}
     if (this._view === 'settings') rerender();
   },
 
-  /** Save a whole layout right away (import / restore), then show it. The server keeps the previous one as a backup. */
-  async _applyLayout(cfg, done, save = true) {
-    if (save) await this._hass.callWS({ type: `${WS}/config/save`, config: cfg });
-    this.config = mergeDefaults(clone(cfg)); this._draft = null; this._histCache.clear(); this._pCache?.clear();
+  /** After an import or a restore: drop unsaved edits and cached data. */
+  _layoutReplaced() {
+    this._draft = null; this._setMsg = null; this._histCache.clear(); this._pCache?.clear();
     this._import = null; this._backups = null;
-    done();
   },
 
   _wireTransfer(msg, rerender) {
@@ -242,19 +241,24 @@ ${this._transferCard(d)}
     const doBtn = root.getElementById('impDo');
     if (doBtn) doBtn.onclick = async () => {
       const imp = this._import;
-      const cfg = T.mergeSections(this.config, imp.config, [...imp.pick]);
-      const errs = T.checkShape(cfg);
-      if (errs.length) { msg('Netinkamas failas: ' + errs.join('; ')); return; }
       doBtn.disabled = true; doBtn.textContent = '…';
-      try { await this._applyLayout(cfg, () => { rerender(); msg('Importuota ir išsaugota. Ankstesnis išdėstymas – atsarginėse kopijose.'); }); }
+      try {
+        await this._saveLayout((latest) => {
+          const cfg = T.mergeSections(latest, imp.config, [...imp.pick]);
+          const errs = T.checkShape(cfg);
+          if (errs.length) throw new Error(errs.join('; '));
+          return cfg;
+        });
+        this._layoutReplaced(); rerender(); msg('Importuota ir išsaugota. Ankstesnis išdėstymas – atsarginėse kopijose.');
+      }
       catch (err) { doBtn.disabled = false; doBtn.textContent = 'Importuoti'; msg('Nepavyko importuoti: ' + (err.message || err.code || err)); }
     };
     root.querySelectorAll('[data-restore]').forEach((b) => b.onclick = () => this._confirm(b, async () => {
       b.disabled = true;
       try {
         await this._hass.callWS({ type: `${WS}/config/restore`, index: +b.dataset.restore });
-        const cfg = await this._hass.callWS({ type: `${WS}/config/get` });
-        await this._applyLayout(cfg, () => {}, false);
+        this._setConfig(mergeDefaults(await this._fetchLayout()));
+        this._layoutReplaced();
       } catch (err) { b.disabled = false; msg('Nepavyko atkurti: ' + (err.message || err.code || err)); return; }
       rerender(); msg('Atkurta ankstesnė versija.');
     }, 'Tikrai atkurti?'));

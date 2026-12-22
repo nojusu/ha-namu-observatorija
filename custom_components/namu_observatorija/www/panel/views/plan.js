@@ -1,8 +1,5 @@
 /* Namų observatorija – Floor plan (Planas): mounts the floorplan editor from floorplan.js.
  * Methods of the panel element; mixed into its class in observatorija-panel.js. */
-// Same ?v= as this file, so a new version never mixes with cached modules.
-const Q = `?v=${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
-const { WS } = await import(`../const.js${Q}`);
 
 export default {
   _v_plan() {
@@ -37,9 +34,9 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     const save = this.shadowRoot.getElementById('planSave');
     if (save) save.onclick = async () => {
       try {
-        const cfg = { ...this.config, floorplan: this._planDraft };
-        await this._hass.callWS({ type: `${WS}/config/save`, config: cfg });
-        this.config = cfg; this._planDraft = null; this._render();
+        const plan = this._planDraft;
+        await this._saveLayout((latest) => ({ ...latest, floorplan: plan }));
+        this._planDraft = null; this._render();
       } catch (err) { const m = this.shadowRoot.getElementById('planMsg'); if (m) m.textContent = 'Nepavyko išsaugoti: ' + (err.message || err.code || err); }
     };
     const cancel = this.shadowRoot.getElementById('planCancel');

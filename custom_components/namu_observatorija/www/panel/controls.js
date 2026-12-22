@@ -49,10 +49,10 @@ export default {
     root.querySelectorAll('[data-range-ent]').forEach((r) => {
       const out = root.querySelector(`[data-rngv="${r.dataset.rangeEnt}"]`);
       r.addEventListener('input', () => { out.textContent = r.value; r._busy = true; });
-      r.addEventListener('change', () => { this._call('number.set_value', r.dataset.rangeEnt, { value: +r.value }); setTimeout(() => { r._busy = false; }, 3000); });
+      r.addEventListener('change', () => { this._call('set_value', r.dataset.rangeEnt, { value: +r.value }); setTimeout(() => { r._busy = false; }, 3000); });
     });
     root.querySelectorAll('[data-press]').forEach((b) => b.onclick = () => { this._act(b.dataset.press); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1200); });
-    root.querySelectorAll('[data-confirm-act]').forEach((b) => b.onclick = () => this._confirm(b, () => this._call('turn_on', b.dataset.confirmAct)));
+    root.querySelectorAll('[data-confirm-act]').forEach((b) => b.onclick = () => this._confirm(b, () => { const id = b.dataset.confirmAct; this._call(/^(input_)?button\./.test(id) ? 'press' : 'turn_on', id); }));
     const stop = root.getElementById('boostStop');
     if (stop) stop.onclick = () => this._call('timer.finish', this._slot('hrv_timer'));
     root.querySelectorAll('[data-qa]').forEach((b) => b.onclick = () => {

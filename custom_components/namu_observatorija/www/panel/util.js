@@ -69,6 +69,23 @@ export function fmtVal(v, unit) {
   const d = Number.isInteger(v) ? 0 : Math.abs(v) < 100 ? 1 : 0;
   return { n: nf(v, d), u: unit || '' };
 }
+/**
+ * Unsaved edits on top of a newer layout: only what differs between `base` (the layout the edits started from) and
+ * `draft` is taken from the draft, the rest stays as in `latest`. Slots, security and health merge key by key.
+ */
+export function mergeDraft(latest, base, draft) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const over = (l, b, d, deep) => {
+    const out = { ...l };
+    for (const k of new Set([...Object.keys(b), ...Object.keys(d)])) {
+      if (same(b[k], d[k])) continue;
+      if (!(k in d)) delete out[k];
+      else out[k] = deep.includes(k) ? over(l[k] || {}, b[k] || {}, d[k] || {}, []) : d[k];
+    }
+    return out;
+  };
+  return clone(over(latest, base, draft, ['slots', 'security', 'health']));
+}
 export function mergeDefaults(stored) {
   const c = clone(DEFAULTS);
   if (!stored || !Object.keys(stored).length) return c;
