@@ -36,6 +36,7 @@ const READY = (async () => {
     'period',
     'notes',
     'health',
+    'proxmox',
     'controls',
     'charts',
   ].map((m) => import(`./panel/${m}.js?v=${VERSION}`).then((x) => x.default)));

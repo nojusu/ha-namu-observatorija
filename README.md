@@ -69,7 +69,7 @@ ir lauko temperatūrą; visi trys turi turėti ilgalaikę statistiką. Dienos su
 
 ## Labs
 Proxmox mazgas, virtualios mašinos ir konteineriai, saugyklos, atnaujinimai (su mygtuku „Atnaujinti“) ir atsarginės kopijos.
-Viskas randama automatiškai: Proxmox VE integracijos sensoriai (`*_cpu_usage`, `*_memory_usage_percentage`…), visi `update.*` ir HA backup sensoriai.
+Viskas randama automatiškai: Proxmox VE integracijos įrenginiai (entitetų pavadinimų kalba nesvarbi), visi `update.*` ir HA backup sensoriai.
 
 ## Energija
 Atkartoja HA Energy skydelį: srautų diagrama (saulė, tinklas, namai), rodikliai (kiek saulės suvartota pačių,
