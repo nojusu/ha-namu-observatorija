@@ -24,9 +24,11 @@ export default {
 
   /** Disk-like usages in %: Proxmox storages and guest disks, System Monitor disks, any *_disk_usage_percentage. */
   _diskUsages() {
-    const S = this._hass.states, out = [];
+    const S = this._hass.states, out = [], px = this._proxmox();
+    for (const x of px.storage) if (x.pct) out.push({ id: x.pct, pct: num(S[x.pct]), name: x.name, src: 'Proxmox' });
+    for (const g of px.guests) if (g.disk) out.push({ id: g.disk, pct: this._diskPct(g), name: g.name, src: 'Proxmox' });
     for (const [id, s] of Object.entries(S)) {
-      if (!id.startsWith('sensor.')) continue;
+      if (!id.startsWith('sensor.') || px.ids.has(id)) continue;
       const fn = s.attributes.friendly_name || id;
       if (/^sensor\.storage_.+_storage_usage_percentage$/.test(id)) {
         out.push({ id, pct: num(s), name: (fn.match(/\(([^)]+)\)/) || [0, id.slice(15, -25)])[1], src: 'Proxmox' });

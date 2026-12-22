@@ -70,10 +70,11 @@ export default {
       if (up.length) out.push({ id: 'upd', title: `${up.length} ${pl(up.length, 'naujas atnaujinimas', 'nauji atnaujinimai', 'naujų atnaujinimų')}`, sub: up.slice(0, 2).map((k) => esc((S[k].attributes.friendly_name || k).replace(/\s*(Atnaujinimas|Programinė-techninė įranga)$/, ''))).join(', ') + (up.length > 2 ? '…' : ''), icon: 'mdi:package-up', level: 'info', go: 'labs', since: Math.max(...up.map((k) => Date.parse(S[k].last_changed) || 0)) });
       const b = S['sensor.backup_last_successful_automatic_backup'];
       if (b) { const t = Date.parse(b.state); if (Number.isFinite(t) && Date.now() - t > 3 * 864e5) out.push({ id: 'bak', title: 'Seniai daryta atsarginė kopija', sub: 'paskutinė ' + relT(t), icon: 'mdi:backup-restore', level: 'warn', go: 'labs', since: t }); }
+      const px = this._proxmox(), memName = new Map(px.guests.map((g) => [g.mem, g.name]));
       for (const k of Object.keys(S)) {
-        if (!/^sensor\..+_memory_usage_percentage$/.test(k)) continue;
+        if (!memName.has(k) && (px.ids.has(k) || !/^sensor\..+_memory_usage_percentage$/.test(k))) continue;
         const v = parseFloat(S[k].state);
-        if (v >= 92) out.push({ id: 'mem' + k, title: `${(S[k].attributes.friendly_name || k).replace(/\s*Atminties naudojimo procentas$/i, '')}: RAM ${v >= 100 ? 'pilna' : 'beveik pilna'}`, sub: `užimta ${nf(v, 0)} %`, icon: 'mdi:memory', level: 'warn', go: 'labs', since: Date.parse(S[k].last_changed) });
+        if (v >= 92) out.push({ id: 'mem' + k, title: `${memName.get(k) || (S[k].attributes.friendly_name || k).replace(/\s*Atminties naudojimo procentas$/i, '')}: RAM ${v >= 100 ? 'pilna' : 'beveik pilna'}`, sub: `užimta ${nf(v, 0)} %`, icon: 'mdi:memory', level: 'warn', go: 'labs', since: Date.parse(S[k].last_changed) });
       }
     }
     out.push(...this._healthAlerts());

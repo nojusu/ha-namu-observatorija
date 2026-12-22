@@ -10,8 +10,10 @@ export default {
     const S = this._hass.states, ids = Object.keys(S);
     const rx = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const find = (re) => ids.find((i) => re.test(i));
-    const guests = [];
-    for (const id of ids) {
+    const px = this._proxmox();
+    const guests = [...px.guests];
+    // No Proxmox VE entities in the registry (e.g. an old custom integration): guess by entity id.
+    for (const id of guests.length ? [] : ids) {
       const m = id.match(/^sensor\.(.+)_cpu_usage$/);
       if (!m) continue;
       const p = m[1];
@@ -21,7 +23,6 @@ export default {
         disk: `sensor.${p}_disk_usage`, diskM: `sensor.${p}_max_disk_usage`, cores: `sensor.${p}_max_cpu`,
         netIn: `sensor.${p}_network_input`, netOut: `sensor.${p}_network_output`,
         status: find(new RegExp(`^sensor\\.${rx(p)}_status(_\\d+)?$`)) || find(new RegExp(`^binary_sensor\\.${rx(p)}_status(_\\d+)?$`)),
-        bstatus: find(new RegExp(`^binary_sensor\\.${rx(p)}_status(_\\d+)?$`)),
         uptime: find(new RegExp(`^sensor\\.${rx(p)}_uptime(_\\d+)?$`)),
         node: !!(S[`sensor.${p}_last_backup`] || S[`binary_sensor.${p}_backup_status`]),
         lastBackup: S[`sensor.${p}_last_backup`] ? `sensor.${p}_last_backup` : '', backupDur: S[`sensor.${p}_backup_duration`] ? `sensor.${p}_backup_duration` : '', backupOk: S[`binary_sensor.${p}_backup_status`] ? `binary_sensor.${p}_backup_status` : '',
@@ -31,12 +32,12 @@ export default {
       guests.push(g);
     }
     guests.sort((a, b) => (b.node - a.node) || a.name.localeCompare(b.name));
-    const storage = ids.filter((i) => /^sensor\.storage_.+_storage_usage_percentage$/.test(i)).map((i) => {
+    const storage = px.storage.concat(ids.filter((i) => /^sensor\.storage_.+_storage_usage_percentage$/.test(i) && !px.ids.has(i)).map((i) => {
       const p = i.slice('sensor.storage_'.length, -'_storage_usage_percentage'.length);
       const fn = S[i].attributes.friendly_name || p;
       return { pct: i, used: `sensor.storage_${p}_used_storage`, total: `sensor.storage_${p}_total_storage`, name: (fn.match(/\(([^)]+)\)/) || [0, p])[1] };
-    });
-    for (const i of ids.filter((x) => /^sensor\..+_used_storage$/.test(x) && !x.startsWith('sensor.storage_'))) {
+    }));
+    for (const i of ids.filter((x) => /^sensor\..+_used_storage$/.test(x) && !x.startsWith('sensor.storage_') && !px.ids.has(x))) {
       const base = i.slice(0, -'_used_storage'.length);
       const tot = S[base + '_total_available_storage'] ? base + '_total_available_storage' : S[base + '_total_storage'] ? base + '_total_storage' : '';
       if (tot) storage.push({ pct: '', used: i, total: tot, name: (S[i].attributes.friendly_name || i).replace(/\s*(Naudota saugykla|Used storage)$/i, '') });
@@ -245,7 +246,7 @@ ${sec('tools', this._v_tools())}`;
       const u = root.querySelector(`[data-gup="${i}"]`);
       if (u) u.textContent = ok === false ? 'išjungta' : upt(g);
       const memPct = Number.isFinite(n(g.mem)) ? n(g.mem) : (n(g.memU) / n(g.memM)) * 100;
-      const vals = { cpu: n(g.cpu), mem: memPct, disk: (n(g.disk) / n(g.diskM)) * 100 };
+      const vals = { cpu: n(g.cpu), mem: memPct, disk: this._diskPct(g) };
       for (const k of ['cpu', 'mem', 'disk']) {
         const bar = root.querySelector(`[data-gbar="${k}"][data-g="${i}"]`), v = root.querySelector(`[data-gv="${k}"][data-g="${i}"]`);
         const x = ok === false ? NaN : vals[k];
@@ -293,7 +294,8 @@ ${sec('tools', this._v_tools())}`;
       const rows = [];
       const last = ts(L.backup.last), next = ts(L.backup.next);
       if (L.backup.last) rows.push(['Home Assistant', Number.isFinite(last) ? relT(last) : '—', [Number.isFinite(n(L.backup.size)) ? fmtS(n(L.backup.size), 'MiB') : '', Number.isFinite(next) ? 'kita ' + relT(next) : ''].filter(Boolean).join(' · '), Date.now() - last > 2 * 864e5 ? 'warn' : 'ok', L.backup.last]);
-      if (node?.lastBackup) { const t = ts(node.lastBackup); rows.push(['Proxmox', Number.isFinite(t) ? relT(t) : '—', [Number.isFinite(n(node.backupDur)) ? 'truko ' + durT(n(node.backupDur) * 60000) : '', node.backupOk ? (S[node.backupOk]?.state === 'on' ? 'pavyko' : 'nepavyko') : ''].filter(Boolean).join(' · '), node.backupOk && S[node.backupOk]?.state !== 'on' ? 'bad' : Date.now() - t > 8 * 864e5 ? 'warn' : 'ok', node.lastBackup]); }
+      // Backup status is a "problem" sensor: on = the last backup failed.
+      if (node?.lastBackup) { const t = ts(node.lastBackup), bakBad = S[node.backupOk]?.state === 'on'; rows.push(['Proxmox', Number.isFinite(t) ? relT(t) : '—', [Number.isFinite(n(node.backupDur)) ? 'truko ' + durT(n(node.backupDur) * 60000) : '', node.backupOk ? (bakBad ? 'nepavyko' : S[node.backupOk]?.state === 'off' ? 'pavyko' : '') : ''].filter(Boolean).join(' · '), bakBad ? 'bad' : Date.now() - t > 8 * 864e5 ? 'warn' : 'ok', node.lastBackup]); }
       bl.innerHTML = rows.length ? rows.map(([a, b, c, st, id]) => `<div class="upd" data-more="${esc(id)}"><i class="dot ${st}"></i><div class="un"><b>${esc(a)}</b><small>${esc(c)}</small></div><span class="ver"><b>${esc(b)}</b></span></div>`).join('') : '<div class="empty">Atsarginių kopijų sensorių nerasta.</div>';
       bl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
       if (Number.isFinite(last)) top('bak', relT(last), '', `<span>Home Assistant${Number.isFinite(next) ? ' · kita ' + relT(next) : ''}</span>`, Date.now() - last > 2 * 864e5 ? 'warn' : 'ok');
