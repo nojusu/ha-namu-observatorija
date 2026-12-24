@@ -23,11 +23,14 @@ from homeassistant.loader import async_get_integration
 from .const import (
     DOMAIN,
     PANEL_ELEMENT,
+    PANEL_ICON,
+    PANEL_TITLE,
     PANEL_URL,
     STORAGE_KEY,
     STORAGE_VERSION,
     URL_BASE,
 )
+from .dashboard import async_add_dashboard, async_remove_dashboard
 
 BACKUP_KEY = f"{STORAGE_KEY}.backups"
 BACKUP_COUNT = 10
@@ -89,11 +92,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         webcomponent_name=PANEL_ELEMENT,
         frontend_url_path=PANEL_URL,
         module_url=f"{URL_BASE}/observatorija-panel.js?v={version}",
-        sidebar_title="Observatorija",
-        sidebar_icon="mdi:home-analytics",
+        sidebar_title=PANEL_TITLE,
+        sidebar_icon=PANEL_ICON,
         require_admin=False,
         config={"version": version},
     )
+    async_add_dashboard(hass)
 
     websocket_api.async_register_command(hass, ws_get_config)
     websocket_api.async_register_command(hass, ws_save_config)
@@ -104,6 +108,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the panel."""
+    async_remove_dashboard(hass)
     frontend.async_remove_panel(hass, PANEL_URL)
     hass.data.pop(DOMAIN, None)
     return True
