@@ -9,6 +9,13 @@ Atskiras skydelis šoniniame meniu („Observatorija“). Tavo esami dashboard'a
 3. **Settings → Devices & services → Add integration → „Namų observatorija“**.
 4. Šoniniame meniu atsiras **Observatorija**. Jei nematai, perkrauk naršyklę (Ctrl+F5).
 
+## Observatorija kaip numatytasis dashboard'as
+Observatorija yra HA dashboard'ų sąraše, todėl ją galima atidaryti iškart paleidus HA:
+- visiems naudotojams: **Settings → Dashboards** → prie „Observatorija“ **⋮ → Set as default**;
+- tik sau: spustelėk savo vardą (profilis) → **Dashboard** → „Observatorija“. Šis pasirinkimas svarbesnis už bendrą.
+
+Sąraše ji pažymėta kaip „YAML file“, nes per HA dashboard'ų redaktorių nekeičiama; redaguok pačioje Observatorijoje.
+
 ## Pirmas paleidimas
 Nauja instaliacija prasideda tuščia: jokie sensoriai nepriskirti, o kambariai pasiūlomi iš tavo HA zonų (Areas).
 Atidaryk **Nustatymai** ir pasirink savo sensorius (saulė, tinklas, šilumos siurblys, rekuperatorius, signalizacija…).

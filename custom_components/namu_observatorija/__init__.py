@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 from datetime import datetime, timezone
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -23,11 +24,29 @@ from homeassistant.loader import async_get_integration
 from .const import (
     DOMAIN,
     PANEL_ELEMENT,
+    PANEL_ICON,
+    PANEL_TITLE,
     PANEL_URL,
     STORAGE_KEY,
     STORAGE_VERSION,
     URL_BASE,
 )
+
+try:
+    from .dashboard import async_add_dashboard, async_remove_dashboard
+except ImportError:
+    # Built on Lovelace internals: if they move, only the default dashboard
+    # choice is lost, not the panel.
+    logging.getLogger(__name__).warning(
+        "Could not add the panel to the dashboard list", exc_info=True
+    )
+
+    def async_add_dashboard(hass: HomeAssistant) -> None:
+        """Do nothing."""
+
+    def async_remove_dashboard(hass: HomeAssistant) -> None:
+        """Do nothing."""
+
 
 BACKUP_KEY = f"{STORAGE_KEY}.backups"
 BACKUP_COUNT = 10
@@ -89,11 +108,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         webcomponent_name=PANEL_ELEMENT,
         frontend_url_path=PANEL_URL,
         module_url=f"{URL_BASE}/observatorija-panel.js?v={version}",
-        sidebar_title="Observatorija",
-        sidebar_icon="mdi:home-analytics",
+        sidebar_title=PANEL_TITLE,
+        sidebar_icon=PANEL_ICON,
         require_admin=False,
         config={"version": version},
     )
+    async_add_dashboard(hass)
 
     websocket_api.async_register_command(hass, ws_get_config)
     websocket_api.async_register_command(hass, ws_save_config)
@@ -104,6 +124,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the panel."""
+    async_remove_dashboard(hass)
     frontend.async_remove_panel(hass, PANEL_URL)
     hass.data.pop(DOMAIN, None)
     return True
