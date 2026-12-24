@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 from datetime import datetime, timezone
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,22 @@ from .const import (
     STORAGE_VERSION,
     URL_BASE,
 )
-from .dashboard import async_add_dashboard, async_remove_dashboard
+
+try:
+    from .dashboard import async_add_dashboard, async_remove_dashboard
+except ImportError:
+    # Built on Lovelace internals: if they move, only the default dashboard
+    # choice is lost, not the panel.
+    logging.getLogger(__name__).warning(
+        "Could not add the panel to the dashboard list", exc_info=True
+    )
+
+    def async_add_dashboard(hass: HomeAssistant) -> None:
+        """Do nothing."""
+
+    def async_remove_dashboard(hass: HomeAssistant) -> None:
+        """Do nothing."""
+
 
 BACKUP_KEY = f"{STORAGE_KEY}.backups"
 BACKUP_COUNT = 10
