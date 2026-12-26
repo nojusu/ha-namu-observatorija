@@ -66,7 +66,8 @@ class NamuObservatorijaPanel extends HTMLElement {
 
   set hass(h) {
     const first = !this._hass;
-    this._hass = h;
+    this._real = h;
+    this._hass = this._withWanted(h);
     if (first) this._boot();
     else this._schedule();
   }
@@ -228,7 +229,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     sec.querySelectorAll('[data-roomoff]').forEach((b) => b.onclick = () => {
       const r = this.config.rooms[+b.dataset.roomoff];
       const ids = (r.lights || []).flatMap(ents).filter((l) => this._on(l));
-      if (ids.length) this._hass.callService('light', 'turn_off', { entity_id: ids });
+      this._switch(ids, false);
     });
     sec.querySelectorAll('select[data-range]').forEach((x) => x.onchange = () => this._drawCharts(false));
     if (this._view === 'plan') this._mountPlan();
@@ -258,14 +259,20 @@ class NamuObservatorijaPanel extends HTMLElement {
     const menu = root.getElementById('menu');
     if (menu) menu.onclick = () => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true }));
     const eb = root.getElementById('editBtn');
-    if (eb) eb.onclick = () => { this._editing = !this._editing; this._render(); };
+    if (eb) eb.onclick = () => {
+      const on = this._editing = !this._editing;
+      root.querySelector('.wrap').classList.toggle('editing', on);
+      eb.classList.toggle('on', on); eb.title = on ? 'Baigti redaguoti' : 'Redaguoti'; eb.textContent = on ? '✓' : '✎';
+      // the pencils are always there, hidden by CSS; only the floor plan is built differently for editing
+      if (this._view === 'plan') { root.getElementById('view').classList.add('vswap'); this._swapView(); }
+    };
     root.querySelectorAll('[data-edit]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); this._focusField = b.dataset.edit; this._go('settings'); });
     root.querySelectorAll('[data-more]').forEach((el) => el.addEventListener('click', () => this._more(el.dataset.more)));
     root.querySelectorAll('[data-toggle]').forEach((el) => this._press(el, () => this._toggle(el.dataset.toggle), () => this._more(el.dataset.toggle.split(',')[0])));
     root.querySelectorAll('[data-roomoff]').forEach((b) => b.onclick = () => {
       const r = this.config.rooms[+b.dataset.roomoff];
       const ids = (r.lights || []).flatMap(ents).filter((l) => this._on(l));
-      if (ids.length) this._hass.callService('light', 'turn_off', { entity_id: ids });
+      this._switch(ids, false);
     });
     root.querySelectorAll('select[data-range]').forEach((s) => s.onchange = () => this._drawCharts(false));
     if (this._view === 'settings') this._wireSettings();
@@ -310,9 +317,36 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (!ids.length) return;
     // a group goes to one state: any on → all off, otherwise all on
     const anyOn = ids.some((e) => this._on(e));
+    this._switch(ids, !anyOn);
+  }
+  /** Turn entities on or off, and show it right away instead of waiting for Home Assistant to confirm. */
+  _switch(ids, on) {
+    if (!ids.length) return;
+    const state = on ? 'on' : 'off', want = { state, until: Date.now() + 4000 };
+    this._wanted ||= new Map();
+    for (const id of ids) {
+      const base = this._real.states[id];
+      if (['on', 'off'].includes(base?.state)) this._wanted.set(id, { want, base });
+    }
+    const show = () => { this._hass = this._withWanted(this._real); this._refresh(); };
+    const undo = () => { for (const id of ids) if (this._wanted.get(id)?.want === want) this._wanted.delete(id); show(); };
     const lights = ids.filter((e) => e.startsWith('light.')), other = ids.filter((e) => !e.startsWith('light.'));
-    if (lights.length) this._hass.callService('light', anyOn ? 'turn_off' : 'turn_on', { entity_id: lights });
-    if (other.length) this._hass.callService('homeassistant', anyOn ? 'turn_off' : 'turn_on', { entity_id: other });
+    const call = (domain, list) => { if (list.length) Promise.resolve(this._hass.callService(domain, on ? 'turn_on' : 'turn_off', { entity_id: list })).catch(undo); };
+    call('light', lights); call('homeassistant', other);
+    show();
+    // never confirmed: go back to what Home Assistant says
+    setTimeout(undo, 4000);
+  }
+  /** hass with the states the user has just asked for on top, until Home Assistant reports them itself. */
+  _withWanted(h) {
+    if (!this._wanted?.size) return h;
+    const states = { ...h.states };
+    for (const [id, { want, base }] of this._wanted) {
+      const real = h.states[id];
+      if (!real || Date.now() >= want.until || (real !== base && real.state === want.state)) this._wanted.delete(id);
+      else states[id] = { ...real, state: want.state };
+    }
+    return { ...h, states };
   }
   /** Tap = action, long press (500 ms) = more-info. */
   _press(el, tap, hold) {

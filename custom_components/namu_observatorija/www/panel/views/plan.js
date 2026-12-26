@@ -24,6 +24,7 @@ ${(this._editing || dirty) ? `<div class="card" style="padding:14px 18px;margin-
     fp.plan = this._planDraft || this.config.floorplan || null;
     host.append(fp);
     fp.hass = this._hass;
+    fp.addEventListener('plan-toggle', (e) => { e.preventDefault(); this._toggle(e.detail.ids.join(',')); });
     fp.addEventListener('plan-changed', (e) => {
       this._planDraft = e.detail.plan;
       const m = this.shadowRoot.getElementById('planMsg'), sv = this.shadowRoot.getElementById('planSave');

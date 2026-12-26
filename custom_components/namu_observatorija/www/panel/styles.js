@@ -77,6 +77,7 @@ header p{margin:0;font-size:13px}
 .chart .empty,.empty{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;height:100%;min-height:80px;border:1px dashed var(--line);color:var(--muted);font-size:12px;border-radius:5px;text-align:center;padding:10px}
 .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
+.quiet .draw{animation:none;stroke-dashoffset:0}.quiet svg.reveal,.quiet .barsvg rect.b{animation:none}
 .tip{position:absolute;pointer-events:none;background:#191b25ee;border:1px solid #414659;border-radius:4px;padding:7px 9px;font:10px/1.6 ui-monospace,monospace;color:var(--text);white-space:nowrap;transform:translate(-50%,-105%);opacity:0;transition:opacity .12s}
 .note{font-size:11px;line-height:1.65;margin:15px 0 0;color:#8b90a5}
 .row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px}
@@ -325,15 +326,15 @@ section[data-tab][hidden]{display:none}
 .copt .heading{position:relative}
 .menuwrap{position:relative}
 .mbtn{width:34px;height:34px;font-size:18px;line-height:1}
-.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:250px;display:grid;gap:2px;padding:6px;background:var(--panel-hi);border-radius:16px;box-shadow:0 18px 40px -14px #000c;transform-origin:top right;transition:opacity .15s var(--ease-out),transform .15s var(--ease-out)}
-@starting-style{.menu{opacity:0;transform:scale(.97) translateY(-4px)}}
-.menu[hidden]{display:none}
-.menu button{display:grid;gap:2px;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px 12px;font:inherit;color:var(--text);cursor:pointer;transition:background .15s ease,transform .16s var(--ease-out)}
-.menu button b{font-size:14px!important;font-weight:500!important;line-height:1.3!important;font-family:inherit!important;font-variation-settings:normal!important;letter-spacing:0!important;color:inherit}.menu button small{color:var(--muted);font-size:11.5px;line-height:1.3}
-.menu button:active{transform:scale(.97)}
-.menu button:disabled{opacity:.5}
-.menu button.armed{background:var(--gold)!important;color:#241a00!important}.menu button.armed small{color:#241a00}
-@media (hover:hover) and (pointer:fine){.menu button:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}}
+.copmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:250px;display:grid;gap:2px;padding:6px;background:var(--panel-hi);border-radius:16px;box-shadow:0 18px 40px -14px #000c;transform-origin:top right;transition:opacity .15s var(--ease-out),transform .15s var(--ease-out)}
+@starting-style{.copmenu{opacity:0;transform:scale(.97) translateY(-4px)}}
+.copmenu[hidden]{display:none}
+.copmenu button{display:grid;gap:2px;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px 12px;font:inherit;color:var(--text);cursor:pointer;transition:background .15s ease,transform .16s var(--ease-out)}
+.copmenu button b{font-size:14px!important;font-weight:500!important;line-height:1.3!important;font-family:inherit!important;font-variation-settings:normal!important;letter-spacing:0!important;color:inherit}.copmenu button small{color:var(--muted);font-size:11.5px;line-height:1.3}
+.copmenu button:active{transform:scale(.97)}
+.copmenu button:disabled{opacity:.5}
+.copmenu button.armed{background:var(--gold)!important;color:#241a00!important}.copmenu button.armed small{color:#241a00}
+@media (hover:hover) and (pointer:fine){.copmenu button:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}}
 .tools .hint,#boostRow{transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
 @starting-style{.tools .hint,#boostRow{opacity:0;transform:translateY(4px)}}.tools .hint.bad{color:var(--orange)}
 .tools .stack{display:grid;gap:20px;align-content:start}
@@ -532,7 +533,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
  .mode{gap:8px}.mode #clock{display:none}
  .icon-btn{width:38px;height:38px}
  .card{padding:16px;border-radius:20px}
- .scene{padding:0}
+ .scene,.cam{padding:0}
  .overview-grid,.lower-grid,.copgrid,.ctlgrid,.secgrid{gap:12px}
  .lower-grid,.copgrid,.ctlgrid,.cams{margin-top:12px}
  .energy-cards{gap:10px}.energy-card{padding:14px}
@@ -610,6 +611,9 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 .diagram text{font-family:var(--num);letter-spacing:0}
 .diagram text.lbl{font-size:12px;letter-spacing:0;fill:var(--muted)}
 .diagram text.big{font-variation-settings:'wdth' 75,'wght' 380}
+/* phones: the diagram is scaled to under half, so its labels are drawn larger and its empty side margins are cut off */
+@media(max-width:870px){.diagram{overflow:hidden}.diagram svg{width:108%;margin:0 -4%;max-height:none}.diagram text.lbl{font-size:23px;font-variation-settings:'wdth' 75}.diagram text.big{font-size:29px}
+ .diagram text.tank{transform:translate(-8px,2px)}.diagram text.lbl.tank{font-size:20px;transform:translate(-8px,-2px)}#tankMax{display:none}}
 .eyebrow{display:none}
 .ngroup{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--muted)}
 .live{letter-spacing:0;font-weight:500;font-size:11px}

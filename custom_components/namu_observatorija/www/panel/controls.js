@@ -4,6 +4,9 @@
 const Q = `?v=${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
 const { esc, nf, relT } = await import(`./util.js${Q}`);
 
+// Cloud devices (ViCare) are polled about once a minute: how long a choice may wait to be confirmed.
+const CONFIRM_MS = 70e3;
+
 export default {
   /* ------------------------------------------------------------- controls */
   _seg(key, entity, opts, label) {
@@ -32,10 +35,17 @@ export default {
       const b = e.target.closest('button[data-v]'); if (!b) return;
       const ent = seg.dataset.segent, k = seg.dataset.segk, v = b.dataset.v;
       seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); this._placePill(seg);
-      if (k === 'hvac') this._call('climate.set_hvac_mode', ent, { hvac_mode: v });
-      else if (k === 'preset') this._call('climate.set_preset_mode', ent, { preset_mode: v });
-      else if (k === 'hrvmode' && b.dataset.script && this._st(b.dataset.script)) this._call('script.turn_on', b.dataset.script);
-      else this._call('select.select_option', ent, { option: v });
+      // keep the choice until HA confirms it; other sensors updating meanwhile must not flip it back
+      const id = k + '|' + ent, want = { v, base: this._segState(seg), t: Date.now() };
+      (this._segWant ||= new Map()).set(id, want);
+      let p;
+      if (k === 'hvac') p = this._call('climate.set_hvac_mode', ent, { hvac_mode: v });
+      else if (k === 'preset') p = this._call('climate.set_preset_mode', ent, { preset_mode: v });
+      else if (k === 'hrvmode' && b.dataset.script && this._st(b.dataset.script)) p = this._call('script.turn_on', b.dataset.script);
+      else p = this._call('select.select_option', ent, { option: v });
+      const drop = () => { if (this._segWant.get(id) === want) { this._segWant.delete(id); this._refreshControls(); } };
+      Promise.resolve(p).catch(drop);
+      setTimeout(drop, CONFIRM_MS);
     }));
     root.querySelectorAll('[data-step]').forEach((st) => st.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-dd]'); if (!b) return;
@@ -44,7 +54,12 @@ export default {
       const nv = Math.max(a.min_temp ?? -50, Math.min(a.max_temp ?? 100, Math.round((cur + (+b.dataset.dd) * (+st.dataset.d)) * 10) / 10));
       st._v = nv; st.querySelector('b').textContent = nf(nv, st.dataset.d < 1 ? 1 : 0) + ' °C'; st.classList.add('dirty');
       clearTimeout(st._t);
-      st._t = setTimeout(() => { this._call(st.dataset.step === 'water' ? 'water_heater.set_temperature' : 'climate.set_temperature', ent, { temperature: nv }); st.classList.remove('dirty'); setTimeout(() => { st._v = undefined; }, 4000); }, 900);
+      st._t = setTimeout(() => {
+        const drop = () => { if (st._v === nv && !st.classList.contains('dirty')) { st._v = undefined; this._refreshControls(); } };
+        st.classList.remove('dirty');
+        Promise.resolve(this._call(st.dataset.step === 'water' ? 'water_heater.set_temperature' : 'climate.set_temperature', ent, { temperature: nv })).catch(drop);
+        st._t = setTimeout(drop, CONFIRM_MS);
+      }, 900);
     }));
     root.querySelectorAll('[data-range-ent]').forEach((r) => {
       const out = root.querySelector(`[data-rngv="${r.dataset.rangeEnt}"]`);
@@ -86,19 +101,32 @@ export default {
     p.style.opacity = 1; p.style.left = b.offsetLeft + 'px'; p.style.width = b.offsetWidth + 'px'; p.style.top = b.offsetTop + 'px'; p.style.height = b.offsetHeight + 'px';
   },
 
+  _segState(seg) {
+    const st = this._st(seg.dataset.segent);
+    return seg.dataset.segk === 'preset' ? st?.attributes.preset_mode : st?.state;
+  },
+
+  /** What a segmented control shows: the user's choice while it waits for HA, otherwise the real state. */
+  _segShown(seg) {
+    const cur = this._segState(seg), id = seg.dataset.segk + '|' + seg.dataset.segent, w = this._segWant?.get(id);
+    if (!w) return cur;
+    // confirmed, or HA settled on something else
+    if (cur === w.v || (cur !== w.base && Date.now() - w.t > 3000)) { this._segWant.delete(id); return cur; }
+    return w.v;
+  },
+
   _refreshControls() {
     const root = this.shadowRoot; if (!root) return;
     root.querySelectorAll('[data-segk]').forEach((seg) => {
-      const st = this._st(seg.dataset.segent); if (!st) return;
-      const k = seg.dataset.segk;
-      const cur = k === 'preset' ? st.attributes.preset_mode : st.state;
+      if (!this._st(seg.dataset.segent)) return;
+      const cur = this._segShown(seg);
       let changed = false;
       seg.querySelectorAll('button[data-v]').forEach((b) => { const on = b.dataset.v === cur; if (b.classList.contains('on') !== on) changed = true; b.classList.toggle('on', on); });
       if (changed) this._placePill(seg);
     });
     root.querySelectorAll('[data-step]').forEach((st) => {
-      if (st._v !== undefined) return;
       const a = this._st(st.dataset.stepent)?.attributes || {};
+      if (st._v !== undefined) { if (st.classList.contains('dirty') || a.temperature !== st._v) return; st._v = undefined; }
       st.querySelector('b').textContent = a.temperature != null ? nf(+a.temperature, st.dataset.d < 1 ? 1 : 0) + ' °C' : '—';
     });
     root.querySelectorAll('[data-range-ent]').forEach((r) => { if (r._busy) return; const st = this._st(r.dataset.rangeEnt); if (st && r.value !== st.state) { r.value = st.state; const o = root.querySelector(`[data-rngv="${r.dataset.rangeEnt}"]`); if (o) o.textContent = nf(+st.state, 0); } });

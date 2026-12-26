@@ -280,12 +280,13 @@ ${sec('tools', this._v_tools())}`;
     // storage
     const sl = root.getElementById('storList');
     if (sl && L.storage.length) {
-      sl.innerHTML = L.storage.map((x) => {
+      const html = L.storage.map((x) => {
         const used = n(x.used), tot = n(x.total), pct = Number.isFinite(n(x.pct)) ? n(x.pct) : (used / tot) * 100;
         const c = pct > 90 ? 'var(--orange)' : pct > 75 ? 'var(--gold)' : 'var(--primary)';
         return `<div class="row" style="display:block" data-more="${esc(x.pct || x.used)}"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(x.name)}</span><span class="ver">${Number.isFinite(used) ? nf(used, used < 100 ? 1 : 0) : '—'} / ${Number.isFinite(tot) ? nf(tot, tot < 100 ? 1 : 0) : '—'} GiB · <b style="color:${c}">${Number.isFinite(pct) ? nf(pct, 0) + ' %' : '—'}</b></span></div><div class="bar" style="--c:${c}"><i style="width:${Number.isFinite(pct) ? Math.min(100, pct) : 0}%"></i></div></div>`;
       }).join('');
-      sl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
+      // rebuild only when something changed: every state update in the house ends up here
+      if (sl._html !== html) { sl._html = html; sl.innerHTML = html; sl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more)); }
     }
     // backups
     const bl = root.getElementById('bakList');
@@ -296,8 +297,8 @@ ${sec('tools', this._v_tools())}`;
       if (L.backup.last) rows.push(['Home Assistant', Number.isFinite(last) ? relT(last) : '—', [Number.isFinite(n(L.backup.size)) ? fmtS(n(L.backup.size), 'MiB') : '', Number.isFinite(next) ? 'kita ' + relT(next) : ''].filter(Boolean).join(' · '), Date.now() - last > 2 * 864e5 ? 'warn' : 'ok', L.backup.last]);
       // Backup status is a "problem" sensor: on = the last backup failed.
       if (node?.lastBackup) { const t = ts(node.lastBackup), bakBad = S[node.backupOk]?.state === 'on'; rows.push(['Proxmox', Number.isFinite(t) ? relT(t) : '—', [Number.isFinite(n(node.backupDur)) ? 'truko ' + durT(n(node.backupDur) * 60000) : '', node.backupOk ? (bakBad ? 'nepavyko' : S[node.backupOk]?.state === 'off' ? 'pavyko' : '') : ''].filter(Boolean).join(' · '), bakBad ? 'bad' : Date.now() - t > 8 * 864e5 ? 'warn' : 'ok', node.lastBackup]); }
-      bl.innerHTML = rows.length ? rows.map(([a, b, c, st, id]) => `<div class="upd" data-more="${esc(id)}"><i class="dot ${st}"></i><div class="un"><b>${esc(a)}</b><small>${esc(c)}</small></div><span class="ver"><b>${esc(b)}</b></span></div>`).join('') : '<div class="empty">Atsarginių kopijų sensorių nerasta.</div>';
-      bl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
+      const html = rows.length ? rows.map(([a, b, c, st, id]) => `<div class="upd" data-more="${esc(id)}"><i class="dot ${st}"></i><div class="un"><b>${esc(a)}</b><small>${esc(c)}</small></div><span class="ver"><b>${esc(b)}</b></span></div>`).join('') : '<div class="empty">Atsarginių kopijų sensorių nerasta.</div>';
+      if (bl._html !== html) { bl._html = html; bl.innerHTML = html; bl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more)); }
       if (Number.isFinite(last)) top('bak', relT(last), '', `<span>Home Assistant${Number.isFinite(next) ? ' · kita ' + relT(next) : ''}</span>`, Date.now() - last > 2 * 864e5 ? 'warn' : 'ok');
       else top('bak', '—', '', '');
     }

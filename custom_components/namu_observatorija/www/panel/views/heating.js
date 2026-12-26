@@ -133,7 +133,7 @@ export default {
     // last season under this one, so the current days stay on top
     svg += pts.map((p, i) => (p.cur ? '' : dot(p, i))).join('') + pts.map((p, i) => (p.cur ? dot(p, i) : '')).join('');
     svg += `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}">${svg}</svg><div class="tip"></div>`;
+    this._paintChart(el, `<svg viewBox="0 0 ${W} ${Hh}">${svg}</svg><div class="tip"></div>`);
     const sv = el.querySelector('svg'), tip = el.querySelector('.tip');
     const line = (p) => `<div style="color:var(--muted)">${esc(ltD(p.t, 'wday'))}${p.cur ? '' : ' · praėjęs sezonas'}</div><div>Lauke: ${nf(p.temp, 1)} °C</div><div>COP: ${nf(p.cop, 2)}${Number.isFinite(p.exp) ? ` <span style="color:var(--muted)">(tikėtasi ${nf(p.exp, 2)})</span>` : ''}</div><div style="color:var(--muted)">${nf(p.h, 1)} kWh šilumos / ${nf(p.e, 1)} kWh elektros</div>`;
     el.querySelector('.hit').addEventListener('pointermove', (e) => {
@@ -188,8 +188,8 @@ export default {
  <path d="M580 110 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
  <rect x="580" y="125" width="40" height="60" rx="5" fill="#191b25" stroke="#414659"/>
  <rect id="tankFill" x="582" y="183" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:all 1.5s"/>
- <text x="636" y="143" class="lbl">Karštas vanduo</text>
- <text x="636" y="168" class="big" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
+ <text x="636" y="143" class="lbl tank">Karštas vanduo</text>
+ <text x="636" y="168" class="big tank" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
  <text x="636" y="185" class="lbl" id="tankMax"></text>
 </svg></article>
 <div class="four" style="margin-top:20px">
@@ -355,7 +355,7 @@ ${this._sumHead()}
     const copIds = Object.keys(this.config.slots || {}).filter((k) => /^hp_(cop|scop)_/.test(k)).map((k) => this._slot(k)).filter((i) => this._st(i));
     const hasMeters = !!(this._st('sensor.vitocal_el_heating_month') && this._st('sensor.e3_vitocal_heating_electricity_consumption_this_month'));
     return `<div class="menuwrap"><button class="icon-btn mbtn" id="copMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="COP veiksmai">⋯</button>
- <div class="menu" id="copMenu" role="menu" hidden>
+ <div class="copmenu" id="copMenu" role="menu" hidden>
   <button role="menuitem" data-tool="cop" ${copIds.length ? '' : 'disabled'}><b>Perskaičiuoti COP</b><small>paketo jutikliai ir statistika</small></button>
   <button role="menuitem" data-tool="vicare"><b>Atnaujinti ViCare duomenis</b><small>naujausia elektra ir temperatūros</small></button>
   ${hasMeters ? '<button role="menuitem" data-tool="calib" data-confirm="1"><b class="cl">Sulyginti su Viessmann</b><small>šildymo skaitikliai nuo mėnesio pradžios</small></button>' : ''}
