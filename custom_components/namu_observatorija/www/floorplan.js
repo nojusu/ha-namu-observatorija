@@ -613,6 +613,8 @@ ${this._edit ? `<div class="tb"><button data-add-light="point">💡 Šviestuvas<
   _toggle(idList) {
     const ids = String(idList).split(',').filter((e) => this._st(e));
     if (!ids.length) return;
+    // inside the panel the panel does the switching, so that the plan shows the new state at once
+    if (!this.dispatchEvent(new CustomEvent('plan-toggle', { detail: { ids }, cancelable: true }))) return;
     const anyOn = ids.some((e) => this._st(e).state === 'on');
     const lights = ids.filter((e) => e.startsWith('light.')), other = ids.filter((e) => !e.startsWith('light.'));
     if (lights.length) this._hass.callService('light', anyOn ? 'turn_off' : 'turn_on', { entity_id: lights });

@@ -12,6 +12,8 @@ export default {
     const s = (k) => this._slot(k);
     const P = this._P();
     const jobs = [];
+    // the 5-minute refresh swaps the data in place; only a draw the user asked for animates (see _paintChart)
+    root.querySelectorAll('[data-chart],[data-spark],[data-spark-id]').forEach((el) => { el._quiet = !!fromTimer; });
     for (const el of root.querySelectorAll('[data-chart]')) {
       const kind = el.dataset.chart;
       if (kind === 'energy') jobs.push(this._energyBars(el, P));
@@ -27,6 +29,12 @@ export default {
     if (sparks.length) jobs.push(this._sparks(sparks));
     if (fromTimer) jobs.push(this._fillPeriod());
     await Promise.allSettled(jobs);
+  },
+
+  /** Put a drawn chart into its element, without the entrance animation when it is only a background refresh. */
+  _paintChart(el, html) {
+    el.classList.toggle('quiet', !!el._quiet);
+    el.innerHTML = html;
   },
 
   _bunit(name, P) {
@@ -114,7 +122,7 @@ export default {
     ts.forEach((t, i) => { if (i % every === 0) svg += `<text x="${(X0 + (i + 0.5) * slot).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(fmt(t))}</text>`; });
     svg += `<rect id="hov" x="0" y="${Y0 - 6}" width="${slot}" height="${Y1 - Y0 + 6}" rx="6" fill="#ffffff" opacity="0" style="pointer-events:none"/>`;
     svg += `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
-    el.innerHTML = `<svg class="barsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg><div class="tip"></div>`;
+    this._paintChart(el, `<svg class="barsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg><div class="tip"></div>`);
     const sv = el.querySelector('svg'), tip = el.querySelector('.tip'), hov = el.querySelector('#hov');
     const lbl = (t) => (P.bucket === 'hour' ? `${ltD(t, 'time')}–${hhmm(new Date(bucketNext(t, 'hour')))}` : P.bucket === 'day' ? ltD(t, 'wday') : ltD(t, 'month'));
     el.querySelector('.hit').addEventListener('pointermove', (e) => {
@@ -147,7 +155,7 @@ export default {
       let mn = Math.min(...pts.map((p) => p[1])), mx = Math.max(...pts.map((p) => p[1]));
       if (mn === mx) { mn -= 1; mx += 1; }
       const d = pts.map(([t, v], i) => `${i ? 'L' : 'M'}${(((Math.max(t, t0) - t0) / (t1 - t0)) * 200).toFixed(1)} ${(30 - ((v - mn) / (mx - mn)) * 28).toFixed(1)}`).join(' ');
-      el.innerHTML = `<svg class="reveal" viewBox="0 0 200 32" preserveAspectRatio="none"><path d="${d} L200 32 L0 32Z" fill="${el.dataset.color}" opacity=".08"/><path d="${d}" fill="none" stroke="${el.dataset.color}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+      this._paintChart(el, `<svg class="reveal" viewBox="0 0 200 32" preserveAspectRatio="none"><path d="${d} L200 32 L0 32Z" fill="${el.dataset.color}" opacity=".08"/><path d="${d}" fill="none" stroke="${el.dataset.color}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`);
     }
   },
 };
