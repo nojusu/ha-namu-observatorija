@@ -83,9 +83,10 @@ export default {
     const groupOf = (a) => {
       const k = `${a.id} ${a.entity || ''} ${a.more || ''} ${a.go || ''}`.toLowerCase();
       if (/rekup|rekuperator|modbus/.test(k)) return 'Rekuperatorius';
+      // before 'Apsauga': an appliance's error sensor can be called ..._alarm_code
+      if (/skalb|washer|indaplov|dukofki|vacuum|robot/.test(k)) return 'Buitis';
       if (/alarm|security|garage|camera|person|car/.test(k)) return 'Apsauga';
       if (/vitocal|heating|šildym|sildym|dhw/.test(k)) return 'Šildymas';
-      if (/skalb|washer|indaplov|dukofki|vacuum|robot/.test(k)) return 'Buitis';
       if (/upd|bak|mem|disk|labs/.test(k)) return 'Sistema';
       return 'Kita';
     };
