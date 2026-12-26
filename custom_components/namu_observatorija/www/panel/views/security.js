@@ -26,7 +26,7 @@ export default {
     return `
 <div class="secgrid">
  ${al ? `<article class="card alarm d1" id="alarmCard" data-state="${esc(al.state)}">${this._edit('slots.sec_alarm')}
-  <div class="ashield"><svg viewBox="0 0 140 140"><circle class="aring a1" cx="70" cy="70" r="60"/><circle class="aring a2" cx="70" cy="70" r="60"/><path class="ash" d="M70 26 L104 40 V66 C104 90 89 106 70 114 C51 106 36 90 36 66 V40Z"/><path class="alock" d="M58 68 h24 v18 h-24z M62 68 v-6 a8 8 0 0 1 16 0 v6" /></svg></div>
+  <div class="ashield"><svg viewBox="0 0 140 140"><circle class="aring a1" cx="70" cy="70" r="60"/><circle class="aring a2" cx="70" cy="70" r="60"/><path class="ash" d="M70 26 L104 40 V66 C104 90 89 106 70 114 C51 106 36 90 36 66 V40Z"/><path class="alock" d="M58 68 h24 v18 h-24z M62 68 v-6 a8 8 0 0 1 16 0 v6" /></svg><svg class="ashf" viewBox="0 0 140 140" aria-hidden="true"><path d="M70 26 L104 40 V66 C104 90 89 106 70 114 C51 106 36 90 36 66 V40Z"/></svg></div>
   <div class="ainfo"><div class="label">Signalizacija</div><h2 id="aState">—</h2><small id="aSince"></small>
    <div class="aact">${arm.map(([svc, l, ic]) => `<button data-arm="${svc}">${this._ic(ic, '◆')}<span>${l}</span></button>`).join('')}<button data-arm="disarm" class="dis">${this._ic('mdi:shield-off-outline', '◇')}<span>Išjungti</span></button></div>
    <div class="keypad" id="keypad" hidden><div class="kpd"><span id="kpTitle">Įvesk kodą</span><b id="kpDots"></b></div><div class="kpg">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="x" class="kx">✕</button><button data-k="0">0</button><button data-k="ok" class="kok">OK</button></div></div>
