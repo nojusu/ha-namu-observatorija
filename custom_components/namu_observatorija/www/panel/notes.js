@@ -85,7 +85,7 @@ export default {
       if (/rekup|rekuperator|modbus/.test(k)) return 'Rekuperatorius';
       if (/alarm|security|garage|camera|person|car/.test(k)) return 'Apsauga';
       if (/vitocal|heating|šildym|sildym|dhw/.test(k)) return 'Šildymas';
-      if (/skalb|indaplov|dukofki|vacuum|robot/.test(k)) return 'Buitis';
+      if (/skalb|washer|indaplov|dukofki|vacuum|robot/.test(k)) return 'Buitis';
       if (/upd|bak|mem|disk|labs/.test(k)) return 'Sistema';
       return 'Kita';
     };
