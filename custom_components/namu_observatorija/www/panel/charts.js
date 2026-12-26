@@ -77,11 +77,17 @@ export default {
     const negT = ts.map((_, i) => neg.reduce((a, k) => a + (Number.isFinite(series[k].vals[i]) ? Math.max(0, series[k].vals[i]) : 0), 0));
     const lineVals = opt.line ? opt.line.vals.filter(Number.isFinite) : [];
     let mx = Math.max(0, ...totals.flat(), ...lineVals), mn = Math.max(0, ...negT);
-    if (!(mx > 0) && !(mn > 0)) { el.innerHTML = `<div class="empty">Šiam laikotarpiui duomenų nėra.<br><small>${esc(opt.empty || 'Reikia sensorių su ilgalaike statistika (state_class).')}</small></div>`; return; }
+    if (!(mx > 0) && !(mn > 0)) { el._bars = null; el.innerHTML = `<div class="empty">Šiam laikotarpiui duomenų nėra.<br><small>${esc(opt.empty || 'Reikia sensorių su ilgalaike statistika (state_class).')}</small></div>`; return; }
     const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((x) => (mx + mn) / x <= 4) || 10000;
     mx = Math.ceil(mx / step) * step; mn = Math.ceil(mn / step) * step;
     const n = ts.length, slot = (X1 - X0) / n, gw = (slot * 0.74) / groups.length, gap = slot * 0.13;
     const y = (v) => Y1 - ((v + mn) / (mx + mn)) * (Y1 - Y0);
+    // where every bar stands, as shares of the plot height: the next draw moves its bars from here
+    const geo = { n, by: new Map() }, order = [], PH = Y1 - Y0;
+    const note = (k, i, top, h) => {
+      const key = series[k].label, a = geo.by.get(key) || geo.by.set(key, []).get(key);
+      a[i] = [(Y1 - top - h) / PH, h / PH]; order.push([key, i]);
+    };
     let svg = '';
     for (let v = -mn; v <= mx + 1e-9; v += step) svg += `<line x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}" stroke="#414659" stroke-opacity="${Math.abs(v) < 1e-9 ? 1 : 0.6}"/><text x="${X0 - 6}" y="${y(v) + 4}" text-anchor="end">${nf(Math.abs(v), step < 1 ? 1 : 0)}</text>`;
     ts.forEach((_, i) => {
@@ -90,11 +96,12 @@ export default {
         const v = series[k].vals[i];
         if (!(v > 0)) continue;
         const x = X0 + i * slot + gap, h = Math.max(0.8, (v / (mx + mn)) * (Y1 - Y0));
-        svg += `<rect class="b neg" x="${x.toFixed(1)}" y="${y(-base).toFixed(1)}" width="${Math.max(1, slot * 0.74).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, slot / 4).toFixed(1)}" fill="${series[k].color}" style="animation-delay:${Math.min(0.9, i * (0.9 / Math.max(n, 1))).toFixed(2)}s"/>`;
+        note(k, i, y(-base), h);
+        svg += `<rect class="b neg" x="${x.toFixed(1)}" y="${y(-base).toFixed(1)}" width="${Math.max(1, slot * 0.74).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, slot / 4).toFixed(1)}" fill="${series[k].color}" style="animation-delay:${Math.min(0.25, i * (0.25 / Math.max(n, 1))).toFixed(2)}s"/>`;
         base += v;
       }
     });
-    const delay = (i) => Math.min(0.9, i * (0.9 / Math.max(n, 1)));
+    const delay = (i) => Math.min(0.25, i * (0.25 / Math.max(n, 1)));
     groups.forEach((g, gi) => {
       ts.forEach((_, i) => {
         let base = 0;
@@ -102,6 +109,7 @@ export default {
           const v = series[k].vals[i];
           if (!(v > 0)) continue;
           const x = X0 + i * slot + gap + gi * gw, h = Math.max(0.8, (v / (mx + mn)) * (Y1 - Y0));
+          note(k, i, y(base) - h, h);
           svg += `<rect class="b" x="${x.toFixed(1)}" y="${(y(base) - h).toFixed(1)}" width="${Math.max(1, gw - (groups.length > 1 ? 1.5 : 0)).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, gw / 3).toFixed(1)}" fill="${series[k].color}" style="animation-delay:${delay(i).toFixed(2)}s"/>`;
           base += v;
         }
@@ -122,7 +130,11 @@ export default {
     ts.forEach((t, i) => { if (i % every === 0) svg += `<text x="${(X0 + (i + 0.5) * slot).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(fmt(t))}</text>`; });
     svg += `<rect id="hov" x="0" y="${Y0 - 6}" width="${slot}" height="${Y1 - Y0 + 6}" rx="6" fill="#ffffff" opacity="0" style="pointer-events:none"/>`;
     svg += `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" fill="transparent" class="hit"/>`;
+    const old = el._bars;
+    el._bars = geo;
+    el.classList.toggle('morph', !!old);
     this._paintChart(el, `<svg class="barsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg><div class="tip"></div>`);
+    if (old && !el._quiet && !this._reduced) this._moveBars(el, old, geo, order, PH);
     const sv = el.querySelector('svg'), tip = el.querySelector('.tip'), hov = el.querySelector('#hov');
     const lbl = (t) => (P.bucket === 'hour' ? `${ltD(t, 'time')}–${hhmm(new Date(bucketNext(t, 'hour')))}` : P.bucket === 'day' ? ltD(t, 'wday') : ltD(t, 'month'));
     el.querySelector('.hit').addEventListener('pointermove', (e) => {
@@ -138,6 +150,17 @@ export default {
       tip.style.opacity = 1;
     });
     el.querySelector('.hit').addEventListener('pointerleave', () => { tip.style.opacity = 0; hov.setAttribute('opacity', 0); });
+  },
+
+  /** Move freshly drawn bars from where the previous draw had them (24 hours → 7 days: the bar nearest in place). */
+  _moveBars(el, old, geo, order, PH) {
+    el.querySelectorAll('rect.b').forEach((r, j) => {
+      const [key, i] = order[j], [bottom, h] = geo.by.get(key)[i];
+      const [b0, h0] = old.by.get(key)?.[Math.floor(((i + 0.5) / geo.n) * old.n)] || [bottom, 0];
+      // the origin is the bar's bottom edge, for bars under the axis its top edge
+      const shift = r.classList.contains('neg') ? (bottom + h - b0 - h0) * PH : (bottom - b0) * PH;
+      r.animate([{ transform: `translateY(${shift.toFixed(1)}px) scaleY(${(h0 / h).toFixed(3)})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.77,0,.175,1)' });
+    });
   },
 
   async _sparks(els) {

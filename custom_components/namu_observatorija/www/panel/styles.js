@@ -269,7 +269,8 @@ select,input{border-radius:12px}
 .sumrow .ks{display:flex;gap:6px;font-size:11px;color:var(--outline)}
 .sumrow .kv{color:var(--text)!important;font-size:15px}
 .sumcard .heading{align-items:baseline}
-.barsvg rect.b{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+.barsvg rect.b{transform-box:fill-box;transform-origin:50% 100%;animation:grow .4s cubic-bezier(.2,.7,.2,1) both}
+.morph .barsvg rect.b{animation:none}.morph .barsvg .draw{animation:viewIn .3s ease both;stroke-dashoffset:0}.quiet.morph .barsvg .draw{animation:none}
 .barsvg rect.b.neg{transform-origin:50% 0}
 @keyframes grow{from{transform:scaleY(0);opacity:.4}}
 .hint{font-size:12px;color:var(--outline);margin:12px 4px 0;line-height:1.6}
@@ -463,6 +464,11 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .aring{fill:none;stroke:var(--panel-hi);stroke-width:6}
 .aring.a2{stroke:var(--a,#9ee6b0);stroke-dasharray:4 10;transform-origin:70px 70px;animation:spin 18s linear infinite;opacity:.6}
 .ash{fill:color-mix(in srgb,var(--a,#9ee6b0) 16%,var(--panel-hi));stroke:var(--a,#9ee6b0);stroke-width:2.5;transition:fill .6s ease,stroke .6s ease}
+.ashield{position:relative}
+/* arming fills the shield from the bottom up, disarming drains it faster */
+.ashield .ashf{position:absolute;inset:0;clip-path:inset(82% 0 0 0);transition:clip-path .3s var(--ease-out)}
+.ashf path{fill:color-mix(in srgb,var(--a) 30%,transparent)}
+.alarm[data-state^=armed] .ashf,.alarm[data-state=triggered] .ashf{clip-path:inset(18% 0 0 0);transition-duration:.6s}
 .alock{fill:none;stroke:var(--a,#9ee6b0);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .alarm{--a:var(--outline)}
 .alarm[data-state^=armed]{--a:#9ee6b0}.alarm[data-state=disarmed]{--a:var(--outline)}.alarm[data-state=arming],.alarm[data-state=pending],.alarm[data-state=disarming]{--a:var(--gold)}
@@ -642,6 +648,10 @@ h2{font-variation-settings:'wght' 520;letter-spacing:-.1px}
 @keyframes lampOn{from{transform:scale(.3)}}
 .reading b,.kv b{display:inline-block;transition:transform .35s}
 .card:hover{transform:none}
+nav button{transition:transform .16s var(--ease-out),background .3s,color .3s}
+.pbar button,.step button{transition:transform .16s var(--ease-out),color .35s,background .25s}
+.icon-btn{transition:transform .16s var(--ease-out),background .25s}
+.bnav button .bi{transition:transform .16s var(--ease-out),background .2s ease}.bnav button:active .bi{transform:scale(.92)}
 /* live things breathe – only while they are actually running */
 .qa.on .qi,.sectile.on .qi{animation:breathe2 3.2s ease-in-out infinite}
 @keyframes breathe2{50%{box-shadow:0 0 26px -2px var(--primary)}}
@@ -690,6 +700,9 @@ nav{display:flex;flex-direction:column;flex:1;min-height:0}
  .snap:hover{background:var(--panel)}
  .chip,.qa,.sectile,.scn,.mini,.bpanel button{-webkit-tap-highlight-color:transparent}
 }
+/* after the :hover resets above, which a touch also matches and which would cancel the press */
+nav button:active,.pbar button:active,.seg button:active,.qa:active,.pillbtn:active,.sectile:active{transform:scale(.97)}
+.step button:active,.icon-btn:active{transform:scale(.92)}
 ${ISO_CSS}
 `;
 
