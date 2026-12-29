@@ -3,7 +3,7 @@
 // Same ?v= as this file, so a new version never mixes with cached modules.
 const Q = `?v=${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
 const { WS, SLOTS, DEFAULTS, COLORS } = await import(`../const.js${Q}`);
-const { ents, esc, clone, getPath, setPath, fmtVal, mergeDefaults, mergeDraft, ltD, relT } = await import(`../util.js${Q}`);
+const { ents, esc, clone, getPath, setPath, fmtVal, pl, mergeDefaults, mergeDraft, ltD, relT } = await import(`../util.js${Q}`);
 const T = await import(`../transfer.js${Q}`);
 const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -19,47 +19,48 @@ export default {
     const list = (path, doms) => {
       const arr = getPath(d, path) || [];
       return `<div class="elist" data-list="${esc(path)}">${arr.map((e, i) => `<span class="chip ${ents(e).every((x) => this._st(x)) ? '' : 'na'}" title="${esc(ents(e).join(' + '))}"><span>${esc(ents(e).map((x) => this._name(x)).join(' + '))}</span>${ents(e).length > 1 ? '<small style="color:var(--gold)">grupė</small>' : ''}<button data-rm="${esc(path)}" data-i="${i}" aria-label="Pašalinti">×</button></span>`).join('')}
-        <span class="adder"><input list="dl-${doms.join('-')}" placeholder="+ pridėti… (kelis per kablelį = viena grupė)" data-addinput="${esc(path)}"><button data-add="${esc(path)}">+</button></span></div>`;
+        <span class="adder"><input list="dl-${doms.join('-')}" placeholder="Pridėti objektą" data-addinput="${esc(path)}"><button data-add="${esc(path)}">+</button></span></div>`;
     };
-    const sections = Object.entries(SLOTS).map(([k, sec]) => `
-<article class="card"><div class="eyebrow">${sec.eyebrow}</div><h2>${sec.title}</h2>
+    const sect = (key, title, note, html, attrs = '') => `
+<details class="card sect" data-sect="${key}" ${attrs} ${this._setOpen?.has(key) ? 'open' : ''}><summary><h2>${title}</h2><small>${note}</small></summary><div class="sectbody">${html}</div></details>`;
+    const count = (n, one, few, many) => (n ? `${n} ${pl(n, one, few, many)}` : 'nėra');
+    const sections = Object.entries(SLOTS).map(([k, sec]) => sect(k, sec.title, `${sec.fields.filter(([key]) => d.slots[key]).length} iš ${sec.fields.length}`, `
  <div class="fields">${sec.fields.map(([key, label, doms, hint]) => field('slots.' + key, label, doms, hint)).join('')}</div>
- ${k === 'energy' ? `<h2 style="font-size:16px;margin-top:22px">Saulės stygos</h2>${(d.pv || []).map((p, i) => `<div class="tilerow" style="grid-template-columns:1fr 2fr auto"><input data-path="pv.${i}.label" value="${esc(p.label)}" placeholder="Pavadinimas"><input data-path="pv.${i}.entity" list="dl-sensor" value="${esc(p.entity)}"><button data-del="pv" data-i="${i}">Šalinti</button></div>`).join('')}<button data-new="pv" style="margin-top:10px;font-size:11px">+ Styga</button>` : ''}
-</article>`).join('');
+ ${k === 'energy' ? `<h3>Saulės stygos</h3>${(d.pv || []).map((p, i) => `<div class="tilerow" style="grid-template-columns:1fr 2fr auto"><input data-path="pv.${i}.label" value="${esc(p.label)}" placeholder="Pavadinimas"><input data-path="pv.${i}.entity" list="dl-sensor" value="${esc(p.entity)}"><button data-del="pv" data-i="${i}">Šalinti</button></div>`).join('')}<button data-new="pv" style="margin-top:10px">+ Styga</button>` : ''}`)).join('');
     const rooms = d.rooms.map((r, i) => `
-<div class="roomedit" data-field="rooms.${i}">
+<details class="roomedit" data-field="rooms.${i}" data-room="${i}" ${this._setRooms?.has(r) ? 'open' : ''}><summary><b>${esc(r.name)}</b><small>${count((r.lights || []).length, 'šviesa', 'šviesos', 'šviesų')}</small></summary><div class="roombody">
  <div class="top"><input data-path="rooms.${i}.name" value="${esc(r.name)}"><button data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button data-down="${i}" ${i === d.rooms.length - 1 ? 'disabled' : ''}>↓</button><span style="flex:1"></span><button data-del="rooms" data-i="${i}">Šalinti kambarį</button></div>
- <div class="field" style="margin-top:12px"><span>Šviesos (bakstelėjus įjungia/išjungia). Kelios vieno šviestuvo išvestys – įvesk per kablelį, jos bus valdomos kartu.</span>${list(`rooms.${i}.lights`, ['light', 'switch'])}</div>
- <div class="field" style="margin-top:12px"><span>Galios sensoriai (sumuojami, W)</span>${list(`rooms.${i}.power`, ['sensor'])}</div>
- <div class="field" style="margin-top:12px"><span>Jungikliai (bakstelėjus įjungia/išjungia, pvz. grindinis šildymas)</span>${list(`rooms.${i}.switches`, ['light', 'switch'])}</div>
+ <div class="field" style="margin-top:12px"><span>Šviesos. Jei šviestuvas turi kelias išvestis, įvesk jas per kablelį ir jos jungsis kartu.</span>${list(`rooms.${i}.lights`, ['light', 'switch'])}</div>
+ <div class="field" style="margin-top:12px"><span>Galios sensoriai (W), rodoma jų suma</span>${list(`rooms.${i}.power`, ['sensor'])}</div>
+ <div class="field" style="margin-top:12px"><span>Jungikliai, pvz. grindinis šildymas</span>${list(`rooms.${i}.switches`, ['light', 'switch'])}</div>
  <div class="grid2">${field(`rooms.${i}.group`, 'Kambario šviesų grupė (ryškumo slankikliui)', ['light'])}${field(`rooms.${i}.temperature`, 'Temperatūra', ['sensor'])}${field(`rooms.${i}.humidity`, 'Drėgmė', ['sensor'])}${field(`rooms.${i}.motion`, 'Judesio daviklis', ['binary_sensor'])}</div>
- <div class="field" style="margin-top:12px"><span>Kiti įrenginiai (bakstelėjus atsidaro informacija)</span>${list(`rooms.${i}.extras`, ['any'])}</div>
-</div>`).join('');
+ <div class="field" style="margin-top:12px"><span>Kiti įrenginiai. Bakstelėjus atsidaro jų informacija</span>${list(`rooms.${i}.extras`, ['any'])}</div>
+</div></details>`).join('');
     const tiles = (d.tiles || []).map((t, i) => `<div class="tilerow"><input data-path="tiles.${i}.label" value="${esc(t.label)}" placeholder="Pavadinimas"><input data-path="tiles.${i}.entity" list="dl-any" value="${esc(t.entity)}"><select data-path="tiles.${i}.color">${Object.keys(COLORS).map((c) => `<option ${t.color === c ? 'selected' : ''}>${c}</option>`).join('')}</select><button data-del="tiles" data-i="${i}">Šalinti</button></div>`).join('');
     return `
 ${this._datalists()}
 <div class="form">
-<article class="card"><div class="eyebrow">BENDRA</div><h2>Antraštė</h2><div class="fields">
+${sect('general', 'Pavadinimas', esc(d.title), `<div class="fields">
  <label class="field"><span>Pavadinimas</span><input data-path="title" value="${esc(d.title)}"></label>
- <label class="field"><span>Paantraštė</span><input data-path="subtitle" value="${esc(d.subtitle)}"></label></div></article>
+ <label class="field"><span>Paantraštė</span><input data-path="subtitle" value="${esc(d.subtitle)}"></label></div>`)}
 ${sections}
-<article class="card" data-field="rooms"><div class="eyebrow">KAMBARIAI</div><h2>Kas kuriame kambaryje</h2>
- <p style="font-size:13px">Gali sugeneruoti kambarius iš Home Assistant zonų (Areas) – šviesos, temperatūra, drėgmė ir judesys bus priskirti automatiškai. Esami kambariai bus pakeisti.</p>
- <div class="actions"><button id="fromAreas">↻ Sugeneruoti iš HA zonų</button><button data-new="rooms">+ Naujas kambarys</button></div>
- ${rooms}</article>
-<article class="card" data-field="tiles"><div class="eyebrow">PAPILDOMOS PLYTELĖS</div><h2>Bet kas, ką nori matyti apžvalgoje</h2>
- ${tiles}<button data-new="tiles" style="margin-top:12px;font-size:11px">+ Plytelė</button></article>
-<article class="card" data-field="alerts"><div class="eyebrow">PRANEŠIMAI</div><h2>Kada rodyti pranešimą</h2>
- <p style="font-size:13px">Pranešimas rodomas, kai objekto būsena atitinka sąlygą. Antrinėje eilutėje galima naudoti {state}, {sensor.x}, {time:sensor.x}.</p>
+${sect('rooms', 'Kambariai', count(d.rooms.length, 'kambarys', 'kambariai', 'kambarių'), `
+ <p>Kambarius galima sukurti iš Home Assistant zonų. Šviesos, temperatūra, drėgmė ir judesys tada priskiriami patys, o čia esantys kambariai pakeičiami.</p>
+ <div class="actions"><button id="fromAreas">Sukurti iš HA zonų</button><button data-new="rooms">+ Naujas kambarys</button></div>
+ ${rooms}`, 'data-field="rooms"')}
+${sect('tiles', 'Apžvalgos plytelės', count((d.tiles || []).length, 'plytelė', 'plytelės', 'plytelių'), `
+ ${tiles}<button data-new="tiles" style="margin-top:12px">+ Plytelė</button>`, 'data-field="tiles"')}
+${sect('alerts', 'Pranešimai', count((d.alerts || []).length, 'sąlyga', 'sąlygos', 'sąlygų'), `
+ <p>Pranešimas rodomas, kol objekto būsena atitinka sąlygą. Antroje eilutėje veikia {state}, {sensor.x} ir {time:sensor.x}.</p>
  ${(d.alerts || []).map((a, i) => `<div class="tilerow alertrow"><input data-path="alerts.${i}.entity" list="dl-any" value="${esc(a.entity)}" placeholder="objektas"><select data-path="alerts.${i}.op">${[['=', 'lygu'], ['!=', 'nelygu'], ['>', 'daugiau nei'], ['<', 'mažiau nei']].map(([v, l]) => `<option value="${v}" ${a.op === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input data-path="alerts.${i}.value" value="${esc(a.value)}" placeholder="reikšmė"><input data-path="alerts.${i}.title" value="${esc(a.title)}" placeholder="Pavadinimas"><input data-path="alerts.${i}.sub" value="${esc(a.sub || '')}" placeholder="Antrinė eilutė"><select data-path="alerts.${i}.level">${[['info', 'informacija'], ['warn', 'dėmesio'], ['bad', 'svarbu']].map(([v, l]) => `<option value="${v}" ${(a.level || 'info') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button data-del="alerts" data-i="${i}">Šalinti</button></div>`).join('')}
- <div class="actions" style="margin-top:12px"><button data-new="alerts">+ Pranešimas</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="builtinAlerts" ${d.alerts_builtin !== false ? 'checked' : ''} style="width:auto"> Automatiniai (signalizacija, žmogus kameroje, atnaujinimai, atsarginės kopijos)</label></div>
- ${this._healthFields(d)}</article>
-<article class="card" data-field="actions"><div class="eyebrow">GREITI VEIKSMAI</div><h2>Mygtukai apžvalgoje</h2>
+ <div class="actions" style="margin-top:12px"><button data-new="alerts">+ Pranešimas</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="builtinAlerts" ${d.alerts_builtin !== false ? 'checked' : ''}> Automatiniai (signalizacija, žmogus kameroje, atnaujinimai, atsarginės kopijos)</label></div>
+ ${this._healthFields(d)}`, 'data-field="alerts"')}
+${sect('actions', 'Greiti veiksmai', count((d.actions || []).length, 'mygtukas', 'mygtukai', 'mygtukų'), `
  ${(d.actions || []).map((a, i) => `<div class="tilerow"><input data-path="actions.${i}.label" value="${esc(a.label)}" placeholder="Pavadinimas"><input data-path="actions.${i}.entity" list="dl-any" value="${esc(a.entity)}" placeholder="objektas"><input data-path="actions.${i}.icon" value="${esc(a.icon || '')}" placeholder="mdi:…"><button data-del="actions" data-i="${i}">Šalinti</button></div>`).join('')}
- <button data-new="actions" style="margin-top:12px;font-size:11px">+ Veiksmas</button></article>
-${this._transferCard(d)}
+ <button data-new="actions" style="margin-top:12px">+ Veiksmas</button>`, 'data-field="actions"')}
+${sect('transfer', 'Atsarginės kopijos ir perkėlimas', '', this._transferCard(d), 'data-field="transfer"')}
 </div>
-<div class="savebar"><span class="msg" id="saveMsg">${esc(this._setMsg || 'Pakeitimai neišsaugoti, kol nepaspausi „Išsaugoti“.')}</span><div class="actions"><button id="cancelBtn">Atšaukti</button><button class="primary" id="saveBtn">Išsaugoti</button></div></div>`;
+<div class="savebar"><span class="msg" id="saveMsg">${esc(this._setMsg || (JSON.stringify(d) === JSON.stringify(this._draftBase) ? 'Pakeitimų nėra.' : 'Yra neišsaugotų pakeitimų.'))}</span><div class="actions"><button id="cancelBtn">Atšaukti</button><button class="primary" id="saveBtn">Išsaugoti</button></div></div>`;
   },
 
   _datalists() {
@@ -81,6 +82,11 @@ ${this._transferCard(d)}
   _wireSettings() {
     const root = this.shadowRoot;
     const d = this._draft;
+    // which sections and rooms are open survives the re-render after every edit (rooms by object, they can be reordered)
+    this._setOpen ||= new Set(); this._setRooms ||= new WeakSet();
+    const keep = (set, k, el) => { if (el.open) set.add(k); else set.delete(k); };
+    root.querySelectorAll('[data-sect]').forEach((el) => el.addEventListener('toggle', () => keep(this._setOpen, el.dataset.sect, el)));
+    root.querySelectorAll('[data-room]').forEach((el) => { const r = d.rooms[+el.dataset.room]; el.addEventListener('toggle', () => keep(this._setRooms, r, el)); });
     // kept on the element so it survives re-renders (e.g. the backup list loading right after an import)
     const msg = (t) => { this._setMsg = t; root.getElementById('saveMsg').textContent = t; };
     const rerender = () => { const sy = window.scrollY; this._render(); window.scrollTo(0, sy); };
@@ -90,7 +96,7 @@ ${this._transferCard(d)}
       const id = getPath(d, path);
       if (!id) { el.textContent = ''; el.className = ''; return; }
       const st = this._st(id);
-      if (!st) { el.textContent = 'nerastas – patikrink entity_id'; el.className = 'bad'; return; }
+      if (!st) { el.textContent = 'tokio objekto nėra'; el.className = 'bad'; return; }
       const n = parseFloat(st.state);
       el.className = '';
       el.textContent = 'dabar: ' + (Number.isFinite(n) ? (() => { const f = fmtVal(n, this._unit(id)); return f.n + ' ' + f.u; })() : this._text(id)) + ' · ' + (st.attributes.friendly_name || '');
@@ -116,7 +122,9 @@ ${this._transferCard(d)}
     root.querySelectorAll('[data-new]').forEach((b) => b.onclick = () => {
       const k = b.dataset.new;
       d[k] ||= [];
+      const n = d[k].length;
       d[k].push(k === 'rooms' ? { name: 'Naujas kambarys', group: '', lights: [], switches: [], power: [], temperature: '', humidity: '', motion: '', extras: [] } : k === 'pv' ? { label: 'Styga', entity: '' } : k === 'alerts' ? { entity: '', op: '=', value: 'on', title: '', icon: 'mdi:bell-outline', level: 'info' } : k === 'actions' ? { label: '', entity: '', icon: 'mdi:gesture-tap' } : { label: '', entity: '', color: 'sage' });
+      if (k === 'rooms') this._setRooms.add(d.rooms[n]);
       rerender();
     });
     root.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { const i = +b.dataset.up; [d.rooms[i - 1], d.rooms[i]] = [d.rooms[i], d.rooms[i - 1]]; rerender(); });
@@ -143,7 +151,7 @@ ${this._transferCard(d)}
     if (this._focusField) {
       const f = this._focusField; this._focusField = null;
       const el = root.querySelector(`[data-field="${f}"]`);
-      if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('input')?.focus({ preventScroll: true }); }
+      if (el) { for (let p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') { p.classList.add('now'); p.open = true; } el.classList.add('hl'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('input')?.focus({ preventScroll: true }); }
     }
   },
 
@@ -151,16 +159,16 @@ ${this._transferCard(d)}
   _healthFields(d) {
     const h = d.health || {};
     const disks = this._diskUsages(), cams = this._cameras ? this._cameras() : [];
-    const chk = (k, label) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-hcheck="${k}" ${h[k] !== false ? 'checked' : ''} style="width:auto"> ${label}</label>`;
+    const chk = (k, label) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-hcheck="${k}" ${h[k] !== false ? 'checked' : ''}> ${label}</label>`;
     const numIn = (k, ph) => `<input data-path="health.${k}" value="${esc(h[k] ?? '')}" placeholder="${ph}" inputmode="decimal" style="width:64px;font-size:12px;padding:7px 9px">`;
-    return `<h2 style="font-size:16px;margin-top:22px">Sistemos būklė</h2>
- <p style="font-size:13px;margin:4px 0 10px">Randama automatiškai: Proxmox VE ir System Monitor diskai (dabar ${disks.length}), kameros ir Frigate kadrų dažnis (dabar ${cams.length}).</p>
+    return `<h3>Sistemos būklė</h3>
+ <p>Randama automatiškai: Proxmox VE ir System Monitor diskai (dabar ${disks.length}), kameros ir Frigate kadrų dažnis (dabar ${cams.length}).</p>
  <div class="actions" style="align-items:center">${chk('disk', 'Diskas pildosi')}<span style="font-size:13px">dėmesio nuo</span>${numIn('disk_warn', '85')}<span style="font-size:13px">%, svarbu nuo</span>${numIn('disk_bad', '95')}<span style="font-size:13px">%</span></div>
  <div class="actions" style="align-items:center;margin-top:8px">${chk('cameras', 'Kamera neprisijungusi')}<span style="font-size:13px">ilgiau nei</span>${numIn('camera_minutes', '5')}<span style="font-size:13px">min.</span></div>
- <h2 style="font-size:16px;margin-top:22px">Seniai nėra duomenų</h2>
- <p style="font-size:13px;margin:4px 0 0">Pranešimas, kai objektas nepasiekiamas arba neatsinaujino ilgiau nei nurodyta valandų. Tinka sensoriams, kurie atsinaujina reguliariai (pvz. lauko temperatūra, skaitiklis).</p>
+ <h3>Seniai nėra duomenų</h3>
+ <p>Praneša, kai objektas nepasiekiamas arba per nurodytą valandų skaičių neatsinaujino. Tinka nuolat atsinaujinantiems sensoriams, pvz. lauko temperatūrai ar skaitikliui.</p>
  ${(h.stale || []).map((x, i) => `<div class="tilerow stalerow"><input data-path="health.stale.${i}.entity" list="dl-any" value="${esc(x.entity)}" placeholder="objektas"><input data-path="health.stale.${i}.name" value="${esc(x.name || '')}" placeholder="Pavadinimas (nebūtina)"><input data-path="health.stale.${i}.hours" value="${esc(x.hours ?? '')}" placeholder="val." inputmode="decimal"><button data-hdel="${i}">Šalinti</button></div>`).join('')}
- <button id="hNew" style="margin-top:12px;font-size:11px">+ Objektas</button>`;
+ <button id="hNew" style="margin-top:12px">+ Objektas</button>`;
   },
 
   _wireHealthFields(msg, rerender) {
@@ -184,29 +192,33 @@ ${this._transferCard(d)}
       const dirty = JSON.stringify(d) !== JSON.stringify(this.config);
       const from = [imp.name, imp.meta.version && `v${imp.meta.version}`, imp.meta.exported_at && Number.isFinite(Date.parse(imp.meta.exported_at)) && ltD(Date.parse(imp.meta.exported_at), 'dt')].filter(Boolean).join(' · ');
       preview = `<div class="impprev" style="margin-top:16px;padding-top:16px;border-top:1px solid #414659">
- <h2 style="font-size:16px">Ką importuoti</h2><p style="font-size:13px;margin:4px 0 12px">${esc(from)}</p>
- <div class="actions">${T.SECTIONS.filter(([k]) => have.includes(k)).map(([k, l]) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-imppick="${k}" ${pick.has(k) ? 'checked' : ''} style="width:auto"> ${esc(l)}${cnt[k] ? ` <small>${esc(String(cnt[k]))}</small>` : ''}</label>`).join('')}</div>
- ${missing.length ? `<p style="font-size:13px;margin:14px 0 8px">Šiame Home Assistant nerasta ${missing.length} ${missing.length === 1 ? 'objektas' : 'objektų'} – jie bus rodomi kaip „—“, kol nepakeisi:</p><div class="elist">${missing.slice(0, 40).map((e) => `<span class="chip na"><span>${esc(e)}</span></span>`).join('')}${missing.length > 40 ? `<span class="chip"><span>+${missing.length - 40}</span></span>` : ''}</div>` : '<p style="font-size:13px;margin:14px 0 0">Visi objektai šiame Home Assistant rasti.</p>'}
- <p style="font-size:13px;margin:14px 0 12px">Dabartinis išdėstymas prieš importą bus išsaugotas atsarginėse kopijose – jį galėsi atkurti žemiau.${dirty ? ' <b style="color:var(--orange)">Neišsaugoti pakeitimai šiame puslapyje bus prarasti.</b>' : ''}</p>
+ <h3>Ką importuoti</h3><p style="font-size:13px;margin:4px 0 12px">${esc(from)}</p>
+ <div class="actions">${T.SECTIONS.filter(([k]) => have.includes(k)).map(([k, l]) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-imppick="${k}" ${pick.has(k) ? 'checked' : ''}> ${esc(l)}${cnt[k] ? ` <small>${esc(String(cnt[k]))}</small>` : ''}</label>`).join('')}</div>
+ ${missing.length ? `<p style="font-size:13px;margin:14px 0 8px">Šiame Home Assistant nerasta ${missing.length} ${missing.length === 1 ? 'objektas' : 'objektų'}. Kol jų nepakeisi, vietoj reikšmės bus brūkšnys:</p><div class="elist">${missing.slice(0, 40).map((e) => `<span class="chip na"><span>${esc(e)}</span></span>`).join('')}${missing.length > 40 ? `<span class="chip"><span>+${missing.length - 40}</span></span>` : ''}</div>` : '<p style="font-size:13px;margin:14px 0 0">Visi objektai šiame Home Assistant rasti.</p>'}
+ <p style="font-size:13px;margin:14px 0 12px">Dabartinis išdėstymas prieš importą liks atsarginėse kopijose, jį galėsi atkurti žemiau.${dirty ? ' <b style="color:var(--orange)">Neišsaugoti pakeitimai šiame puslapyje bus prarasti.</b>' : ''}</p>
  <div class="actions"><button id="impDo" ${pick.size ? '' : 'disabled'}>Importuoti</button><button id="impCancel">Atšaukti</button></div></div>`;
     }
-    const bk = this._backups;
-    const backups = !bk ? '<p style="font-size:13px;margin:0">Kraunama…</p>'
-      : bk.error ? `<p style="font-size:13px;margin:0">Nepavyko nuskaityti (${esc(bk.error)}).</p>`
-        : !bk.items.length ? '<p style="font-size:13px;margin:0">Kol kas nėra – kopija atsiranda, kai išdėstymas pakeičiamas.</p>'
-          : bk.items.map((b) => { const t = Date.parse(b.saved_at); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span style="font-size:13px">${esc(ltD(t, 'dt'))} <small style="color:var(--muted)">· ${esc(relT(t))}${b.has_floorplan ? ' · su grindų planu' : ''}</small></span><span class="actions"><button data-restore="${b.index}">Atkurti</button></span></div>`; }).join('');
-    return `<article class="card" data-field="transfer"><div class="eyebrow">ATSARGINĖ KOPIJA</div><h2>Eksportas ir importas</h2>
- <p style="font-size:13px">Išdėstymas (kurie sensoriai kur rodomi, kambariai, pranešimai, planas) – vienas JSON failas. Juo galima persikelti į kitą Home Assistant arba pasidalinti.</p>
- <div class="actions"><button id="exportBtn">Eksportuoti į failą</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="exportPlan" ${d.floorplan ? 'checked' : 'disabled'} style="width:auto"> su grindų planu</label><label class="button" style="font-size:11px;padding:7px 10px">Importuoti iš failo<input type="file" id="importBtn" accept=".json,application/json" hidden></label><button id="resetBtn">Atkurti numatytuosius</button></div>
+    return `<p>Visas išdėstymas telpa į vieną JSON failą. Juo gali persikelti į kitą Home Assistant arba pasidalinti.</p>
+ <div class="actions"><button id="exportBtn">Eksportuoti į failą</button><label class="chip" style="cursor:pointer"><input type="checkbox" id="exportPlan" ${d.floorplan ? 'checked' : 'disabled'}> su grindų planu</label><label class="button">Importuoti iš failo<input type="file" id="importBtn" accept=".json,application/json" hidden></label><button id="resetBtn">Atkurti numatytuosius</button></div>
  ${preview}
- <h2 style="font-size:16px;margin-top:22px">Ankstesnės versijos</h2>
- <p style="font-size:13px;margin:4px 0 10px">Paskutinės 10 išsaugotų versijos. Atkuriant dabartinė irgi išsaugoma.</p>
- <div id="backupList">${backups}</div></article>`;
+ <h3>Ankstesnės versijos</h3>
+ <p>Saugoma 10 paskutinių versijų. Prieš atkuriant išsaugoma ir dabartinė.</p>
+ <div id="backupList">${this._backupRows()}</div>`;
   },
 
-  async _loadBackups(rerender) {
+  _backupRows() {
+    const bk = this._backups;
+    return !bk ? '<p style="font-size:13px;margin:0">Kraunama…</p>'
+      : bk.error ? `<p style="font-size:13px;margin:0">Nepavyko nuskaityti (${esc(bk.error)}).</p>`
+        : !bk.items.length ? '<p style="font-size:13px;margin:0">Kol kas nėra. Kopija atsiranda pakeitus išdėstymą.</p>'
+          : bk.items.map((b) => { const t = Date.parse(b.saved_at); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span style="font-size:13px">${esc(ltD(t, 'dt'))} <small style="color:var(--muted)">· ${esc(relT(t))}${b.has_floorplan ? ' · su grindų planu' : ''}</small></span><span class="actions"><button data-restore="${b.index}">Atkurti</button></span></div>`; }).join('');
+  },
+
+  async _loadBackups(msg, rerender) {
     try { this._backups = { items: await this._hass.callWS({ type: `${WS}/config/backups` }) }; } catch (e) { this._backups = { error: e.message || e.code || String(e), items: [] }; }
-    if (this._view === 'settings') rerender();
+    // only the list: a full render would drop the focused field and what is being typed
+    const box = this._view === 'settings' && this.shadowRoot.getElementById('backupList');
+    if (box) { box.innerHTML = this._backupRows(); this._wireBackups(msg, rerender); }
   },
 
   /** After an import or a restore: drop unsaved edits and cached data. */
@@ -217,7 +229,7 @@ ${this._transferCard(d)}
 
   _wireTransfer(msg, rerender) {
     const root = this.shadowRoot, d = this._draft;
-    if (!this._backups && !this._backupsBusy) { this._backupsBusy = true; this._loadBackups(rerender).finally(() => { this._backupsBusy = false; }); }
+    if (!this._backups && !this._backupsBusy) { this._backupsBusy = true; this._loadBackups(msg, rerender).finally(() => { this._backupsBusy = false; }); }
     root.getElementById('exportBtn').onclick = () => {
       const data = T.buildExport(d, { version: VERSION, floorplan: root.getElementById('exportPlan')?.checked });
       const a = document.createElement('a');
@@ -249,10 +261,15 @@ ${this._transferCard(d)}
           if (errs.length) throw new Error(errs.join('; '));
           return cfg;
         });
-        this._layoutReplaced(); rerender(); msg('Importuota ir išsaugota. Ankstesnis išdėstymas – atsarginėse kopijose.');
+        this._layoutReplaced(); rerender(); msg('Importuota ir išsaugota. Ankstesnis išdėstymas liko atsarginėse kopijose.');
       }
       catch (err) { doBtn.disabled = false; doBtn.textContent = 'Importuoti'; msg('Nepavyko importuoti: ' + (err.message || err.code || err)); }
     };
+    this._wireBackups(msg, rerender);
+  },
+
+  _wireBackups(msg, rerender) {
+    const root = this.shadowRoot;
     root.querySelectorAll('[data-restore]').forEach((b) => b.onclick = () => this._confirm(b, async () => {
       b.disabled = true;
       try {

@@ -69,10 +69,11 @@ export default {
     if (!bar) return;
     const place = () => {
       const b = bar.querySelector('[aria-pressed=true]'), pill = bar.querySelector('.pill');
-      if (b && pill) { pill.style.left = b.offsetLeft + 'px'; pill.style.width = b.offsetWidth + 'px'; }
+      if (b && pill) { pill.style.transform = `translateX(${b.offsetLeft}px)`; pill.style.width = b.offsetWidth + 'px'; }
     };
-    requestAnimationFrame(place);
+    requestAnimationFrame(() => { bar.classList.add('noanim'); place(); requestAnimationFrame(() => bar.classList.remove('noanim')); });
     setTimeout(place, 400);
+    document.fonts?.addEventListener('loadingdone', place, { once: true }); // the web font changes the button widths
     bar.querySelectorAll('[data-period]').forEach((b) => b.onclick = () => {
       if (b.dataset.period === this._period) return;
       this._period = b.dataset.period;
@@ -208,11 +209,11 @@ export default {
       const title = esc(PREV[this._period] + ': ' + fmtS(prev, unit));
       if (opts.diff) {
         const d = v - prev, dir = Math.abs(d) < 0.15 ? 0 : d > 0 ? 1 : -1;
-        chip = `<span class="dchip" title="${title}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '▶'} ${nf(Math.abs(d), 1)} ${esc(unit)}</span>`;
+        chip = `<span class="dchip" title="${title}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '≈'} ${nf(Math.abs(d), 1)} ${esc(unit)}</span>`;
       } else if (Math.abs(prev) > 1e-9) {
         const pct = ((v - prev) / Math.abs(prev)) * 100, dir = Math.abs(pct) < 2 ? 0 : pct > 0 ? 1 : -1;
         const cls = !opts.better || !dir ? '' : (dir > 0) === (opts.better === 'up') ? 'good' : 'bad';
-        chip = `<span class="dchip ${cls}" title="${title}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '▶'} ${Math.abs(pct) >= 999 ? '>999' : nf(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %</span>`;
+        chip = `<span class="dchip ${cls}" title="${title}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '≈'} ${Math.abs(pct) >= 999 ? '>999' : nf(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %</span>`;
       }
     }
     if (ks) ks.innerHTML = chip + (opts.sub ? `<span>${esc(opts.sub)}</span>` : '');

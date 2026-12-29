@@ -184,15 +184,15 @@ export default {
  <text x="460" y="138" class="lbl" text-anchor="middle" id="hDelta"></text>
  <rect x="560" y="55" width="200" height="150" rx="8" fill="#272a34" stroke="#414659"/>
  <text x="580" y="88" class="lbl">Grindinis šildymas</text>
- <text x="760" y="40" class="big" text-anchor="end" data-ent="${esc(s('hp_thermal'))}" data-plain="1"></text>
+ ${s('hp_thermal') ? '<text x="560" y="40" class="lbl">Šiluma</text>' : ''}<text x="760" y="40" class="big" text-anchor="end" data-ent="${esc(s('hp_thermal'))}" data-plain="1"></text>
  <path d="M580 110 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#ffb38a" stroke-width="2" fill="none" opacity=".7"/>
  <rect x="580" y="125" width="40" height="60" rx="5" fill="#191b25" stroke="#414659"/>
- <rect id="tankFill" x="582" y="183" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:all 1.5s"/>
+ <rect id="tankFill" x="582" y="183" width="36" height="0" rx="3" fill="#ffb38a" opacity=".75" style="transition:height .6s cubic-bezier(.23,1,.32,1),y .6s cubic-bezier(.23,1,.32,1)"/>
  <text x="636" y="143" class="lbl tank">Karštas vanduo</text>
  <text x="636" y="168" class="big tank" data-ent="${esc(s('hp_hot_water'))}" data-plain="1">—</text>
  <text x="636" y="185" class="lbl" id="tankMax"></text>
 </svg></article>
-<div class="four" style="margin-top:20px">
+<div class="four mt">
  ${this._stat('Karštas vanduo', 'hp_hot_water', 'orange', '', 'd1')}
  ${this._stat('Lauke', 'hp_outdoor', 'blue', '', 'd2')}
  ${this._stat('Vandens srautas', 'hp_flow', 'sage', '', 'd3')}
@@ -213,7 +213,7 @@ ${this._sumHead()}
  ${this._kpiCard('h_dhw', 'Karštas vanduo vidutiniškai', 'orange', 'd1', 'hp_hot_water')}
  ${this._kpiCard('h_sup', 'Tiekimas vidutiniškai', 'gold', 'd2', 'hp_supply')}
 </div>
-<article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_heating_today')}<div class="heading"><h2>Elektra ir šiluma</h2><span class="unit" data-bunit="hp"></span></div>
+<article class="card chart-card mt">${this._edit('slots.hp_heating_today')}<div class="heading"><h2>Elektra ir šiluma</h2><span class="unit" data-bunit="hp"></span></div>
  <div class="legend"><span style="--c:var(--gold)">Elektra šildymui</span><span style="--c:var(--orange)">Elektra karštam vandeniui</span><span style="--c:var(--primary)">Pagaminta šiluma</span></div>
  <div class="chart" data-chart="hpbars"></div></article>
 <div class="copgrid">
@@ -231,11 +231,11 @@ ${this._sumHead()}
   <p class="hint" id="toolMsg" hidden></p>
   <div class="cmp yr"><span>SCOP šiais metais</span><b id="scopYear">—</b><span class="prev" title="Viessmann skaičiuotas sezoninis koeficientas">${(() => { const v = this._num(s('hp_scop')); return Number.isFinite(v) ? 'Viessmann ' + nf(v, 1) : ''; })()}</span></div></article>
 </div>
-<article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_heat_heating')}<div class="heading"><h2>COP pagal lauko temperatūrą</h2><span class="unit">šildymas · taškas – diena · sezonas nuo rugsėjo 1 d.</span></div>
+<article class="card chart-card mt">${this._edit('slots.hp_heat_heating')}<div class="heading"><h2>COP pagal lauko temperatūrą</h2><span class="unit">vienas taškas yra viena diena</span></div>
  <div class="legend"><span style="--c:var(--primary)">Šis sezonas</span><span style="--c:var(--orange)">Prasčiau nei tikėtasi</span><span style="--c:#8b90a5">Praėjęs sezonas</span><span style="--c:var(--gold)" id="copOutTrend">Tendencija</span></div>
  <div class="chart tall" data-chart="copout"></div>
  <div id="copOutSum"></div></article>
-<article class="card chart-card" style="margin-top:20px">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
+<article class="card chart-card mt">${this._edit('slots.hp_hot_water')}<div class="heading"><h2>Temperatūros</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
  <div class="legend"><span style="--c:var(--orange)">Karštas vanduo</span><span style="--c:var(--gold)">Tiekimas</span><span style="--c:var(--blue)">Lauke</span><span style="--c:#5dd5fb">Kompresorius veikia</span></div>
  <div class="chart tall" data-chart="heat"></div></article>
 <article class="card chart-card">${this._edit('slots.hp_thermal')}<div class="heading"><h2>Šiluminė galia</h2><span class="unit" data-plabel="cur">${esc(this._pLabel())}</span></div>
@@ -269,7 +269,7 @@ ${this._sumHead()}
       now.textContent = Number.isFinite(a) ? nf(a, 1) : '—';
       prev.textContent = Number.isFinite(b) ? nf(b, 1) : '—';
       const inf = this._copStat?.info || {};
-      row.querySelectorAll('.t,.y,.now,.prev').forEach((el, i) => { const k = (i < 2 ? row.dataset.day.split('|')[i] : row.dataset.cmp.split('|')[i - 2]); const sv = this._num(this._slot(k)), o = inf[k]; el.title = sv >= 1 && sv <= 7 ? 'iš vitocal_cop paketo' : o ? (Number.isFinite(this._copStat.v[k]) ? `šiluma ${nf(o.H, 1)} kWh ÷ elektra ${nf(o.E, 1)} kWh` : 'per mažai elektros duomenų – ViCare juos pateikia vėluodamas') : ''; });
+      row.querySelectorAll('.t,.y,.now,.prev').forEach((el, i) => { const k = (i < 2 ? row.dataset.day.split('|')[i] : row.dataset.cmp.split('|')[i - 2]); const sv = this._num(this._slot(k)), o = inf[k]; el.title = sv >= 1 && sv <= 7 ? 'iš vitocal_cop paketo' : o ? (Number.isFinite(this._copStat.v[k]) ? `šiluma ${nf(o.H, 1)} kWh ÷ elektra ${nf(o.E, 1)} kWh` : 'per mažai elektros duomenų, ViCare juos pateikia vėluodamas') : ''; });
       row.classList.toggle('up', Number.isFinite(a) && Number.isFinite(b) && a > b + 0.05);
       row.classList.toggle('down', Number.isFinite(a) && Number.isFinite(b) && a < b - 0.05);
     });
@@ -354,7 +354,7 @@ ${this._sumHead()}
   _copMenu() {
     const copIds = Object.keys(this.config.slots || {}).filter((k) => /^hp_(cop|scop)_/.test(k)).map((k) => this._slot(k)).filter((i) => this._st(i));
     const hasMeters = !!(this._st('sensor.vitocal_el_heating_month') && this._st('sensor.e3_vitocal_heating_electricity_consumption_this_month'));
-    return `<div class="menuwrap"><button class="icon-btn mbtn" id="copMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="COP veiksmai">⋯</button>
+    return `<div class="menuwrap"><button class="icon-btn mbtn" id="copMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="COP veiksmai">${this._ic('mdi:dots-horizontal', '⋯')}</button>
  <div class="copmenu" id="copMenu" role="menu" hidden>
   <button role="menuitem" data-tool="cop" ${copIds.length ? '' : 'disabled'}><b>Perskaičiuoti COP</b><small>paketo jutikliai ir statistika</small></button>
   <button role="menuitem" data-tool="vicare"><b>Atnaujinti ViCare duomenis</b><small>naujausia elektra ir temperatūros</small></button>

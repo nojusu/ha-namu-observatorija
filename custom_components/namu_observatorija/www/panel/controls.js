@@ -91,14 +91,14 @@ export default {
       el.addEventListener('pointercancel', () => { down = false; el._hold = 0; el.classList.remove('drag'); this._refreshControls(); });
       el.addEventListener('keydown', (e) => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const cur = el._pct ?? 0; const nv = Math.max(0, Math.min(100, cur + (e.key === 'ArrowRight' ? 10 : -10))); el._pct = nv; el.style.setProperty('--p', nv + '%'); el._hold = Date.now(); this._hass.callService('light', nv ? 'turn_on' : 'turn_off', nv ? { entity_id: ent, brightness_pct: nv } : { entity_id: ent }); });
     });
-    requestAnimationFrame(() => root.querySelectorAll('[data-segk]').forEach((sg) => this._placePill(sg)));
+    requestAnimationFrame(() => root.querySelectorAll('[data-segk]').forEach((sg) => { sg.classList.add('noanim'); this._placePill(sg); requestAnimationFrame(() => sg.classList.remove('noanim')); }));
   },
 
   _placePill(seg) {
     const b = seg.querySelector('button.on'), p = seg.querySelector('.segpill');
     if (!p) return;
     if (!b) { p.style.opacity = 0; return; }
-    p.style.opacity = 1; p.style.left = b.offsetLeft + 'px'; p.style.width = b.offsetWidth + 'px'; p.style.top = b.offsetTop + 'px'; p.style.height = b.offsetHeight + 'px';
+    p.style.opacity = 1; p.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`; p.style.width = b.offsetWidth + 'px'; p.style.height = b.offsetHeight + 'px';
   },
 
   _segState(seg) {

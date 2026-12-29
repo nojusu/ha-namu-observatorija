@@ -10,16 +10,16 @@ export default {
     return `${this._setupHint(/^hrv_/, 'Rekuperatoriaus sensoriai nepasirinkti. Nustatymai → Vėdinimas.')}${this._periodBar()}
 <article class="card diagram">${this._edit('slots.hrv_supply_temp')}
 <svg viewBox="0 0 800 300">
- <path d="M60 60 L400 150 L740 240" stroke="#232a40" stroke-width="18" fill="none" stroke-linecap="round"/>
- <path d="M740 60 L400 150 L60 240" stroke="#2a2a3a" stroke-width="18" fill="none" stroke-linecap="round"/>
- <path id="vIn" class="flow" d="M60 60 L400 150" stroke="#b5c4ff" stroke-width="4"/>
- <path id="vSup" class="flow" d="M400 150 L740 240" stroke="#f5c56b" stroke-width="4"/>
- <path id="vExt" class="flow" d="M740 60 L400 150" stroke="#ffb38a" stroke-width="4"/>
- <path id="vExh" class="flow" d="M400 150 L60 240" stroke="#88d1ec" stroke-width="4"/>
+ <path d="M60 80 L400 150 L740 220" stroke="#232a40" stroke-width="18" fill="none" stroke-linecap="round"/>
+ <path d="M740 80 L400 150 L60 220" stroke="#2a2a3a" stroke-width="18" fill="none" stroke-linecap="round"/>
+ <path id="vIn" class="flow" d="M60 80 L400 150" stroke="#b5c4ff" stroke-width="4"/>
+ <path id="vSup" class="flow" d="M400 150 L740 220" stroke="#f5c56b" stroke-width="4"/>
+ <path id="vExt" class="flow" d="M740 80 L400 150" stroke="#ffb38a" stroke-width="4"/>
+ <path id="vExh" class="flow" d="M400 150 L60 220" stroke="#88d1ec" stroke-width="4"/>
  <rect x="355" y="105" width="90" height="90" rx="6" transform="rotate(45 400 150)" fill="#272a34" stroke="#8b90a5"/>
  <path d="M372 150 H428 M400 122 V178" stroke="#414659"/>
- <g transform="translate(600 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanS" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#f5c56b" stroke-width="3" stroke-linecap="round"/></g></g>
- <g transform="translate(200 203)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanE" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#ffb38a" stroke-width="3" stroke-linecap="round"/></g></g>
+ <g transform="translate(600 191)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanS" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#f5c56b" stroke-width="3" stroke-linecap="round"/></g></g>
+ <g transform="translate(200 191)"><circle r="17" fill="#191b25" stroke="#8b90a5"/><g id="fanE" class="spin on" style="transform-origin:0 0"><path d="M0 0 L0 -12 M0 0 L10 6 M0 0 L-10 6" stroke="#ffb38a" stroke-width="3" stroke-linecap="round"/></g></g>
  <text x="40" y="22" class="lbl">Lauko oras</text><text x="40" y="56" class="big" data-ent="${esc(s('hrv_outdoor'))}" data-plain="1">—</text>
  <text x="760" y="22" class="lbl" text-anchor="end">Iš kambarių</text><text x="760" y="56" class="big" text-anchor="end" data-ent="${esc(s('hrv_exhaust_flow'))}" data-plain="1">—</text>
  <text x="760" y="256" class="lbl" text-anchor="end">Į kambarius</text><text x="760" y="292" class="big" text-anchor="end" id="vSupTxt">—</text>
@@ -27,7 +27,7 @@ export default {
  <text x="400" y="232" class="lbl" text-anchor="middle" id="vBypass">APĖJIMAS —</text>
  <text x="400" y="22" class="lbl" text-anchor="middle">Atgaunama šilumos</text><text x="400" y="56" class="big" text-anchor="middle" id="vRec">—</text>
 </svg></article>
-<div class="four" style="margin-top:20px">
+<div class="four mt">
  ${this._stat('Tiekiamas srautas', 'hrv_supply_flow', 'gold', '', 'd1')}
  ${this._stat('Šalinamas srautas', 'hrv_exhaust_flow', 'orange', '', 'd2')}
  ${this._stat('Tiekiamo oro drėgmė', 'hrv_supply_hum', 'blue', '', 'd3')}
@@ -103,8 +103,8 @@ ${this._sumHead()}
     this._setKpi('v_out', a.out, '°C', b.out, { diff: true, sub: mm(cur[s('hrv_outdoor')]) });
     this._setKpi('v_sup', a.sup, '°C', b.sup, { diff: true, sub: mm(cur[s('hrv_supply_temp')]) });
     this._setKpi('v_exh', a.exh, '°C', b.exh, { diff: true, sub: mm(cur[s('hrv_exhaust_temp')]) });
-    this._setKpi('v_eff', a.eff, '%', b.eff, { better: 'up', sub: 'apytikslis, iš temperatūrų' });
-    this._setKpi('v_rec', a.rec, 'kWh', b.rec, { sub: 'apytiksliai, iš srauto ir ΔT' });
+    this._setKpi('v_eff', a.eff, '%', b.eff, { better: 'up', sub: 'apytiksliai' });
+    this._setKpi('v_rec', a.rec, 'kWh', b.rec, { sub: 'apytiksliai' });
     this._setKpi('v_flow', a.fl, 'm³/h', b.fl, { sub: Number.isFinite(m(cur, s('hrv_exhaust_flow'))) ? `šalinama ${nf(m(cur, s('hrv_exhaust_flow')), 0)} m³/h` : '' });
     this._setKpi('v_hum', m(cur, s('hrv_supply_hum')), '%', m(prev, s('hrv_supply_hum')), { diff: true, sub: Number.isFinite(m(cur, s('hrv_exhaust_hum'))) ? `išmetamo ${nf(m(cur, s('hrv_exhaust_hum')), 0)} %` : '' });
     const o = cur[s('hrv_supply_temp')];
@@ -112,7 +112,7 @@ ${this._sumHead()}
     if (hint) {
       const short = !o || (o.src === 'history' && o.from > P.s + 2 * 3600e3);
       hint.hidden = !short;
-      hint.textContent = !o ? 'Šiam laikotarpiui rekuperatoriaus duomenų nėra.' : `Rodomi duomenys nuo ${ltD(o.from, 'dt')}: rekuperatoriaus sensoriai neturi „state_class“, todėl Home Assistant nekaupia jų ilgalaikės statistikos (istorija laikoma ~10 dienų). Kaip įjungti – README, skyrius „Ilgalaikė statistika“.`;
+      hint.textContent = !o ? 'Šiam laikotarpiui rekuperatoriaus duomenų nėra.' : `Rodomi duomenys nuo ${ltD(o.from, 'dt')}: Home Assistant rekuperatoriaus istoriją laiko apie 10 dienų, nes sensoriai neturi „state_class“. Kaip tai pakeisti, parašyta README skyriuje „Ilgalaikė statistika“.`;
     }
   },
 

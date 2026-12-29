@@ -10,12 +10,11 @@ export default {
       const chips = (r.lights || []).map((l) => `<button class="chip" data-toggle="${esc(ents(l).join(','))}" data-light="${esc(ents(l).join(','))}"><i></i><span>${esc(this._lightName(l, r.name))}</span>${ents(l).length > 1 ? `<small style="color:var(--muted)">×${ents(l).length}</small>` : ''}</button>`).join('');
       const sws = (r.switches || []).map((x) => `<button class="chip sw" data-toggle="${esc(x)}" data-light="${esc(x)}"><i></i><span>${esc(this._short(x, r.name))}</span></button>`).join('');
       const extras = (r.extras || []).filter((x) => !(r.switches || []).includes(x)).map((x) => `<button class="chip extra" data-more="${esc(x)}" data-extra="${esc(x)}"><span>${esc(this._short(x, r.name))}</span><small style="color:var(--muted)" data-xs="${esc(x)}"></small></button>`).join('');
-      return `<article class="card room d${(i % 6) + 1}">${this._edit('rooms')}<h2>${esc(r.name)}</h2>
+      return `<article class="card room d${(i % 6) + 1}">${this._edit('rooms')}<div class="roomhead"><h2>${esc(r.name)}</h2>${(r.lights || []).length ? `<button class="icon-btn" data-roomoff="${i}" title="Išjungti visas šviesas" aria-label="${esc(r.name)}: išjungti visas šviesas">${this._ic('mdi:power', '⏻')}</button>` : ''}</div>
  <div class="meta"><span>Šviesos <b data-roomcount="${i}">—</b></span><span>Galia <b data-roompower="${i}">—</b></span>${r.temperature ? `<span>Temp. <b data-ent="${esc(r.temperature)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.humidity ? `<span>Drėgmė <b data-ent="${esc(r.humidity)}" class="val"><b>—</b><small></small></b></span>` : ''}${r.motion ? `<span data-motion="${esc(r.motion)}">Judesys <b>—</b></span>` : ''}</div>
  ${r.group && this._st(r.group) ? `<div class="rslider" data-rslider="${esc(r.group)}" role="slider" aria-label="${esc(r.name)} ryškumas" tabindex="0"><i class="rfill"></i><span>${this._ic('mdi:brightness-6', '☼')} Ryškumas</span><b>—</b></div>` : ''}
  ${this._sceneRow(r)}
- <div class="chips">${chips || '<span class="note" style="margin:0">Šviesų nepriskirta.</span>'}${sws}${extras}</div>
- <div class="room-foot"><span></span>${(r.lights || []).length ? `<button class="icon-btn" data-roomoff="${i}" title="Išjungti visas šviesas">⏻</button>` : ''}</div></article>`;
+ <div class="chips">${chips || '<span class="note" style="margin:0">Šviesų nepriskirta.</span>'}${sws}${extras}</div></article>`;
     }).join('');
     return `<div class="rooms">${rooms}</div>`;
   },
@@ -37,15 +36,16 @@ export default {
     });
   },
 
-  _sceneLabel(id) {
-    const n = this._hass.states[id]?.attributes.friendly_name || id;
+  _sceneLabel(id, room = '') {
+    let n = this._hass.states[id]?.attributes.friendly_name || id;
+    if (room && n.length > room.length && n.toLowerCase().startsWith(room.toLowerCase() + ' ') && !/^ [-–] /.test(n.slice(room.length))) n = n.slice(room.length + 1);
     return n.includes(' - ') || n.includes(' – ') ? n.split(/ [-–] /).slice(1).join(' – ') : n;
   },
 
   _sceneRow(r) {
     const sc = this._roomScenes(r);
     if (!sc.length) return '';
-    return `<div class="scenes" data-scenes="${esc(sc.join(','))}">${sc.map((id) => `<button class="scn" data-scene="${esc(id)}">${esc(this._sceneLabel(id))}</button>`).join('')}</div>`;
+    return `<div class="scenes" data-scenes="${esc(sc.join(','))}">${sc.map((id) => `<button class="scn" data-scene="${esc(id)}">${esc(this._sceneLabel(id, r.name))}</button>`).join('')}</div>`;
   },
 
   /** The scene of a group that was activated last (and within 12 h) is shown as current. */

@@ -15,11 +15,11 @@ const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 // finished, so the element was not defined yet, HA's hass was stored as a plain property and
 // the panel stayed empty until the next open. So the element is defined right away below and
 // the modules are awaited in _boot() instead.
-let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, swipeAway;
+let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, hhmm, ltD, swipeAway;
 const READY = (async () => {
   ({ WS, VIEWS, MDI, TITLES } = await import(`./panel/const.js?v=${VERSION}`));
   ({ CSS, ensureDocAssets } = await import(`./panel/styles.js?v=${VERSION}`));
-  ({ ents, esc, fmtVal } = await import(`./panel/util.js?v=${VERSION}`));
+  ({ ents, esc, fmtVal, hhmm, ltD } = await import(`./panel/util.js?v=${VERSION}`));
   ({ swipeAway } = await import(`./panel/gestures.js?v=${VERSION}`));
   const mixins = await Promise.all([
     'views/overview',
@@ -185,13 +185,13 @@ class NamuObservatorijaPanel extends HTMLElement {
   <nav aria-label="Skydelis">${VIEWS.map(([k, ic, l]) => (k === 'settings' && !admin) ? '' : `${k === 'labs' ? '<i class="navgap" aria-hidden="true"></i>' : ''}<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}>${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${ic}</b>`}<span>${l}</span></button>`).join('')}</nav>
  </aside>
  <main>
-  <header><div class="ht"><button class="menu" id="menu" aria-label="Meniu">☰</button><h1>${esc(title)}</h1></div>
-   <div class="mode"><span id="clock"></span><button id="bell" class="icon-btn bell" title="Pranešimai" aria-label="Pranešimai">${this._ic('mdi:bell-outline', '◔')}<i id="bellN" hidden></i></button>${admin && v !== 'settings' ? `<button id="editBtn" class="icon-btn ${this._editing ? 'on' : ''}" title="${this._editing ? 'Baigti redaguoti' : 'Redaguoti'}">${this._editing ? '✓' : '✎'}</button>` : ''}</div></header>
+  <header><div class="ht"><button class="menu" id="menu" aria-label="Meniu">${this._ic('mdi:menu', '☰')}</button><h1>${esc(title)}</h1></div>
+   <div class="mode"><span id="clock"></span><button id="bell" class="icon-btn bell" title="Pranešimai" aria-label="Pranešimai">${this._ic('mdi:bell-outline', '◔')}<i id="bellN" hidden></i></button>${admin && v !== 'settings' ? `<button id="editBtn" class="icon-btn ${this._editing ? 'on' : ''}" title="${this._editing ? 'Baigti redaguoti' : 'Redaguoti'}" aria-label="Redaguoti">${this._editIc()}</button>` : ''}</div></header>
   ${this._loadError ? `<div class="card" style="border-color:#ffb38a;margin-bottom:20px">Nepavyko nuskaityti išsaugotos konfigūracijos (${esc(this._loadError)}). Bandoma iš naujo. Tavo išdėstymas nepakeistas.</div>` : ''}
   <section id="view">${this['_v_' + v] ? this['_v_' + v]() : ''}</section>
   <footer><span id="footTime"></span><span>v${VERSION}</span></footer>
  </main>
- <aside class="notes ${this._notesOpen ? 'open' : ''}" id="notes" aria-label="Pranešimai"><div class="nh"><h2>Pranešimai</h2><span id="notesCount"></span><button class="icon-btn nclose" id="notesClose" aria-label="Uždaryti">✕</button></div><div id="notesList"></div></aside>
+ <aside class="notes ${this._notesOpen ? 'open' : ''}" id="notes" aria-label="Pranešimai"><div class="nh"><h2>Pranešimai</h2><span id="notesCount"></span><button class="icon-btn nclose" id="notesClose" aria-label="Uždaryti">${this._ic('mdi:close', '✕')}</button></div><div id="notesList"></div></aside>
  <div class="nscrim" id="nscrim"></div>
 </div>
 <nav class="bnav" aria-label="Skydelis">${['overview', 'energy', 'rooms', 'security', 'plan'].map((k) => { const x = VIEWS.find((q) => q[0] === k); return `<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}><i class="bi">${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${x[1]}</b>`}</i><span>${x[2]}</span></button>`; }).join('')}<button id="bmore" class="${['overview', 'energy', 'rooms', 'security', 'plan'].includes(v) ? '' : 'cur'}"><i class="bi">${customElements.get('ha-icon') ? '<ha-icon icon="mdi:dots-grid"></ha-icon>' : '<b class="ic">⋯</b>'}</i><span>Daugiau</span></button></nav>
@@ -262,7 +262,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     if (eb) eb.onclick = () => {
       const on = this._editing = !this._editing;
       root.querySelector('.wrap').classList.toggle('editing', on);
-      eb.classList.toggle('on', on); eb.title = on ? 'Baigti redaguoti' : 'Redaguoti'; eb.textContent = on ? '✓' : '✎';
+      eb.classList.toggle('on', on); eb.title = on ? 'Baigti redaguoti' : 'Redaguoti'; eb.innerHTML = this._editIc();
       // the pencils are always there, hidden by CSS; only the floor plan is built differently for editing
       if (this._view === 'plan') { root.getElementById('view').classList.add('vswap'); this._swapView(); }
     };
@@ -359,7 +359,7 @@ class NamuObservatorijaPanel extends HTMLElement {
   }
   _clock() {
     const c = this.shadowRoot?.getElementById('clock');
-    if (c) c.textContent = new Date().toLocaleString('lt-LT', { weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (c) { const t = `${ltD(Date.now(), 'wday')} · ${hhmm(new Date())}`; if (c.textContent !== t) c.textContent = t; }
     const conn = this.shadowRoot?.getElementById('conn');
     if (conn) conn.classList.toggle('bad', this._hass.connected === false);
     this._tickNotes();
@@ -368,7 +368,8 @@ class NamuObservatorijaPanel extends HTMLElement {
   }
 
   /* ------------------------------------------------- reusable fragments */
-  _edit(key) { return `<button class="edit" data-edit="${esc(key)}" title="Keisti sensorių">✎</button>`; }
+  _edit(key) { return `<button class="edit" data-edit="${esc(key)}" title="Keisti sensorių">${this._ic('mdi:pencil-outline', '✎')}</button>`; }
+  _editIc() { return this._editing ? this._ic('mdi:check', '✓') : this._ic('mdi:pencil-outline', '✎'); }
   _bind(id, cls = 'reading') { return `<div class="${cls}" data-ent="${esc(id)}"><b>—</b><small></small></div>`; }
   _stat(label, slotKey, color = 'sage', note = '', d = '') {
     const id = this._slot(slotKey);
@@ -453,7 +454,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     el._v = to;
     if (from === undefined || this._reduced || from === to) { paint(to); return; }
     cancelAnimationFrame(el._raf);
-    const t0 = performance.now(), dur = 800;
+    const t0 = performance.now(), dur = 500;
     const step = (t) => { const k = Math.min(1, (t - t0) / dur); const e = 1 - Math.pow(1 - k, 3); paint(from + (to - from) * e); if (k < 1) el._raf = requestAnimationFrame(step); };
     el._raf = requestAnimationFrame(step);
   }

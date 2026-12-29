@@ -13,7 +13,7 @@ export default {
  <select data-range="hist"><option value="24">24 val.</option><option value="6">6 val.</option><option value="72">3 dienos</option><option value="168">7 dienos</option><option value="720">30 dienų</option></select></div>
  <div class="pick"><input id="histPick" list="dl-hist" value="${esc(cur)}" placeholder="sensor.…"><datalist id="dl-hist">${opts}${Object.keys(this._hass.states).filter((e) => e.startsWith('sensor.') && Number.isFinite(parseFloat(this._hass.states[e].state))).map((e) => `<option value="${esc(e)}">${esc(this._name(e))}</option>`).join('')}</datalist><span class="note" id="histName" style="margin:0"></span></div>
  <div class="chart tall" data-chart="hist" style="margin-top:18px"></div><p class="note" id="coverage"></p></article>
-<article class="card" style="margin-top:20px"><div class="heading"><h2>Paskutiniai pakeitimai</h2><span class="unit">12 naujausių</span></div>
+<article class="card mt"><div class="heading"><h2>Paskutiniai pakeitimai</h2><span class="unit">12 naujausių</span></div>
  <div class="table-scroll"><table><thead><tr><th>Laikas</th><th>Reikšmė</th></tr></thead><tbody id="histTable"></tbody></table></div></article>`;
   },
 
@@ -77,7 +77,7 @@ export default {
   async _chart(el, series, range, bandId) {
     series = series.filter(([id]) => id && this._st(id));
     const ids = series.map((s) => s[0]);
-    if (!series.length) { el.innerHTML = '<div class="empty">Pasirink sensorius skiltyje „Nustatymai“.</div>'; return null; }
+    if (!series.length) { el.innerHTML = '<div class="empty">Sensoriai nepasirinkti. Juos nurodysi Nustatymuose.</div>'; return null; }
     const t0 = typeof range === 'number' ? Date.now() - range * 3600e3 : range.s;
     const t1 = typeof range === 'number' ? Date.now() : Math.min(range.e, Date.now());
     const hours = (t1 - t0) / 3600e3;
@@ -91,7 +91,7 @@ export default {
         hist = Object.fromEntries(ids.map((id) => [id, d[id]?.rows || []]));
       }
     } catch (e) { el.innerHTML = `<div class="empty">Istorija nepasiekiama: ${esc(e.message || e.code || e)}</div>`; return null; }
-    const W = Math.max(300, Math.round(el.clientWidth || 800)), H = Math.max(140, Math.round(el.clientHeight || 230)), X0 = 44, X1 = W - 10, Y0 = 18, Y1 = H - 36;
+    const W = Math.max(300, Math.round(el.clientWidth || 800)), H = Math.max(140, Math.round(el.clientHeight || 230)), X0 = 44, X1 = W - 10, Y0 = 26, Y1 = H - 36;
     const unit = this._unit(series[0][0]);
     const isW = unit === 'W' || unit === 'kW';
     const lines = series.map(([id, color, label]) => {
@@ -121,7 +121,7 @@ export default {
       const v = (mx - i * stepU) / div;
       svg += `<line x1="${X0}" x2="${X1}" y1="${yy}" y2="${yy}" stroke="#414659"/><text x="1" y="${yy + 4}">${nf(v, stepU / div < 1 ? (stepU / div < 0.5 ? 2 : 1) : 0)}</text>`;
     }
-    svg += `<text x="1" y="12" opacity=".7">${esc(axisU)}</text>`;
+    svg += `<text x="1" y="10" opacity=".7">${esc(axisU)}</text>`;
     if (bandId && hist[bandId]) {
       const b = hist[bandId];
       for (let i = 0; i < b.length; i++) {

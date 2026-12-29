@@ -13,7 +13,7 @@ export default {
     const s = (k) => this._slot(k);
     const pvRows = (this.config.pv || []).map((p, i) => `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(p.label)}</span><b data-ent="${esc(p.entity)}" class="val"><b>—</b><small></small></b></div><div class="bar" style="--c:var(--gold)"><i data-pv="${i}"></i></div></div>`).join('');
     const tiles = (this.config.tiles || []).map((t, i) => `<article class="card tile c-${esc(t.color || 'sage')} d${(i % 6) + 1}" data-more="${esc(t.entity)}">${this._edit('tiles')}<div class="label">${esc(t.label || this._name(t.entity))}</div>${this._bind(t.entity)}</article>`).join('');
-    return `${this._setupHint(/./, 'Skydelis dar nesukonfigūruotas. Nustatymuose pasirink saulės, tinklo, šildymo ir kitus sensorius – kortelės užsipildys.')}${this._periodBar()}
+    return `${this._setupHint(/./, 'Skydelis dar tuščias. Nustatymuose pasirink saulės, tinklo, šildymo ir kitus sensorius.')}${this._periodBar()}
 <div class="overview-grid">
  <article class="card scene ${this.config.floorplan ? 'isoscene' : ''}" id="scene">${this._edit('slots.solar_power')}${this.config.floorplan ? isoScene(this.config.floorplan, this.config.iso || {}) : SCENE}
   <div class="scene-caption"><span id="capSmall"></span><h2 id="capBig">Kas vyksta namuose?</h2></div></article>
@@ -86,6 +86,8 @@ ${tiles ? `<div class="tiles">${tiles}</div>` : ''}`;
     set('tSolar', Number.isFinite(c.solar) ? fv(c.solar, 'W') : '—');
     set('tGrid', Number.isFinite(c.grid) ? (c.grid < 0 ? '↑ ' : '↓ ') + fv(Math.abs(c.grid), 'W') : 'nepasirinkta');
     set('tHome', Number.isFinite(c.home) ? fv(c.home, 'W') : '—');
+    // no meter picked: no label either, instead of a dash in the middle of the drawing
+    for (const [id, v] of [['tSolar', c.solar], ['tGrid', c.grid], ['tHome', c.home]]) { const t = root.getElementById(id), k = t?.previousElementSibling; if (k?.tagName === 'text') t.style.display = k.style.display = Number.isFinite(v) ? '' : 'none'; }
     { const th2 = this._watts(this._slot('hp_thermal')); set('tHp', comp ? (Number.isFinite(th2) && th2 > 0 ? `${fv(th2, 'W')} šilumos` : 'veikia') : 'stovi'); }
     const ot = this._num(this._slot('outdoor_temp'));
     const wx = this._st(this._slot('weather'))?.state;
@@ -109,10 +111,10 @@ ${tiles ? `<div class="tiles">${tiles}</div>` : ''}`;
     const today = this._num(this._slot('solar_today')), fc = this._num(this._slot('solar_forecast'));
     set('todayVsFc', `${Number.isFinite(today) ? nf(today, 1) : '—'} / ${Number.isFinite(fc) ? nf(fc, 1) : '—'} kWh`);
     const bar = root.getElementById('fcBar');
-    if (bar) bar.style.width = (Number.isFinite(today) && fc > 0 ? Math.min(100, today / fc * 100) : 0) + '%';
+    if (bar) bar.style.setProperty('--v', (Number.isFinite(today) && fc > 0 ? Math.min(100, today / fc * 100) : 0) + '%');
     const pvs = (this.config.pv || []).map((p) => this._watts(p.entity));
     const pvMax = Math.max(1, ...pvs.filter(Number.isFinite));
-    root.querySelectorAll('[data-pv]').forEach((el) => { const w = pvs[+el.dataset.pv]; el.style.width = (Number.isFinite(w) ? Math.max(0, w) / Math.max(pvMax, 2500) * 100 : 0) + '%'; });
+    root.querySelectorAll('[data-pv]').forEach((el) => { const w = pvs[+el.dataset.pv]; el.style.setProperty('--v', (Number.isFinite(w) ? Math.max(0, w) / Math.max(pvMax, 2500) * 100 : 0) + '%'); });
   },
 
   async _fillOverview(P, tok) {
