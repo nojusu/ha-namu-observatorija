@@ -144,7 +144,7 @@ footer{margin-top:30px;display:flex;justify-content:space-between;gap:20px;color
 :host{interpolate-size:allow-keywords;--ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--t-press:.16s;--t-ui:.2s;--t-move:.3s;--t-data:.6s;--gap:16px;--pad:20px;--good:#9ee6b0;font-family:'Google Sans','Google Sans Text',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--panel-hi:var(--md-sys-color-surface-container-high,#272a34);--outline:var(--md-sys-color-outline,#8b90a5);--primary-c:var(--md-sys-color-primary-container,#004e61);--on-primary-c:var(--md-sys-color-on-primary-container,#b7eaff)}
 aside{width:232px;padding:28px 16px;background:var(--bg);border-right:0}
 .brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:0;padding:0 12px}
-.pulse{width:8px;height:8px;border-radius:50%;background:#9ee6b0;flex:none;transition:background var(--t-ui) ease}.pulse.bad{background:var(--orange);animation:blink 2s infinite}
+.logo{width:30px;height:30px;flex:none}.logo path{transition:fill var(--t-ui) ease}.logo .dome{fill:var(--primary)}.logo .star{fill:var(--gold)}.logo.bad .dome{fill:var(--outline)}.logo.bad .star{fill:var(--orange);animation:blink 2s infinite}
 nav{margin-top:28px;gap:4px}
 nav button{display:flex;align-items:center;gap:14px;padding:12px 16px;border:0;border-radius:28px;font-size:14px;color:var(--muted);transition:background .3s,color .3s}
 nav button:hover{background:var(--panel-hi)}
