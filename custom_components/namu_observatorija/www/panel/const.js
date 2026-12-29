@@ -6,7 +6,7 @@ export const WS = 'namu_observatorija';
 // Every slot the dashboard knows. `d` = allowed entity domains for the picker.
 export const SLOTS = {
   energy: {
-    title: 'Energija', eyebrow: 'APŽVALGA / ENERGIJA',
+    title: 'Energija',
     fields: [
       ['solar_power', 'Saulės galia dabar', ['sensor'], 'W'],
       ['solar_today', 'Pagaminta šiandien', ['sensor'], 'kWh'],
@@ -20,7 +20,7 @@ export const SLOTS = {
     ],
   },
   heating: {
-    title: 'Šildymas', eyebrow: 'ŠILUMOS SIURBLYS',
+    title: 'Šildymas',
     fields: [
       ['hp_compressor', 'Kompresorius veikia', ['binary_sensor'], ''],
       ['hp_circulation', 'Cirkuliacinis siurblys', ['binary_sensor'], ''],
@@ -64,7 +64,7 @@ export const SLOTS = {
     ],
   },
   controls: {
-    title: 'Valdymas', eyebrow: 'ŠILDYMAS IR VĖDINIMAS',
+    title: 'Valdymas',
     fields: [
       ['hp_dhw_heater', 'Boileris (karštas vanduo)', ['water_heater'], 'norima temperatūra'],
       ['hp_dhw_mode', 'Karšto vandens režimas', ['select'], ''],
@@ -82,14 +82,14 @@ export const SLOTS = {
     ],
   },
   security: {
-    title: 'Apsauga', eyebrow: 'SIGNALIZACIJA',
+    title: 'Apsauga',
     fields: [
       ['sec_alarm', 'Signalizacija', ['alarm_control_panel'], ''],
       ['sec_garage', 'Garažo vartai', ['switch', 'cover', 'button'], ''],
     ],
   },
   ventilation: {
-    title: 'Vėdinimas', eyebrow: 'REKUPERATORIUS',
+    title: 'Vėdinimas',
     fields: [
       ['hrv_outdoor', 'Įeinantis lauko oras', ['sensor'], '°C'],
       ['hrv_supply_temp', 'Tiekiamo oro temperatūra', ['sensor'], '°C'],

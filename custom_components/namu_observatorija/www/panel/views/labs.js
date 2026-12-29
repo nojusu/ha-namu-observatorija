@@ -78,7 +78,7 @@ export default {
 ${node ? `<article class="card nodecard d2" data-more="${esc(node.cpu)}"><div class="heading"><h2>Mazgas · ${esc(node.name)}</h2><span class="unit" id="nodeUp"></span></div>
  <div class="node"><div class="rings">${ring('cpu', 'CPU')}${ring('mem', 'RAM')}${ring('disk', 'Diskas')}</div>
   <div class="nodespark"><div class="label">CPU · 24 val.</div><div class="spark big" data-spark-id="${esc(node.cpu)}" data-hours="24" data-color="#5dd5fb"></div>
-  <div class="label">RAM · 24 val.</div><div class="spark big" data-spark-id="${esc(node.mem)}" data-hours="24" data-color="#b5c4ff"></div></div></div></article>` : `<article class="card"><div class="empty">Proxmox integracija nerasta. Įdiek „Proxmox VE“ integraciją (HACS) – mazgas, VM ir saugyklos atsiras čia automatiškai.</div></article>`}
+  <div class="label">RAM · 24 val.</div><div class="spark big" data-spark-id="${esc(node.mem)}" data-hours="24" data-color="#b5c4ff"></div></div></div></article>` : `<article class="card"><div class="empty">Proxmox integracija nerasta. Įdiegus „Proxmox VE“ integraciją (HACS), čia atsiras mazgas, virtualios mašinos ir saugyklos.</div></article>`}
 ${vms.length ? `<div class="sumhead"><h2>Virtualios mašinos ir konteineriai</h2><span id="gCount"></span></div>
 <div class="guests">${vms.map((g, i) => `<article class="card guest d${(i % 6) + 1}" data-more="${esc(g.status || g.cpu)}">
  <div class="gh"><i class="dot" data-gdot="${i}"></i><h2>${esc(g.name)}</h2><span class="gup" data-gup="${i}"></span></div>
@@ -115,13 +115,13 @@ ${sec('tools', this._v_tools())}`;
     return `<div class="lower-grid tools">
  <div class="stack">
   <article class="card"><h2>Home Assistant</h2>
-   ${row('Tikrinti konfigūraciją', 'Patikrina YAML prieš perkraunant', '<button class="mini" data-tool="check">Tikrinti</button>')}
-   ${row('Perkrauti YAML', 'Šablonai, automatizacijos, skriptai – be pilno perkrovimo', '<button class="mini" data-tool="reload" data-confirm="1">Perkrauti</button>')}
-   ${row('Perkrauti Home Assistant', 'Pilnas perkrovimas, apie minutę nepasiekiama', '<button class="mini" data-tool="restart" data-confirm="1">Perkrauti</button>')}
+   ${row('Tikrinti konfigūraciją', 'Ar YAML failuose nėra klaidų', '<button class="mini" data-tool="check">Tikrinti</button>')}
+   ${row('Perkrauti YAML', 'Šablonai, automatizacijos ir skriptai. HA lieka įjungtas', '<button class="mini" data-tool="reload" data-confirm="1">Perkrauti</button>')}
+   ${row('Perkrauti Home Assistant', 'HA apie minutę bus nepasiekiamas', '<button class="mini" data-tool="restart" data-confirm="1">Perkrauti</button>')}
    <p class="hint" id="haMsg" hidden></p></article>
  </div>
  <article class="card"><div class="heading"><h2>Įrenginių perkrovimas</h2><span class="unit">${btns.length || ''}</span></div>
-  <div id="rbList">${btns.length ? btns.map((b, i) => `<div class="upd ${i >= 10 ? 'more' : ''}" data-uinfo="${esc(b.id)}" ${i >= 10 ? 'hidden' : ''}><i class="dot ${b.na ? 'warn' : 'ok'}"></i><div class="un"><b>${esc(b.name)}</b><small>${esc(b.sub)}</small></div><button class="mini" data-press="${esc(b.id)}" ${b.na ? 'disabled' : ''}>Perkrauti</button></div>`).join('') + (btns.length > 10 ? `<button class="mini ghost" id="rbMore">Rodyti visus (${btns.length})</button>` : '') : '<div class="empty">Įrenginių su perkrovimo mygtuku nerasta.</div>'}</div></article>
+  <div id="rbList">${btns.length ? btns.map((b, i) => `<div class="upd ${i >= 10 ? 'more' : ''}" data-uinfo="${esc(b.id)}" ${i >= 10 ? 'hidden' : ''}><i class="dot ${b.na ? 'warn' : 'ok'}"></i><div class="un"><b>${esc(b.name)}</b><small>${esc(b.sub)}</small></div><button class="mini quiet" data-press="${esc(b.id)}" ${b.na ? 'disabled' : ''}>Perkrauti</button></div>`).join('') + (btns.length > 10 ? `<button class="mini ghost" id="rbMore">Rodyti visus (${btns.length})</button>` : '') : '<div class="empty">Įrenginių su perkrovimo mygtuku nerasta.</div>'}</div></article>
 </div>`;
   },
 
@@ -140,7 +140,7 @@ ${sec('tools', this._v_tools())}`;
       } else if (kind === 'vicare') {
         const ids = ['hp_today', 'hp_heating_today', 'hp_dhw_today', 'hp_el_heating_total', 'hp_el_dhw_total', 'hp_supply', 'hp_return', 'hp_outdoor'].map(s).filter((i) => this._st(i));
         await this._hass.callService('homeassistant', 'update_entity', { entity_id: ids });
-        msg('toolMsg', 'ViCare duomenų užklausa išsiųsta. Viessmann kartais atsako po kelių minučių.');
+        msg('toolMsg', 'Užklausa išsiųsta. Viessmann kartais atsako tik po kelių minučių.');
         done('Išsiųsta');
       } else if (kind === 'calib') {
         // Heating heat was calibrated from the 1st of the month, so the heating electricity month meter must start there too.
@@ -154,13 +154,13 @@ ${sec('tools', this._v_tools())}`;
           await this._hass.callService('utility_meter', 'calibrate', { value: String(v) }, { entity_id: m });
           out.push(`${this._name(m)}: ${nf(v, 1)} kWh`);
         }
-        msg('toolMsg', out.length ? 'Sulyginta – ' + out.join(', ') + '. Karšto vandens skaitikliai nekeisti (šiluma skaičiuojama tik nuo paketo įdiegimo).' : 'Nėra ką sulyginti.');
+        msg('toolMsg', out.length ? 'Sulyginta: ' + out.join(', ') + '. Karšto vandens skaitikliai nekeisti (šiluma skaičiuojama tik nuo paketo įdiegimo).' : 'Nėra ką sulyginti.');
         this._copStat = null; setTimeout(() => this._tool('cop', btn), 3000);
         done('Atlikta');
       } else if (kind === 'check') {
         const r = await this._hass.callApi('POST', 'config/core/check_config');
         const ok = r?.result === 'valid';
-        msg('haMsg', ok ? 'Konfigūracija tvarkinga – galima perkrauti.' : 'Klaidos: ' + (r?.errors || 'nežinoma klaida'), !ok);
+        msg('haMsg', ok ? 'Klaidų nėra, galima perkrauti.' : 'Klaidos: ' + (r?.errors || 'nežinoma klaida'), !ok);
         done(ok ? 'Tvarkinga' : 'Klaidos');
       } else if (kind === 'reload') {
         await this._hass.callService('homeassistant', 'reload_all', {});
@@ -168,7 +168,7 @@ ${sec('tools', this._v_tools())}`;
         done('Atlikta');
       } else if (kind === 'restart') {
         const r = await this._hass.callApi('POST', 'config/core/check_config').catch(() => null);
-        if (r && r.result !== 'valid') { msg('haMsg', 'Neperkraunu – konfigūracijoje klaidos: ' + (r.errors || ''), true); done('Klaidos'); return; }
+        if (r && r.result !== 'valid') { msg('haMsg', 'Neperkrauta, konfigūracijoje yra klaidų: ' + (r.errors || ''), true); done('Klaidos'); return; }
         msg('haMsg', 'Home Assistant perkraunamas…');
         await this._hass.callService('homeassistant', 'restart', {});
       }
@@ -250,7 +250,7 @@ ${sec('tools', this._v_tools())}`;
       for (const k of ['cpu', 'mem', 'disk']) {
         const bar = root.querySelector(`[data-gbar="${k}"][data-g="${i}"]`), v = root.querySelector(`[data-gv="${k}"][data-g="${i}"]`);
         const x = ok === false ? NaN : vals[k];
-        if (bar) { bar.style.width = (Number.isFinite(x) ? Math.max(1.5, Math.min(100, x)) : 0) + '%'; bar.style.setProperty('--c', x > 90 ? 'var(--orange)' : x > 75 ? 'var(--gold)' : 'var(--primary)'); }
+        if (bar) { bar.style.setProperty('--v', (Number.isFinite(x) ? Math.max(1.5, Math.min(100, x)) : 0) + '%'); bar.style.setProperty('--c', x > 90 ? 'var(--orange)' : x > 75 ? 'var(--gold)' : 'var(--primary)'); }
         if (v) v.textContent = Number.isFinite(x) ? nf(x, 0) + ' %' : '—';
       }
       const net = root.querySelector(`[data-gnet="${i}"]`);
@@ -283,7 +283,7 @@ ${sec('tools', this._v_tools())}`;
       const html = L.storage.map((x) => {
         const used = n(x.used), tot = n(x.total), pct = Number.isFinite(n(x.pct)) ? n(x.pct) : (used / tot) * 100;
         const c = pct > 90 ? 'var(--orange)' : pct > 75 ? 'var(--gold)' : 'var(--primary)';
-        return `<div class="row" style="display:block" data-more="${esc(x.pct || x.used)}"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(x.name)}</span><span class="ver">${Number.isFinite(used) ? nf(used, used < 100 ? 1 : 0) : '—'} / ${Number.isFinite(tot) ? nf(tot, tot < 100 ? 1 : 0) : '—'} GiB · <b style="color:${c}">${Number.isFinite(pct) ? nf(pct, 0) + ' %' : '—'}</b></span></div><div class="bar" style="--c:${c}"><i style="width:${Number.isFinite(pct) ? Math.min(100, pct) : 0}%"></i></div></div>`;
+        return `<div class="row" style="display:block" data-more="${esc(x.pct || x.used)}"><div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(x.name)}</span><span class="ver">${Number.isFinite(used) ? nf(used, used < 100 ? 1 : 0) : '—'} / ${Number.isFinite(tot) ? nf(tot, tot < 100 ? 1 : 0) : '—'} GiB · <b style="color:${c}">${Number.isFinite(pct) ? nf(pct, 0) + ' %' : '—'}</b></span></div><div class="bar" style="--c:${c}"><i style="--v:${Number.isFinite(pct) ? Math.min(100, pct) : 0}%"></i></div></div>`;
       }).join('');
       // rebuild only when something changed: every state update in the house ends up here
       if (sl._html !== html) { sl._html = html; sl.innerHTML = html; sl.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more)); }

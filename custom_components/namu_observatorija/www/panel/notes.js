@@ -103,7 +103,7 @@ export default {
     return `<div class="note-card lvl-${esc(a.level)} ${a.anim ? 'a-' + esc(a.anim) : ''} ${a.level !== 'info' ? 'hot' : ''} ${toast ? 'toast' : ''}" data-nid="${esc(a.id)}">
  <div class="ni">${this._ic(a.icon, a.level === 'bad' ? '!' : '●')}</div>
  <div class="nb"><b>${esc(a.title)}</b>${a.sub ? `<small>${a.sub}</small>` : ''}${a.timer || a.progress ? `<div class="nprog"><i data-ntimer="${esc(a.timer)}" data-nprog="${esc(a.progress)}"></i></div>` : ''}</div>
- ${a.action && !toast ? `<button class="mini" data-nact="${esc(a.id)}">${esc(a.action.label || 'Vykdyti')}</button>` : ''}${toast ? '<button class="nx" aria-label="Uždaryti">✕</button>' : ''}</div>`;
+ ${a.action && !toast ? `<button class="mini" data-nact="${esc(a.id)}">${esc(a.action.label || 'Vykdyti')}</button>` : ''}${toast ? `<button class="nx" aria-label="Uždaryti">${this._ic('mdi:close', '✕')}</button>` : ''}</div>`;
   },
 
   _renderNotes() {
@@ -148,7 +148,7 @@ export default {
           if (seen.has(a.id) || !tw) continue;
           const d = document.createElement('div'); d.innerHTML = this._noteHtml(a, true); const el = d.firstElementChild;
           tw.append(el);
-          el.querySelector('.nx').onclick = (e) => { e.stopPropagation(); el.remove(); };
+          el.querySelector('.nx').onclick = (e) => { e.stopPropagation(); clearTimeout(timer); el.classList.add('out'); timer = setTimeout(() => el.remove(), 200); };
           el.onclick = () => { el.remove(); this._openAlert(a); };
           let timer;
           const leave = () => { timer = setTimeout(() => { el.classList.add('out'); timer = setTimeout(() => el.remove(), 400); }, 7000); };
@@ -174,7 +174,7 @@ export default {
       let f = NaN;
       if (el.dataset.ntimer) f = this._timerFrac(el.dataset.ntimer);
       else if (el.dataset.nprog) f = this._num(el.dataset.nprog) / 100;
-      el.style.width = (Number.isFinite(f) ? Math.max(2, Math.min(100, f * 100)) : 0) + '%';
+      el.style.setProperty('--v', (Number.isFinite(f) ? Math.max(2, Math.min(100, f * 100)) : 0) + '%');
     });
   },
 

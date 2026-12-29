@@ -122,7 +122,7 @@ svg.plan.dragging{cursor:grabbing}
 .tcard .bulb{fill:var(--tc,#b5c4ff)}
 .tcard .big{fill:#e1e1ef;font:600 34px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-1px}
 .tcard .small{fill:var(--fp-muted);font:17px ui-monospace,monospace}
-.motion .ring{fill:#191b25ee;stroke:#414659;stroke-width:1;vector-effect:non-scaling-stroke;transition:all .6s}
+.motion .ring{fill:#191b25ee;stroke:#414659;stroke-width:1;vector-effect:non-scaling-stroke;transition:fill .3s,stroke .3s}
 .motion.on .ring{fill:#2b2410;stroke:#e6c77c;filter:url(#ink)}
 .motion .eye{fill:none;stroke:#8b90a5;stroke-width:2;vector-effect:non-scaling-stroke}
 .motion.on .eye{stroke:#f3dc9c}
@@ -167,7 +167,7 @@ button:hover{border-color:#8b90a5}
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;color:var(--fp-muted);text-align:center;padding:20px}
 .empty label{background:var(--fp-accent);border:1px solid var(--fp-accent);color:var(--fp-on-accent);padding:8px 14px;border-radius:4px;cursor:pointer}
 @media(max-width:700px){.props{top:auto;bottom:54px;left:6px;right:6px;width:auto}.tray{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-property:opacity,fill,stroke!important}}
 `;
 
 /**

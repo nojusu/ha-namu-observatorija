@@ -47,9 +47,9 @@ ${this._periodBar()}
   </svg>
   <p class="hint" id="eHint" hidden></p></article>
  <article class="card egauges d2"><h2>Rodikliai</h2>
-  <div class="egs">${gauge('self', 'Saulės suvartota pačių', 'pagamintos energijos dalis, sunaudota namuose')}${gauge('suff', 'Savarankiškumas', 'namų poreikio dalis, padengta saule')}${gauge('neut', 'Tinklo balansas', 'atiduota į tinklą minus paimta')}</div></article>
+  <div class="egs">${gauge('self', 'Suvartota namuose', 'saulės energijos dalis')}${gauge('suff', 'Savarankiškumas', 'namų poreikio dalis iš saulės')}${gauge('neut', 'Tinklo balansas', 'atiduota minus paimta')}</div></article>
 </div>
-<article class="card" style="margin-top:20px"><div class="heading"><h2>Šaltiniai</h2><span class="unit" data-plabel="prev"></span></div><div id="eSources"></div></article>
+<article class="card mt"><div class="heading"><h2>Šaltiniai</h2><span class="unit" data-plabel="prev"></span></div><div id="eSources"></div></article>
 </section>
 <section data-tab="el" ${this._subTab('energy', ET) === 'el' ? '' : 'hidden'}>
 <article class="card chart-card"><div class="heading"><h2>Elektros suvartojimas</h2><span class="unit" data-bunit="euse"></span></div>
@@ -71,7 +71,7 @@ ${sec('water', '<div id="eWaterWrap"></div><div class="empty" id="eWaterEmpty" h
     const root = this.shadowRoot;
     const pr = await this._energyPrefs();
     if (tok !== this._ptok) return;
-    if (!pr) { root.getElementById('eSources').innerHTML = '<div class="empty">Nepavyko nuskaityti Energy nustatymų (energy/get_prefs).</div>'; return; }
+    if (!pr) { root.getElementById('eSources').innerHTML = '<div class="empty">Nepavyko nuskaityti HA Energy nustatymų.</div>'; return; }
     const E = this._energyIds(pr);
     const ids = [...E.solar, ...E.gin, ...E.gout, ...E.bin, ...E.bout, ...E.devs.map((d) => d.stat_consumption), ...E.water.map((d) => d.stat_consumption)];
     const { cur, prev } = await this._two(ids, P);
@@ -116,15 +116,15 @@ ${sec('water', '<div id="eWaterWrap"></div><div class="empty" id="eWaterEmpty" h
       const lag = E.gin.length && P.e > Date.now() - 3600e3 && (!lastG || lastG < Date.now() - 3 * 3600e3);
       const gl = Object.values(cur).reduce((x, o) => x + (o.glitch || 0), 0);
       hint.hidden = !lag && !gl;
-      if (!lag && gl) hint.textContent = `Praleista ${gl} ${pl(gl, 'klaidingas statistikos įrašas', 'klaidingi statistikos įrašai', 'klaidingų statistikos įrašų')} (skaitiklio nusinulinimas ar šuolis) – HA Energy juos įskaičiuoja.`;
-      if (lag) hint.textContent = lastG ? `Tinklo (ESO) duomenys pasiekiami tik iki ${ltD(lastG, 'dt')} – jie importuojami su vėlavimu, todėl namų suvartojimas kol kas neišsamus.` : 'Tinklo (ESO) duomenų šiam laikotarpiui dar nėra – jie importuojami su vėlavimu.';
+      if (!lag && gl) hint.textContent = `Praleista ${gl} ${pl(gl, 'klaidingas statistikos įrašas', 'klaidingi statistikos įrašai', 'klaidingų statistikos įrašų')} (skaitiklis nusinulino arba šoktelėjo). HA Energy puslapis juos įskaičiuoja, todėl skaičiai gali skirtis.`;
+      if (lag) hint.textContent = lastG ? `Tinklo (ESO) duomenys gauti tik iki ${ltD(lastG, 'dt')} ir ateina vėluodami, todėl namų suvartojimas dar ne visas.` : 'Tinklo (ESO) duomenų šiam laikotarpiui dar nėra, jie ateina vėluodami.';
     }
     // sources table
     const rows = [
       ['Saulė pagamino', a.S, b.S, 'var(--gold)'], ['Paimta iš tinklo', a.G, b.G, 'var(--blue)'], ['Atiduota į tinklą', a.X, b.X, '#c9a7ff'],
       ['Saulės energija namams', a.sh, b.sh, 'var(--gold)'], ['Namų suvartojimas', a.home, b.home, 'var(--orange)'],
     ];
-    const chip = (v, p) => { if (!Number.isFinite(v) || !Number.isFinite(p) || Math.abs(p) < 1e-6) return ''; const pct = ((v - p) / Math.abs(p)) * 100; const dir = Math.abs(pct) < 2 ? 0 : pct > 0 ? 1 : -1; return `<span class="dchip" title="${esc(PREV[this._period] + ': ' + f(p))}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '▶'} ${nf(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %</span>`; };
+    const chip = (v, p) => { if (!Number.isFinite(v) || !Number.isFinite(p) || Math.abs(p) < 1e-6) return ''; const pct = ((v - p) / Math.abs(p)) * 100; const dir = Math.abs(pct) < 2 ? 0 : pct > 0 ? 1 : -1; return `<span class="dchip" title="${esc(PREV[this._period] + ': ' + f(p))}">${dir > 0 ? '▲' : dir < 0 ? '▼' : '≈'} ${nf(Math.abs(pct), Math.abs(pct) < 10 ? 1 : 0)} %</span>`; };
     const es = root.getElementById('eSources');
     if (es) es.innerHTML = rows.map(([l, v, p, c]) => `<div class="row sumrow" style="--c:${c}"><span>${esc(l)}</span><span class="rv">${chip(v, p)}<b class="val" style="color:var(--text)">${esc(f(v))}</b></span></div>`).join('');
     // devices
@@ -136,7 +136,7 @@ ${sec('water', '<div id="eWaterWrap"></div><div class="empty" id="eWaterEmpty" h
     if (a.home > 0.05 && untracked > 0.05) list.push({ name: 'Nesekama', color: '#5b6480', v: untracked, untracked: true });
     const mxd = Math.max(0.001, ...list.map((d) => d.v || 0));
     const ed = root.getElementById('eDevs');
-    if (ed) ed.innerHTML = list.length ? list.map((d) => `<div class="edev ${d.untracked ? 'un' : ''}" ${d.id ? `data-more="${esc(d.id)}"` : ''}><div class="edh"><span><i style="background:${d.color}"></i>${esc(d.name)}</span><span>${chip(d.v, d.p)}<b>${esc(f(d.v))}</b>${a.home > 0 && Number.isFinite(d.v) ? `<small>${nf((d.v / a.home) * 100, 0)} %</small>` : ''}</span></div><div class="bar" style="--c:${d.color}"><i style="width:${Number.isFinite(d.v) ? Math.max(1, (d.v / mxd) * 100) : 0}%"></i></div></div>`).join('') : '<div class="empty">Energy nustatymuose prietaisų nėra.</div>';
+    if (ed) ed.innerHTML = list.length ? list.map((d) => `<div class="edev ${d.untracked ? 'un' : ''}" ${d.id ? `data-more="${esc(d.id)}"` : ''}><div class="edh"><span><i style="background:${d.color}"></i>${esc(d.name)}</span><span>${chip(d.v, d.p)}<b>${esc(f(d.v))}</b>${a.home > 0 && Number.isFinite(d.v) ? `<small>${nf((d.v / a.home) * 100, 0)} %</small>` : ''}</span></div><div class="bar" style="--c:${d.color}"><i style="--v:${Number.isFinite(d.v) ? Math.max(1, (d.v / mxd) * 100) : 0}%"></i></div></div>`).join('') : '<div class="empty">HA Energy nustatymuose prietaisų nėra.</div>';
     ed?.querySelectorAll('[data-more]').forEach((el) => el.onclick = () => this._more(el.dataset.more));
     set('eDevSum', a.home > 0 ? `sekama ${nf(Math.min(100, (tracked / a.home) * 100), 0)} % suvartojimo` : '');
     const lg = root.getElementById('eDevLegend');
@@ -157,7 +157,7 @@ ${sec('water', '<div id="eWaterWrap"></div><div class="empty" id="eWaterEmpty" h
     const cs = root.querySelector('[data-chart="esol"]');
     if (cs) this._bars(cs, P, ts, [{ label: 'Pagaminta', color: '#f5c56b', vals: S }], { unit: 'kWh', line: FC && FC.some(Number.isFinite) ? { label: 'Prognozė', color: '#5dd5fb', vals: FC } : null, empty: 'Saulės šaltinio Energy nustatymuose nėra.' });
     const cd = root.querySelector('[data-chart="edev"]');
-    if (cd) this._bars(cd, P, ts, devs.map((d) => ({ label: d.name, color: d.color, vals: bget(d.id) })), { groups: [devs.map((_, i) => i)], unit: 'kWh', empty: 'Energy nustatymuose prietaisų nėra.' });
+    if (cd) this._bars(cd, P, ts, devs.map((d) => ({ label: d.name, color: d.color, vals: bget(d.id) })), { groups: [devs.map((_, i) => i)], unit: 'kWh', empty: 'HA Energy nustatymuose prietaisų nėra.' });
     // water
     const ww = root.getElementById('eWaterWrap');
     const wHas = E.water.some((d) => cur[d.stat_consumption]?.change > 0);

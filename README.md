@@ -22,9 +22,9 @@ Atidaryk **Nustatymai** ir pasirink savo sensorius (saulė, tinklas, šilumos si
 Kol rodinio sensoriai nepasirinkti, jo viršuje rodomas priminimas su nuoroda į Nustatymus. Kas nepasirinkta, rodoma kaip „—“.
 
 ## Redagavimas
-- **✎ Redaguoti** parodo pieštukus ant kortelių. Paspaudus pieštuką atsidaro to sensoriaus laukas.
-- **Nustatymai**: visi sensoriai, kambariai (šviesos, galia, temperatūra, judesys), papildomos plytelės, eksportas ir importas.
-- **↻ Sugeneruoti iš HA zonų** sukuria kambarius iš tavo Areas.
+- **Pieštukas** viršuje dešinėje parodo pieštukus ant kortelių. Paspaudus pieštuką atsidaro to sensoriaus laukas.
+- **Nustatymai** suskirstyti į išskleidžiamas dalis: visi sensoriai, kambariai (šviesos, galia, temperatūra, judesys), papildomos plytelės, eksportas ir importas.
+- **Sukurti iš HA zonų** sukuria kambarius iš tavo Areas.
 - Konfigūracija saugoma `/config/.storage/namu_observatorija.config`, todėl ji vienoda visuose įrenginiuose.
 
 ## Namo planas (Planas)
@@ -35,7 +35,7 @@ Kol rodinio sensoriai nepasirinkti, jo viršuje rodomas priminimas su nuoroda į
    ```
    `BBOX` faile nurodo, kurioje lapo vietoje yra planas (pt).
 2. Observatorija → **Planas** → „Importuoti plano JSON“ → **Išsaugoti planą**.
-3. **✎ Redaguoti**: baldų prefabai, šviestuvai, LED juostos, sensoriai; dešinėje – dar nepadėti kambario įrenginiai.
+3. **Pieštukas**: baldų prefabai, šviestuvai, LED juostos, sensoriai; dešinėje – dar nepadėti kambario įrenginiai.
    Spustelėk kambarį – susiek su skydelio kambariu ir tempk kampus ribų taisymui.
 
 Plano kortelė bet kuriam dashboard'ui:
@@ -95,7 +95,7 @@ savarankiškumas, tinklo balansas), suvartojimo ir saulės gamybos (su prognoze)
   - seniai nėra duomenų – pasirinkti objektai, kurie nepasiekiami ar neatsinaujino ilgiau nei nurodyta valandų.
 
 ## Išdėstymo eksportas, importas ir atsarginės kopijos
-Nustatymai → **Eksportas ir importas**:
+Nustatymai → **Atsarginės kopijos ir perkėlimas**:
 - **Eksportuoti į failą** – visas išdėstymas (sensoriai, kambariai, plytelės, pranešimai, kameros, pasirinktinai ir grindų planas)
   į `observatorija-<data>.json`. Faile įrašoma ir panelės versija bei data.
 - **Importuoti iš failo** – failas patikrinamas (formatas, versija, laukų tipai), parodoma, kas jame yra ir kurių objektų
