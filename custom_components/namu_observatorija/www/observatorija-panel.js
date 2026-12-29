@@ -15,9 +15,9 @@ const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
 // finished, so the element was not defined yet, HA's hass was stored as a plain property and
 // the panel stayed empty until the next open. So the element is defined right away below and
 // the modules are awaited in _boot() instead.
-let WS, VIEWS, MDI, TITLES, CSS, ensureDocAssets, ents, esc, fmtVal, hhmm, ltD, swipeAway;
+let WS, VIEWS, MDI, TITLES, LOGO, CSS, ensureDocAssets, ents, esc, fmtVal, hhmm, ltD, swipeAway;
 const READY = (async () => {
-  ({ WS, VIEWS, MDI, TITLES } = await import(`./panel/const.js?v=${VERSION}`));
+  ({ WS, VIEWS, MDI, TITLES, LOGO } = await import(`./panel/const.js?v=${VERSION}`));
   ({ CSS, ensureDocAssets } = await import(`./panel/styles.js?v=${VERSION}`));
   ({ ents, esc, fmtVal, hhmm, ltD } = await import(`./panel/util.js?v=${VERSION}`));
   ({ swipeAway } = await import(`./panel/gestures.js?v=${VERSION}`));
@@ -181,7 +181,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
 <div class="wrap ${this._editing ? 'editing' : ''}">
  <aside>
-  <div class="brand"><i class="pulse" id="conn"></i>Observatorija</div>
+  <div class="brand">${LOGO}Observatorija</div>
   <nav aria-label="Skydelis">${VIEWS.map(([k, ic, l]) => (k === 'settings' && !admin) ? '' : `${k === 'labs' ? '<i class="navgap" aria-hidden="true"></i>' : ''}<button data-view="${k}" ${k === v ? 'aria-current="page"' : ''}>${customElements.get('ha-icon') ? `<ha-icon icon="${MDI[k]}"></ha-icon>` : `<b class="ic">${ic}</b>`}<span>${l}</span></button>`).join('')}</nav>
  </aside>
  <main>
