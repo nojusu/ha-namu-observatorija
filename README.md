@@ -126,7 +126,7 @@ todėl po atnaujinimo naršyklė niekada nesumaišo naujų ir senų failų. Komp
 Versija laikoma tik `manifest.json` (`"version"`). Python ją pasiima iš manifesto, o panelė ir `floorplan.js` – iš įkėlimo adreso (`?v=…`),
 todėl naršyklė visada gauna naują JS.
 
-Nuo v0.18.0 po atnaujinimo HA perkrauti nereikia (`updater.py`):
+Nuo v0.19.0 po atnaujinimo HA perkrauti nereikia (`updater.py`):
 - Atnaujinus per HA Marketplace arba HACS, integracija pati perima naują Python ir JS, o pranešimas „Restart required“ dingsta.
 - Atidaryti skydeliai persikrauna patys po kelių sekundžių. Jei yra neišsaugotų pakeitimų, palaukiama, kol juos išsaugosi ar atšauksi.
 - Jei failus kopijuoji ranka: **Settings → Devices & services → Namų observatorija → ⋮ → Reload**.
@@ -134,7 +134,7 @@ Nuo v0.18.0 po atnaujinimo HA perkrauti nereikia (`updater.py`):
   `dependencies`, `after_dependencies` ar `requirements` faile `manifest.json`.
 
 Marketplace sąraše prie integracijos iki kito HA perkrovimo gali likti užrašas, kad laukiama perkrovimo; tai tik užrašas.
-Atnaujinant iš senesnės nei v0.18.0 versijos vieną kartą perkrauti dar reikia.
+Atnaujinant iš senesnės nei v0.19.0 versijos vieną kartą perkrauti dar reikia.
 
 ### Leidimai (releases)
 Kai į `main` patenka pakeista `manifest.json` versija, GitHub Actions („Release“) pats sukuria žymę `v<versija>`
