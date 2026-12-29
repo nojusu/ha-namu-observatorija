@@ -84,15 +84,14 @@ header p{margin:0;font-size:13px}
 .diagram text.lbl{font-size:9px;fill:var(--muted);letter-spacing:2px}
 .flow{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:3 11;animation:dash var(--dur,1.4s) linear infinite;transition:opacity var(--t-data)}
 .flow.rev{animation-direction:reverse}
-.flow.off{opacity:0}
+.flow.off{opacity:0;animation-play-state:paused}
 @keyframes dash{to{stroke-dashoffset:-28}}
-.spin{animation:spin var(--dur,1.2s) linear infinite;animation-play-state:paused}
+.spin{animation:spin var(--dur,1.2s) steps(24) infinite;animation-play-state:paused}
 .spin.on{animation-play-state:running}
 @keyframes spin{to{transform:rotate(360deg)}}
 .win{fill:#e2b877;opacity:.08;transition:opacity var(--t-data)}
 .win.on{opacity:.92;filter:url(#glow)}
 #skyNight,#stars{transition:opacity 2s}
-.twinkle{animation:blink 3s infinite}
 .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--gap)}
 .meta{display:flex;gap:14px;flex-wrap:wrap;font:11px ui-monospace,monospace;color:var(--muted);margin-bottom:14px}
 .meta b{color:var(--text);font-weight:500}
@@ -424,7 +423,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .alarm{display:flex;gap:24px;align-items:center;padding:24px 28px}
 .ashield{width:150px;flex:none}.ashield svg{width:100%;display:block}
 .aring{fill:none;stroke:var(--panel-hi);stroke-width:6}
-.aring.a2{stroke:var(--a,#9ee6b0);stroke-dasharray:4 10;transform-origin:70px 70px;animation:spin 18s linear infinite;opacity:.6}
+.aring.a2{stroke:var(--a,#9ee6b0);stroke-dasharray:4 10;opacity:.6}
 .ash{fill:color-mix(in srgb,var(--a,#9ee6b0) 16%,var(--panel-hi));stroke:var(--a,#9ee6b0);stroke-width:2.5;transition:fill .6s ease,stroke .6s ease}
 .ashield{position:relative}
 /* arming fills the shield from the bottom up, disarming drains it faster */
@@ -526,7 +525,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 .flowsvg{width:100%;max-height:340px;display:block;margin:4px auto 0}
 .efl{fill:none;stroke:var(--panel-hi);stroke-width:10;stroke-linecap:round}
 .efa{fill:none;stroke-linecap:round;stroke-dasharray:2 14;animation:dash var(--dur,1.6s) linear infinite;transition:opacity var(--t-data),stroke-width var(--t-data)}
-.efa.off{opacity:0}.efa.sol{stroke:var(--gold)}.efa.grid{stroke:var(--blue)}
+.efa.off{opacity:0;animation-play-state:paused}.efa.sol{stroke:var(--gold)}.efa.grid{stroke:var(--blue)}
 .enode circle{fill:var(--panel-hi);stroke-width:4}
 .enode.solar circle{stroke:var(--gold);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 45%,transparent))}
 .enode.gridn circle{stroke:var(--blue)}
@@ -555,11 +554,10 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
  radial-gradient(120% 70% at var(--sx,50%) calc(var(--sy,0%) - 10%), color-mix(in srgb,#ffb38a calc(var(--golden,0)*26%),transparent), transparent 60%),
  linear-gradient(180deg, color-mix(in srgb,#1b2a4a calc(var(--day,0)*55%),var(--bg)) 0%, var(--bg) 62%);transition:background 4s}
 .sky .glow{position:absolute;width:70vmax;height:70vmax;left:calc(var(--sx,50%) - 35vmax);top:calc(var(--sy,0%) - 35vmax);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,#f5c56b calc(var(--day,0)*12% + var(--golden,0)*14%),transparent),transparent);transition:left 6s,top 6s;filter:blur(10px)}
-.sky .stars{position:absolute;inset:-50% 0 0 0;opacity:calc(var(--night,0)*.9);transition:opacity 5s;background-repeat:repeat}
-.sky .s1{background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 80px,#dfe6ff,transparent),radial-gradient(1.4px 1.4px at 250px 160px,#fff,transparent),radial-gradient(1px 1px at 330px 40px,#cfd8ff,transparent),radial-gradient(1px 1px at 90px 210px,#fff,transparent);background-size:380px 260px;animation:twinkle 7s ease-in-out infinite alternate}
-.sky .s2{background-image:radial-gradient(1px 1px at 60px 120px,#fff,transparent),radial-gradient(1.6px 1.6px at 300px 230px,#fff8e8,transparent),radial-gradient(1px 1px at 190px 20px,#dfe6ff,transparent);background-size:520px 340px;animation:twinkle 11s ease-in-out infinite alternate-reverse,drift 240s linear infinite}
-@keyframes twinkle{from{filter:brightness(.45)}to{filter:brightness(1.25)}}
-@keyframes drift{to{transform:translateY(50%)}}
+/* the stars stand still: animating a full-window layer made the graphics card redraw everything on every frame */
+.sky .stars{position:absolute;inset:0;opacity:calc(var(--night,0)*.9);transition:opacity 5s;background-repeat:repeat}
+.sky .s1{background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 80px,#dfe6ff,transparent),radial-gradient(1.4px 1.4px at 250px 160px,#fff,transparent),radial-gradient(1px 1px at 330px 40px,#cfd8ff,transparent),radial-gradient(1px 1px at 90px 210px,#fff,transparent);background-size:380px 260px}
+.sky .s2{opacity:calc(var(--night,0)*.65);background-image:radial-gradient(1px 1px at 60px 120px,#fff,transparent),radial-gradient(1.6px 1.6px at 300px 230px,#fff8e8,transparent),radial-gradient(1px 1px at 190px 20px,#dfe6ff,transparent);background-size:520px 340px}
 :host{background:var(--bg);isolation:isolate}
 .wrap{background:transparent;position:relative;z-index:1}
 .toasts{z-index:30}
