@@ -159,3 +159,7 @@ export const PREV = { today: 'vakar tuo pačiu metu', yesterday: 'užvakar', wee
 export const LT_MON = ['saus.', 'vas.', 'kov.', 'bal.', 'geg.', 'birž.', 'liep.', 'rugp.', 'rugs.', 'spal.', 'lapkr.', 'gruod.'];
 export const LT_MONTH = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
 export const LT_WD = ['sk', 'pr', 'an', 'tr', 'kt', 'pn', 'št'];
+
+// Logo mark: an observatory dome on a small house. The star doubles as the connection light:
+// #conn gets .bad while HA is disconnected (see .logo in styles.js).
+export const LOGO = `<svg class="logo" id="conn" viewBox="0 0 64 64" aria-hidden="true"><path class="dome" d="M4.5 40A22 22 0 0 1 36.789 20.554L26.672 30.672A4 4 0 0 0 32.328 36.328L43.097 25.56A22 22 0 0 1 48.5 40a1.5 1.5 0 0 1-1.5 1.5h-41a1.5 1.5 0 0 1-1.5-1.5ZM7.5 46.5h38v11a3 3 0 0 1-3 3h-10.5v-4a5.5 5.5 0 0 0-11 0v4h-10.5a3 3 0 0 1-3-3Z"/><path class="star" d="M49.5 3.5Q50.7 12.3 59.5 13.5Q50.7 14.7 49.5 23.5Q48.3 14.7 39.5 13.5Q48.3 12.3 49.5 3.5Z"/></svg>`;
