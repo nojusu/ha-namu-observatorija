@@ -29,6 +29,7 @@ from .const import (
     PANEL_URL,
     STORAGE_KEY,
     STORAGE_VERSION,
+    UPDATING_FLAG,
     URL_BASE,
 )
 
@@ -46,6 +47,16 @@ except ImportError:
 
     def async_remove_dashboard(hass: HomeAssistant) -> None:
         """Do nothing."""
+
+
+try:
+    from .updater import async_disk_version, async_schedule_update, async_watch_updates
+except ImportError:
+    # Built on loader internals: if they move, updates need a restart again.
+    logging.getLogger(__name__).warning(
+        "Updates will need a Home Assistant restart", exc_info=True
+    )
+    async_watch_updates = None
 
 
 BACKUP_KEY = f"{STORAGE_KEY}.backups"
@@ -78,6 +89,7 @@ CONFIG_SCHEMA_SAVE = vol.All(
 )
 
 STATIC_FLAG = f"{DOMAIN}_static_registered"
+FLOORPLAN_URL_KEY = f"{DOMAIN}_floorplan_url"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -100,9 +112,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ]
         )
         hass.data[STATIC_FLAG] = True
-        # floorplan card for any dashboard
-        frontend.add_extra_js_url(hass, f"{URL_BASE}/floorplan.js?v={version}")
 
+    # floorplan card for any dashboard
+    floorplan_url = f"{URL_BASE}/floorplan.js?v={version}"
+    if (old_url := hass.data.get(FLOORPLAN_URL_KEY)) != floorplan_url:
+        if old_url:
+            frontend.remove_extra_js_url(hass, old_url)
+        frontend.add_extra_js_url(hass, floorplan_url)
+        hass.data[FLOORPLAN_URL_KEY] = floorplan_url
+
+    # During an update the previous version leaves its panel in place, so that
+    # open pages never see it missing. Open pages compare config["version"]
+    # with their own and reload (www/panel/update.js).
+    frontend.async_remove_panel(hass, PANEL_URL, warn_if_unknown=False)
     await panel_custom.async_register_panel(
         hass,
         webcomponent_name=PANEL_ELEMENT,
@@ -119,13 +141,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     websocket_api.async_register_command(hass, ws_save_config)
     websocket_api.async_register_command(hass, ws_list_backups)
     websocket_api.async_register_command(hass, ws_restore_backup)
+
+    if async_watch_updates:
+        async_watch_updates(hass, entry)
+        # Files copied by hand: "Reload" in the integration's menu picks them up.
+        if not hass.data.get(UPDATING_FLAG) and await async_disk_version(hass) not in (
+            None,
+            version,
+        ):
+            async_schedule_update(hass, entry)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the panel."""
     async_remove_dashboard(hass)
-    frontend.async_remove_panel(hass, PANEL_URL)
+    if not hass.data.get(UPDATING_FLAG):
+        frontend.async_remove_panel(hass, PANEL_URL)
     hass.data.pop(DOMAIN, None)
     return True
 

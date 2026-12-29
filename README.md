@@ -114,6 +114,7 @@ Serveris irgi tikrina kiekvieną išsaugomą išdėstymą (tuščias ar netinkam
 - `panel/period.js`, `panel/notes.js`, `panel/controls.js`, `panel/charts.js` – laikotarpiai ir statistika, pranešimai, valdikliai, grafikai.
 - `panel/store.js` – išdėstymo nuskaitymas (kartoja, kol HA paleidžiamas) ir išsaugojimas (keičiama tik tai, ką pakeitei).
 - `panel/transfer.js` – išdėstymo failo formatas, tikrinimas ir importas dalimis.
+- `panel/update.js` – atidaryto puslapio perkėlimas į naują versiją.
 - `panel/gestures.js` – braukimas pirštu: „Daugiau“ meniu, pranešimų skydelis ir iššokantys pranešimai.
 - `panel/health.js` – sistemos būklės pranešimai (diskai, kameros, seni duomenys).
 - `floorplan.js` – namo planas ir plano kortelė.
@@ -123,7 +124,17 @@ todėl po atnaujinimo naršyklė niekada nesumaišo naujų ir senų failų. Komp
 
 ## Atnaujinimas
 Versija laikoma tik `manifest.json` (`"version"`). Python ją pasiima iš manifesto, o panelė ir `floorplan.js` – iš įkėlimo adreso (`?v=…`),
-todėl naršyklė visada gauna naują JS. Pakeisk versiją `manifest.json`, tada perkrauk HA.
+todėl naršyklė visada gauna naują JS.
+
+Nuo v0.19.0 po atnaujinimo HA perkrauti nereikia (`updater.py`):
+- Atnaujinus per HA Marketplace arba HACS, integracija pati perima naują Python ir JS, o pranešimas „Restart required“ dingsta.
+- Atidaryti skydeliai persikrauna patys po kelių sekundžių. Jei yra neišsaugotų pakeitimų, palaukiama, kol juos išsaugosi ar atšauksi.
+- Jei failus kopijuoji ranka: **Settings → Devices & services → Namų observatorija → ⋮ → Reload**.
+- Jei nauja versija nepasileidžia, toliau veikia senoji, o pranešimas apie perkrovimą lieka. Perkrauti reikia ir tada, kai pasikeičia
+  `dependencies`, `after_dependencies` ar `requirements` faile `manifest.json`.
+
+Marketplace sąraše prie integracijos iki kito HA perkrovimo gali likti užrašas, kad laukiama perkrovimo; tai tik užrašas.
+Atnaujinant iš senesnės nei v0.19.0 versijos vieną kartą perkrauti dar reikia.
 
 ### Leidimai (releases)
 Kai į `main` patenka pakeista `manifest.json` versija, GitHub Actions („Release“) pats sukuria žymę `v<versija>`

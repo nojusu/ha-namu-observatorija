@@ -33,6 +33,7 @@ const READY = (async () => {
     'views/history',
     'views/settings',
     'store',
+    'update',
     'period',
     'notes',
     'health',
@@ -49,6 +50,11 @@ const READY = (async () => {
   }
 })();
 
+// When the panel is registered again (after an update), HA throws the element away and creates a new one.
+// Unsaved edits move over to it; they also keep the page from reloading, see panel/update.js.
+const UNSAVED = ['_editing', '_draft', '_draftBase', '_planDraft', '_import', '_touched'];
+let left = null;
+
 class NamuObservatorijaPanel extends HTMLElement {
   constructor() {
     super();
@@ -57,6 +63,7 @@ class NamuObservatorijaPanel extends HTMLElement {
     this._pCache = new Map();
     this._editing = false;
     this._reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const t of ['pointerdown', 'keydown']) this.addEventListener(t, () => { this._touched = Date.now(); }, { passive: true });
     // If the element was created before it was defined, properties HA set on it then are own
     // properties that hide the setters below; take them and set them again through the setters.
     for (const k of ['panel', 'narrow', 'route', 'hass']) {
@@ -107,7 +114,7 @@ class NamuObservatorijaPanel extends HTMLElement {
 
   _start() {
     if (this._timer) return;
-    this._timer = setInterval(() => { if (!document.hidden) this._clock(); }, 1000);
+    this._timer = setInterval(() => { if (!document.hidden) { this._clock(); this._checkVersion(); } }, 1000);
     this._chartTimer = setInterval(() => { if (!document.hidden) this._drawCharts(true); }, 300000);
     window.addEventListener('hashchange', this._onHash = () => {
       const v = location.hash.slice(1);
@@ -116,10 +123,14 @@ class NamuObservatorijaPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    left = { at: Date.now(), state: Object.fromEntries(UNSAVED.map((k) => [k, this[k]])) };
     clearInterval(this._timer); clearInterval(this._chartTimer); clearTimeout(this._retryTimer); this._timer = null;
     if (this._onHash) window.removeEventListener('hashchange', this._onHash);
   }
   connectedCallback() {
+    // Only a replacement: coming back to the panel later starts clean, as before.
+    if (left && !this.config && Date.now() - left.at < 2000) Object.assign(this, left.state);
+    left = null;
     READY.then(() => ensureDocAssets(), () => {});
     if (this.config) { this._start(); this._render(); if (this._loadError) this._retryLoad(); }
   }
